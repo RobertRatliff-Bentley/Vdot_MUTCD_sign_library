@@ -23,7 +23,10 @@ $VbaFileName = 'Vdot_MUTCD_sign_library.mvba'
 $ExtraFiles = @($VbaFileName, 'requirements.txt')
 $ExtraDirs = @('SignLibrary_VBA', 'assets')
 $LibDir = Join-Path $InstallDir 'lib'
-$Variable = 'MS_USERADDEDPYTHONSCRIPTS'
+$PyVar = 'MS_USERADDEDPYTHONSCRIPTS'
+$VbaDirVar = 'MS_VBASEARCHDIRECTORIES'
+$VbaAutoVar = 'MS_VBAAUTOLOADPROJECTS'
+$VbaProjectName = 'Vdot_MUTCD_sign_library'
 $PythonRoot = 'C:\ProgramData\Bentley\PowerPlatformPython\python'
 
 $Products = @(
@@ -33,12 +36,13 @@ $Products = @(
 
 $Target = Join-Path $InstallDir $ScriptName
 $TargetEntry = $Target.Replace('\', '/')
-$EntryPattern = '^\s*' + [regex]::Escape($Variable) + '\s*([=>])\s*(.*?)\s*$'
+$VbaDirEntry = $InstallDir.Replace('\', '/').TrimEnd('/') + '/'
 $Utf8Bom = New-Object System.Text.UTF8Encoding($true)
 
-function Test-OurEntry([string]$Line) {
-    $match = [regex]::Match($Line, $EntryPattern)
-    return $match.Success -and ($match.Groups[2].Value.Replace('\', '/') -ieq $TargetEntry)
+function Test-UcfEntry([string]$Line, [string]$VarName, [string]$ExpectedVal) {
+    $pat = '^\s*' + [regex]::Escape($VarName) + '\s*([=>])\s*(.*?)\s*$'
+    $match = [regex]::Match($Line, $pat)
+    return $match.Success -and ($match.Groups[2].Value.Replace('\', '/') -ieq $ExpectedVal)
 }
 
 function Get-PrefsFiles($Product) {
@@ -54,35 +58,39 @@ function Backup-Prefs([string]$Path) {
     if (-not (Test-Path $backup)) { Copy-Item $Path $backup }
 }
 
-function Add-Entry([string]$Path) {
+function Add-UcfEntry([string]$Path, [string]$VarName, [string]$Value, [string]$AppendOp = '>') {
+    $pat = '^\s*' + [regex]::Escape($VarName) + '\s*([=>])\s*(.*?)\s*$'
     $lines = [System.Collections.Generic.List[string]]([System.IO.File]::ReadAllLines($Path))
-    foreach ($line in $lines) { if (Test-OurEntry $line) { return 'already listed' } }
+    foreach ($line in $lines) { if (Test-UcfEntry $line $VarName $Value) { return 'already listed' } }
     $last = -1
-    for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match $EntryPattern) { $last = $i } }
+    for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match $pat) { $last = $i } }
     Backup-Prefs $Path
     if ($last -ge 0) {
-        $lines.Insert($last + 1, "$Variable > $TargetEntry")
+        $lines.Insert($last + 1, "$VarName > $Value")
     } else {
-        $lines.Add("$Variable = $TargetEntry")
+        $lines.Add("$VarName $AppendOp $Value")
     }
     [System.IO.File]::WriteAllLines($Path, $lines, $Utf8Bom)
     return 'added'
 }
 
-function Remove-Entry([string]$Path) {
+function Remove-UcfEntry([string]$Path, [string]$VarName, [string]$Value, [bool]$PromoteFirstToEquals = $false) {
+    $pat = '^\s*' + [regex]::Escape($VarName) + '\s*([=>])\s*(.*?)\s*$'
     $lines = [System.IO.File]::ReadAllLines($Path)
-    $kept = [System.Collections.Generic.List[string]]@($lines | Where-Object { -not (Test-OurEntry $_) })
+    $kept = [System.Collections.Generic.List[string]]@($lines | Where-Object { -not (Test-UcfEntry $_ $VarName $Value) })
     if ($kept.Count -eq $lines.Count) { return 'not listed' }
-    $first = -1
-    $hasAssignment = $false
-    for ($i = 0; $i -lt $kept.Count; $i++) {
-        $match = [regex]::Match($kept[$i], $EntryPattern)
-        if (-not $match.Success) { continue }
-        if ($first -lt 0) { $first = $i }
-        if ($match.Groups[1].Value -eq '=') { $hasAssignment = $true }
-    }
-    if ($first -ge 0 -and -not $hasAssignment) {
-        $kept[$first] = [regex]::Replace($kept[$first], '^(\s*' + [regex]::Escape($Variable) + '\s*)>', '$1=')
+    if ($PromoteFirstToEquals) {
+        $first = -1
+        $hasAssignment = $false
+        for ($i = 0; $i -lt $kept.Count; $i++) {
+            $match = [regex]::Match($kept[$i], $pat)
+            if (-not $match.Success) { continue }
+            if ($first -lt 0) { $first = $i }
+            if ($match.Groups[1].Value -eq '=') { $hasAssignment = $true }
+        }
+        if ($first -ge 0 -and -not $hasAssignment) {
+            $kept[$first] = [regex]::Replace($kept[$first], '^(\s*' + [regex]::Escape($VarName) + '\s*)>', '$1=')
+        }
     }
     Backup-Prefs $Path
     [System.IO.File]::WriteAllLines($Path, $kept, $Utf8Bom)
@@ -210,9 +218,17 @@ foreach ($product in $Products) {
     }
     foreach ($file in $files) {
         try {
-            $result = if ($Uninstall) { Remove-Entry $file } else { Add-Entry $file }
-            Write-Host ("  {0,-26} Python Manager list: {1}" -f $product.Name, $result) -ForegroundColor Green
-            if (-not $Uninstall) { $registered++ }
+            if ($Uninstall) {
+                $rPy   = Remove-UcfEntry $file $PyVar $TargetEntry $true
+                $rVbaD = Remove-UcfEntry $file $VbaDirVar $VbaDirEntry $false
+                $rVbaA = Remove-UcfEntry $file $VbaAutoVar $VbaProjectName $false
+            } else {
+                $rPy   = Add-UcfEntry $file $PyVar $TargetEntry '='
+                $rVbaD = Add-UcfEntry $file $VbaDirVar $VbaDirEntry '>'
+                $rVbaA = Add-UcfEntry $file $VbaAutoVar $VbaProjectName '>'
+                $registered++
+            }
+            Write-Host ("  {0,-26} Python Manager: {1} | VBA Auto-Load: {2}" -f $product.Name, $rPy, $rVbaA) -ForegroundColor Green
         } catch {
             $problems++
             Write-Host ("  {0,-26} could not update {1}: {2}" -f $product.Name, $file, $_.Exception.Message) -ForegroundColor Red
