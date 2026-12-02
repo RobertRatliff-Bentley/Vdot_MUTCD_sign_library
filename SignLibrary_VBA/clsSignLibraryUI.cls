@@ -1,0 +1,967 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "clsSignLibraryUI"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+Option Explicit
+
+' =============================================================================
+' Modern Light-Mode VDOT / MUTCD 11th Ed. Traffic Sign Library UI Controller
+' Matches sign_library.py: 4x3 Visual Sign Card Grid + Properties/Manifest Tabs
+' 100% Native MicroStation VBA (Zero Python)
+' Created by Robert Ratliff - Build 2026-12-02
+' =============================================================================
+
+Private Const GRID_COLS As Long = 4
+Private Const GRID_ROWS As Long = 3
+Private Const GRID_SLOTS As Long = 12
+
+Private mForm As Object
+Private mFilteredIndices() As Long
+Private mFilteredCount As Long
+Private mSelectedSignIdx As Long
+Private mTopRow As Long
+Private mInitializing As Boolean
+Private mActiveTab As String
+
+' Card grid slots
+Private mCardSlots(1 To GRID_SLOTS) As clsCardSlot
+Private mSlotCatalogIdx(1 To GRID_SLOTS) As Long
+
+' Top filter controls
+Private WithEvents txtSearch As MSForms.TextBox
+Private WithEvents btnClearSearch As MSForms.CommandButton
+Private WithEvents cboStandard As MSForms.ComboBox
+Private WithEvents cboCategory As MSForms.ComboBox
+Private WithEvents scrGrid As MSForms.ScrollBar
+
+' Right tab controls
+Private WithEvents btnTabProps As MSForms.CommandButton
+Private WithEvents btnTabManifest As MSForms.CommandButton
+Private lblTabLineProps As MSForms.Label
+Private lblTabLineManifest As MSForms.Label
+Private fraTabProps As MSForms.Frame
+Private fraTabManifest As MSForms.Frame
+
+' Properties tab controls
+Private imgPreview As MSForms.Image
+Private lblPreviewTitle As MSForms.Label
+Private lblPreviewSub As MSForms.Label
+Private lblPreviewSizes As MSForms.Label
+Private lblPreviewFont As MSForms.Label
+Private lblPreviewRef As MSForms.Label
+Private txtPropCode As MSForms.TextBox
+Private txtPropDesc As MSForms.TextBox
+Private WithEvents txtCustomLegend As MSForms.TextBox
+Private mLegendPlaceholderActive As Boolean
+Private WithEvents chkShowInManifest As MSForms.CheckBox
+Private chkShowInLegend As MSForms.CheckBox
+Private WithEvents cboEntryMode As MSForms.ComboBox
+Private txtCustomName As MSForms.TextBox
+Private WithEvents cboMasterUnits As MSForms.ComboBox
+Private WithEvents cboSheetScale As MSForms.ComboBox
+Private WithEvents txtScale As MSForms.TextBox
+Private WithEvents spnScale As MSForms.SpinButton
+Private WithEvents txtRotation As MSForms.TextBox
+Private WithEvents spnRot As MSForms.SpinButton
+Private WithEvents btnScale1 As MSForms.CommandButton
+Private WithEvents btnScale25 As MSForms.CommandButton
+Private WithEvents btnScale50 As MSForms.CommandButton
+Private WithEvents btnScale100 As MSForms.CommandButton
+Private lblModelDims As MSForms.Label
+Private WithEvents chkClearview As MSForms.CheckBox
+Private WithEvents btnRot0 As MSForms.CommandButton
+Private WithEvents btnRot90 As MSForms.CommandButton
+Private WithEvents btnRot180 As MSForms.CommandButton
+Private WithEvents btnRot270 As MSForms.CommandButton
+Private WithEvents btnPlaceSign As MSForms.CommandButton
+
+Private Const LEGEND_PLACEHOLDER As String = "Optional text override (use \n for lines)"
+
+' Manifest tab controls
+Private lstManifest As MSForms.ListBox
+Private lblManifestTotal As MSForms.Label
+Private WithEvents btnRefreshManifest As MSForms.CommandButton
+Private WithEvents btnClearManifest As MSForms.CommandButton
+Private WithEvents btnPlaceTable As MSForms.CommandButton
+
+' Status & count labels
+Private lblCount As MSForms.Label
+Private lblStatusBar As MSForms.Label
+
+' Light-mode modern palette (BGR Longs for VBA)
+Private Const BG_APP As Long = &HF9F5F1        ' #F1F5F9
+Private Const BG_WHITE As Long = &HFFFFFF      ' #FFFFFF
+Private Const BG_BORDER As Long = &HF0E8E2     ' #E2E8F0
+Private Const BG_HEADER As Long = &H3B291E     ' #1E293B (VDOT Navy Header)
+Private Const FG_DARK As Long = &H2A170F       ' #0F172A
+Private Const FG_MUTED As Long = &H8B7464      ' #64748B
+Private Const FG_SUBTLE As Long = &H695547     ' #475569
+Private Const ACCENT_INDIGO As Long = &HE5464F ' #4F46E5
+Private Const ACCENT_GOLD As Long = &H15CCFA   ' #FACC15
+Private Const ACCENT_GREEN As Long = &H4AA316  ' #16A34A
+Private Const ACCENT_RED As Long = &H2626DC    ' #DC2626
+
+Public Sub AttachToForm(ByVal frm As Object)
+    mInitializing = True
+    Set mForm = frm
+    mActiveTab = "Props"
+    EnsureCatalogLoaded
+    BuildLayout
+    PopulateFilters
+    mInitializing = False
+    ApplyFilter
+    RefreshManifest
+    SwitchTab "Props"
+End Sub
+
+Private Function AddLbl(ByVal parent As Object, ByVal ctrlName As String, ByVal cap As String, _
+                        ByVal L As Single, ByVal T As Single, ByVal W As Single, ByVal H As Single, _
+                        Optional ByVal fg As Long = FG_DARK, Optional ByVal fSize As Single = 8.5, _
+                        Optional ByVal isBold As Boolean = False, _
+                        Optional ByVal align As Long = fmTextAlignLeft) As MSForms.Label
+    Dim lbl As MSForms.Label
+    Set lbl = parent.Controls.Add("Forms.Label.1", ctrlName, True)
+    With lbl
+        .Caption = cap
+        .Left = L: .Top = T: .Width = W: .Height = H
+        .ForeColor = fg
+        .BackStyle = fmBackStyleTransparent
+        .Font.Name = "Segoe UI"
+        .Font.Size = fSize
+        .Font.Bold = isBold
+        .TextAlign = align
+    End With
+    Set AddLbl = lbl
+End Function
+
+Private Function AddTxt(ByVal parent As Object, ByVal ctrlName As String, ByVal val As String, _
+                        ByVal L As Single, ByVal T As Single, ByVal W As Single, ByVal H As Single, _
+                        Optional ByVal isReadOnly As Boolean = False) As MSForms.TextBox
+    Dim tb As MSForms.TextBox
+    Set tb = parent.Controls.Add("Forms.TextBox.1", ctrlName, True)
+    With tb
+        .Text = val
+        .Left = L: .Top = T: .Width = W: .Height = H
+        .BackColor = BG_WHITE
+        .ForeColor = FG_DARK
+        .BorderStyle = fmBorderStyleSingle
+        .BorderColor = &HDCE2E8
+        .Font.Name = "Segoe UI"
+        .Font.Size = 8.5
+        .Locked = isReadOnly
+    End With
+    Set AddTxt = tb
+End Function
+
+Private Function AddCbo(ByVal parent As Object, ByVal ctrlName As String, _
+                        ByVal L As Single, ByVal T As Single, ByVal W As Single, ByVal H As Single) As MSForms.ComboBox
+    Dim cb As MSForms.ComboBox
+    Set cb = parent.Controls.Add("Forms.ComboBox.1", ctrlName, True)
+    With cb
+        .Left = L: .Top = T: .Width = W: .Height = H
+        .BackColor = BG_WHITE
+        .ForeColor = FG_DARK
+        .BorderStyle = fmBorderStyleSingle
+        .BorderColor = &HDCE2E8
+        .Style = fmStyleDropDownList
+        .Font.Name = "Segoe UI"
+        .Font.Size = 8.5
+    End With
+    Set AddCbo = cb
+End Function
+
+Private Function AddBtn(ByVal parent As Object, ByVal ctrlName As String, ByVal cap As String, _
+                        ByVal L As Single, ByVal T As Single, ByVal W As Single, ByVal H As Single, _
+                        ByVal bg As Long, Optional ByVal fg As Long = BG_WHITE, _
+                        Optional ByVal fSize As Single = 9) As MSForms.CommandButton
+    Dim b As MSForms.CommandButton
+    Set b = parent.Controls.Add("Forms.CommandButton.1", ctrlName, True)
+    With b
+        .Caption = cap
+        .Left = L: .Top = T: .Width = W: .Height = H
+        .BackColor = bg
+        .ForeColor = fg
+        .Font.Name = "Segoe UI"
+        .Font.Size = fSize
+        .Font.Bold = True
+    End With
+    Set AddBtn = b
+End Function
+
+Private Sub BuildLayout()
+    With mForm
+        .Caption = "VDOT / MUTCD 11th Ed. Traffic Sign Library (MicroStation VBA)"
+        .Width = 810
+        .Height = 674
+        .BackColor = BG_APP
+    End With
+
+    ' --- Compact VDOT Navy Top Header ---
+    Dim fraHeader As MSForms.Frame
+    Set fraHeader = mForm.Controls.Add("Forms.Frame.1", "fraHeader", True)
+    With fraHeader
+        .Left = 0: .Top = 0: .Width = 806: .Height = 36
+        .BackColor = BG_HEADER
+        .Caption = ""
+        .BorderStyle = fmBorderStyleNone
+    End With
+    AddLbl fraHeader, "lblVdot", "VDOT", 12, 7, 50, 22, ACCENT_GOLD, 13, True
+    AddLbl fraHeader, "lblTitle", "MUTCD 11th Ed. & VDOT VWAPM (2026) Traffic Sign Library", 64, 5, 420, 16, BG_WHITE, 10, True
+    AddLbl fraHeader, "lblSub", "Created by Robert Ratliff  |  Build 2026-12-02  |  454 Official Signs  |  Native MicroStation VBA", 64, 20, 500, 12, &HD8C8B8, 7.5
+
+    ' --- Filter Toolbar Row ---
+    Dim fraFilter As MSForms.Frame
+    Set fraFilter = mForm.Controls.Add("Forms.Frame.1", "fraFilter", True)
+    With fraFilter
+        .Left = 0: .Top = 36: .Width = 806: .Height = 32
+        .BackColor = BG_WHITE
+        .Caption = ""
+        .BorderStyle = fmBorderStyleSingle
+        .BorderColor = BG_BORDER
+    End With
+    AddLbl fraFilter, "lblSrch", "Search:", 10, 8, 40, 16, FG_MUTED, 8.5, True
+    Set txtSearch = AddTxt(fraFilter, "txtSearch", "", 52, 6, 151, 19)
+    Set btnClearSearch = AddBtn(fraFilter, "btnClearSearch", "X", 203, 6, 19, 19, BG_APP, FG_MUTED, 8)
+    btnClearSearch.ControlTipText = "Clear search"
+    btnClearSearch.TakeFocusOnClick = False
+    AddLbl fraFilter, "lblStd", "Standard:", 232, 8, 52, 16, FG_MUTED, 8.5, True
+    Set cboStandard = AddCbo(fraFilter, "cboStandard", 286, 6, 122, 19)
+    AddLbl fraFilter, "lblCat", "Category:", 418, 8, 52, 16, FG_MUTED, 8.5, True
+    Set cboCategory = AddCbo(fraFilter, "cboCategory", 472, 6, 140, 19)
+    Set lblCount = AddLbl(fraFilter, "lblCount", "Showing 454 of 454 signs", 624, 8, 170, 16, FG_MUTED, 8.5, False, fmTextAlignRight)
+
+    ' --- LEFT PANE: 4x3 Visual Sign Card Grid + ScrollBar ---
+    Dim fraGrid As MSForms.Frame
+    Set fraGrid = mForm.Controls.Add("Forms.Frame.1", "fraGrid", True)
+    With fraGrid
+        .Left = 8: .Top = 74: .Width = 486: .Height = 556
+        .BackColor = BG_APP
+        .Caption = ""
+        .BorderStyle = fmBorderStyleNone
+    End With
+
+    Dim cardW As Single, cardH As Single, gapX As Single, gapY As Single
+    cardW = 112: cardH = 178: gapX = 6: gapY = 8
+
+    Dim r As Long, c As Long, slot As Long
+    slot = 0
+    For r = 0 To GRID_ROWS - 1
+        For c = 0 To GRID_COLS - 1
+            slot = slot + 1
+            Dim imgC As MSForms.Image
+            Set imgC = fraGrid.Controls.Add("Forms.Image.1", "imgCard" & CStr(slot), True)
+            With imgC
+                .Left = c * (cardW + gapX)
+                .Top = r * (cardH + gapY)
+                .Width = cardW
+                .Height = cardH
+                .BackColor = BG_APP
+                .BorderStyle = fmBorderStyleNone
+                .PictureSizeMode = fmPictureSizeModeZoom
+                .PictureAlignment = fmPictureAlignmentCenter
+            End With
+            Set mCardSlots(slot) = New clsCardSlot
+            Set mCardSlots(slot).CardImg = imgC
+            mCardSlots(slot).SlotIndex = slot
+            Set mCardSlots(slot).OwnerUI = Me
+        Next c
+    Next r
+
+    Set scrGrid = fraGrid.Controls.Add("Forms.ScrollBar.1", "scrGrid", True)
+    With scrGrid
+        .Left = 468: .Top = 0: .Width = 16: .Height = 550
+        .Orientation = fmOrientationVertical
+        .Min = 0: .Max = 0: .Value = 0
+        .SmallChange = 1: .LargeChange = GRID_ROWS
+    End With
+
+    ' --- RIGHT PANE: Properties / Manifest Tabbed Panel ---
+    Dim fraRightOuter As MSForms.Frame
+    Set fraRightOuter = mForm.Controls.Add("Forms.Frame.1", "fraRightOuter", True)
+    With fraRightOuter
+        .Left = 500: .Top = 74: .Width = 296: .Height = 556
+        .BackColor = BG_APP
+        .Caption = ""
+        .BorderStyle = fmBorderStyleSingle
+        .BorderColor = BG_BORDER
+    End With
+
+    ' Tab Header Bar
+    Set btnTabProps = AddBtn(fraRightOuter, "btnTabProps", "Properties", 0, 0, 147, 26, BG_WHITE, FG_DARK, 9)
+    Set btnTabManifest = AddBtn(fraRightOuter, "btnTabManifest", "Manifest", 147, 0, 147, 26, BG_APP, FG_MUTED, 9)
+
+    Set lblTabLineProps = fraRightOuter.Controls.Add("Forms.Label.1", "lblTabLineProps", True)
+    With lblTabLineProps
+        .Left = 0: .Top = 26: .Width = 147: .Height = 2
+        .BackColor = ACCENT_INDIGO: .BackStyle = fmBackStyleOpaque: .Caption = ""
+    End With
+    Set lblTabLineManifest = fraRightOuter.Controls.Add("Forms.Label.1", "lblTabLineManifest", True)
+    With lblTabLineManifest
+        .Left = 147: .Top = 26: .Width = 147: .Height = 2
+        .BackColor = BG_BORDER: .BackStyle = fmBackStyleOpaque: .Caption = ""
+    End With
+
+    ' === TAB 1: PROPERTIES ===
+    Set fraTabProps = fraRightOuter.Controls.Add("Forms.Frame.1", "fraTabProps", True)
+    With fraTabProps
+        .Left = 2: .Top = 29: .Width = 290: .Height = 524
+        .BackColor = BG_APP
+        .Caption = ""
+        .BorderStyle = fmBorderStyleNone
+    End With
+
+    ' White Preview Card at top of Properties tab
+    Dim fraPreviewCard As MSForms.Frame
+    Set fraPreviewCard = fraTabProps.Controls.Add("Forms.Frame.1", "fraPreviewCard", True)
+    With fraPreviewCard
+        .Left = 6: .Top = 4: .Width = 278: .Height = 142
+        .BackColor = BG_WHITE
+        .Caption = ""
+        .BorderStyle = fmBorderStyleSingle
+        .BorderColor = BG_BORDER
+    End With
+
+    Set imgPreview = fraPreviewCard.Controls.Add("Forms.Image.1", "imgPreview", True)
+    With imgPreview
+        .Left = 69: .Top = 4: .Width = 140: .Height = 72
+        .BackColor = BG_WHITE
+        .BorderStyle = fmBorderStyleNone
+        .PictureSizeMode = fmPictureSizeModeZoom
+        .PictureAlignment = fmPictureAlignmentCenter
+    End With
+    Set lblPreviewTitle = AddLbl(fraPreviewCard, "lblPreviewTitle", "R1-1 " & ChrW(8212) & " Stop", 6, 78, 266, 13, FG_DARK, 8.5, True, fmTextAlignCenter)
+    Set lblPreviewSub = AddLbl(fraPreviewCard, "lblPreviewSub", "MUTCD " & ChrW(8226) & " Regulatory", 6, 91, 266, 11, FG_MUTED, 7.5, False, fmTextAlignCenter)
+    Set lblPreviewSizes = AddLbl(fraPreviewCard, "lblPreviewSizes", "Conv: 36"" x 36"" | Fwy: 48"" x 48"" | Min: 30"" x 30""", 4, 102, 270, 11, FG_MUTED, 7, False, fmTextAlignCenter)
+    Set lblPreviewFont = AddLbl(fraPreviewCard, "lblPreviewFont", "Font: FHWA Series F (All caps, extra-wide stroke)", 4, 113, 270, 11, FG_MUTED, 7, False, fmTextAlignCenter)
+    Set lblPreviewRef = AddLbl(fraPreviewCard, "lblPreviewRef", "Ref: 2B.05 / 6G.02", 6, 124, 266, 11, FG_MUTED, 7, False, fmTextAlignCenter)
+
+    ' SIGN PROPERTIES section
+    AddLbl fraTabProps, "lblSecProps", "SIGN PROPERTIES", 8, 150, 200, 11, FG_SUBTLE, 7.5, True
+    AddLbl fraTabProps, "lblCode", "Code", 8, 165, 76, 16, FG_DARK, 8.5
+    Set txtPropCode = AddTxt(fraTabProps, "txtPropCode", "R1-1", 86, 163, 198, 18, True)
+    AddLbl fraTabProps, "lblDesc", "Description", 8, 186, 76, 16, FG_DARK, 8.5
+    Set txtPropDesc = AddTxt(fraTabProps, "txtPropDesc", "Stop", 86, 184, 198, 18, True)
+    AddLbl fraTabProps, "lblLeg", "Custom Legend", 8, 207, 78, 16, FG_DARK, 8.5
+    Set txtCustomLegend = AddTxt(fraTabProps, "txtCustomLegend", LEGEND_PLACEHOLDER, 86, 205, 198, 18)
+    txtCustomLegend.ForeColor = FG_MUTED
+    mLegendPlaceholderActive = True
+
+    ' MANIFEST & LEGEND section
+    AddLbl fraTabProps, "lblSecMan", "MANIFEST & LEGEND", 8, 227, 200, 11, FG_SUBTLE, 7.5, True
+    Set chkShowInManifest = fraTabProps.Controls.Add("Forms.CheckBox.1", "chkShowInManifest", True)
+    With chkShowInManifest
+        .Caption = "Show in manifest": .Value = True
+        .Left = 8: .Top = 240: .Width = 200: .Height = 15
+        .BackStyle = fmBackStyleTransparent: .ForeColor = FG_DARK
+        .Font.Name = "Segoe UI": .Font.Size = 8.5
+    End With
+    Set chkShowInLegend = fraTabProps.Controls.Add("Forms.CheckBox.1", "chkShowInLegend", True)
+    With chkShowInLegend
+        .Caption = "Show in legend": .Value = False
+        .Left = 8: .Top = 256: .Width = 200: .Height = 15
+        .BackStyle = fmBackStyleTransparent: .ForeColor = FG_DARK
+        .Font.Name = "Segoe UI": .Font.Size = 8.5
+    End With
+    AddLbl fraTabProps, "lblEntry", "Entry name", 8, 275, 76, 16, FG_DARK, 8.5
+    Set cboEntryMode = AddCbo(fraTabProps, "cboEntryMode", 86, 273, 198, 18)
+    AddLbl fraTabProps, "lblCustName", "Custom name", 8, 296, 76, 16, FG_DARK, 8.5
+    Set txtCustomName = AddTxt(fraTabProps, "txtCustomName", "R1-1", 86, 294, 198, 18)
+
+    ' MICROSTATION PLACEMENT section
+    AddLbl fraTabProps, "lblSecPlace", "MICROSTATION PLACEMENT", 8, 316, 220, 11, FG_SUBTLE, 7.5, True
+    AddLbl fraTabProps, "lblMU", "Master Units", 8, 330, 96, 15, FG_DARK, 8.5
+    Set cboMasterUnits = AddCbo(fraTabProps, "cboMasterUnits", 114, 328, 170, 18)
+
+    AddLbl fraTabProps, "lblSS", "VDOT Sheet Scale", 8, 351, 98, 15, FG_DARK, 8.5
+    Set cboSheetScale = AddCbo(fraTabProps, "cboSheetScale", 114, 349, 170, 18)
+
+    AddLbl fraTabProps, "lblSF", "Scale Factor", 8, 372, 96, 15, FG_DARK, 8.5
+    Set txtScale = AddTxt(fraTabProps, "txtScale", "1.00", 114, 370, 154, 18)
+    Set spnScale = fraTabProps.Controls.Add("Forms.SpinButton.1", "spnScale", True)
+    With spnScale
+        .Left = 268: .Top = 370: .Width = 16: .Height = 18
+        .Min = 1: .Max = 5000: .Value = 100
+    End With
+
+    AddLbl fraTabProps, "lblRot", "Rotation (" & ChrW(176) & ")", 8, 393, 96, 15, FG_DARK, 8.5
+    Set txtRotation = AddTxt(fraTabProps, "txtRotation", "0.00", 114, 391, 154, 18)
+    Set spnRot = fraTabProps.Controls.Add("Forms.SpinButton.1", "spnRot", True)
+    With spnRot
+        .Left = 268: .Top = 391: .Width = 16: .Height = 18
+        .Min = 0: .Max = 359: .Value = 0
+    End With
+
+    ' Quick Scale Preset Buttons Row
+    Set btnScale1 = AddBtn(fraTabProps, "btnScale1", "1:1", 8, 413, 65, 20, BG_WHITE, FG_DARK, 8.5)
+    Set btnScale25 = AddBtn(fraTabProps, "btnScale25", "1""=25'", 78, 413, 65, 20, BG_WHITE, FG_DARK, 8.5)
+    Set btnScale50 = AddBtn(fraTabProps, "btnScale50", "1""=50'", 148, 413, 65, 20, BG_WHITE, FG_DARK, 8.5)
+    Set btnScale100 = AddBtn(fraTabProps, "btnScale100", "1""=100'", 218, 413, 66, 20, BG_WHITE, FG_DARK, 8.5)
+
+    ' Live Model Dimension Readout
+    Set lblModelDims = AddLbl(fraTabProps, "lblModelDims", "Model: 3.00' x 3.00' (Scale 1.00x)", 8, 436, 276, 12, FG_MUTED, 7.5)
+
+    ' ClearviewHwy 5-W Checkbox
+    Set chkClearview = fraTabProps.Controls.Add("Forms.CheckBox.1", "chkClearview", True)
+    With chkClearview
+        .Caption = "Use ClearviewHwy 5-W (IA-5 Guide Signs Only)": .Value = False
+        .Left = 8: .Top = 449: .Width = 276: .Height = 15
+        .BackStyle = fmBackStyleTransparent: .ForeColor = FG_DARK
+        .Font.Name = "Segoe UI": .Font.Size = 8
+    End With
+
+    ' Quick Rotation Preset Buttons Row
+    Set btnRot0 = AddBtn(fraTabProps, "btnRot0", "0" & ChrW(176), 8, 467, 65, 20, BG_WHITE, FG_DARK, 8.5)
+    Set btnRot90 = AddBtn(fraTabProps, "btnRot90", "90" & ChrW(176), 78, 467, 65, 20, BG_WHITE, FG_DARK, 8.5)
+    Set btnRot180 = AddBtn(fraTabProps, "btnRot180", "180" & ChrW(176), 148, 467, 65, 20, BG_WHITE, FG_DARK, 8.5)
+    Set btnRot270 = AddBtn(fraTabProps, "btnRot270", "270" & ChrW(176), 218, 467, 66, 20, BG_WHITE, FG_DARK, 8.5)
+
+    ' Primary Action Button
+    Set btnPlaceSign = AddBtn(fraTabProps, "btnPlaceSign", "Place Sign in DGN (Click in View)", 8, 492, 276, 28, ACCENT_INDIGO, BG_WHITE, 9)
+
+    ' === TAB 2: MANIFEST ===
+    Set fraTabManifest = fraRightOuter.Controls.Add("Forms.Frame.1", "fraTabManifest", True)
+    With fraTabManifest
+        .Left = 2: .Top = 29: .Width = 290: .Height = 524
+        .BackColor = BG_APP
+        .Caption = ""
+        .BorderStyle = fmBorderStyleNone
+        .Visible = False
+    End With
+    AddLbl fraTabManifest, "lblManHdr", "SIGN MANIFEST (Active Model)", 8, 8, 274, 16, FG_DARK, 9.5, True
+    Set lblManifestTotal = AddLbl(fraTabManifest, "lblManifestTotal", "Total Signs: 0 (0 types)", 8, 26, 274, 14, FG_MUTED, 8.5)
+    Set lstManifest = fraTabManifest.Controls.Add("Forms.ListBox.1", "lstManifest", True)
+    With lstManifest
+        .Left = 8: .Top = 46: .Width = 274: .Height = 398
+        .BackColor = BG_WHITE
+        .ForeColor = FG_DARK
+        .BorderStyle = fmBorderStyleSingle
+        .BorderColor = BG_BORDER
+        .Font.Name = "Consolas"
+        .Font.Size = 8.5
+    End With
+    Set btnRefreshManifest = AddBtn(fraTabManifest, "btnRefreshManifest", "Refresh", 8, 452, 133, 28, &HE2E8F0, FG_DARK, 9)
+    Set btnClearManifest = AddBtn(fraTabManifest, "btnClearManifest", "Clear", 149, 452, 133, 28, ACCENT_RED, BG_WHITE, 9)
+    Set btnPlaceTable = AddBtn(fraTabManifest, "btnPlaceTable", "Place Manifest Table (Cursor)", 8, 488, 274, 30, ACCENT_GREEN, BG_WHITE, 9)
+
+    ' --- Bottom Status Bar ---
+    Set lblStatusBar = AddLbl(mForm, "lblStatusBar", "Selected: R1-1 - Stop (MUTCD, 36"" x 36"")", 10, 634, 786, 16, FG_SUBTLE, 8.5)
+End Sub
+
+Private Sub SwitchTab(ByVal tabName As String)
+    mActiveTab = tabName
+    If tabName = "Props" Then
+        fraTabProps.Visible = True
+        fraTabManifest.Visible = False
+        btnTabProps.BackColor = BG_WHITE: btnTabProps.ForeColor = FG_DARK
+        btnTabManifest.BackColor = BG_APP: btnTabManifest.ForeColor = FG_MUTED
+        lblTabLineProps.BackColor = ACCENT_INDIGO
+        lblTabLineManifest.BackColor = BG_BORDER
+    Else
+        fraTabProps.Visible = False
+        fraTabManifest.Visible = True
+        btnTabProps.BackColor = BG_APP: btnTabProps.ForeColor = FG_MUTED
+        btnTabManifest.BackColor = BG_WHITE: btnTabManifest.ForeColor = FG_DARK
+        lblTabLineProps.BackColor = BG_BORDER
+        lblTabLineManifest.BackColor = ACCENT_INDIGO
+        RefreshManifest
+    End If
+End Sub
+
+Private Sub PopulateFilters()
+    Dim stds As Variant, cats As Variant, i As Long
+    stds = GetStandardsList()
+    For i = LBound(stds) To UBound(stds)
+        cboStandard.AddItem CStr(stds(i))
+    Next i
+    cboStandard.ListIndex = 0
+
+    cats = GetCategoriesList()
+    For i = LBound(cats) To UBound(cats)
+        cboCategory.AddItem CStr(cats(i))
+    Next i
+    cboCategory.ListIndex = 0
+
+    cboMasterUnits.AddItem "feet"
+    cboMasterUnits.AddItem "inches"
+    cboMasterUnits.AddItem "meters"
+    cboMasterUnits.AddItem "millimeters"
+    ' Auto-detect active DGN Master Units
+    Dim muIdx As Long
+    muIdx = 0
+    On Error Resume Next
+    Dim uLab As String
+    uLab = LCase$(ActiveModelReference.MasterUnit.Label)
+    If InStr(uLab, "mm") > 0 Then
+        muIdx = 3
+    ElseIf InStr(uLab, "m") > 0 And InStr(uLab, "mi") = 0 Then
+        muIdx = 2
+    ElseIf InStr(uLab, "in") > 0 Or InStr(uLab, """") > 0 Then
+        muIdx = 1
+    Else
+        muIdx = 0
+    End If
+    On Error GoTo 0
+    cboMasterUnits.ListIndex = muIdx
+
+    Dim ss As Variant
+    ss = Array("1:1 (Full Size)", "1""=20' (240x)", "1""=25' (300x)", "1""=50' (600x)", "1""=100' (1200x)")
+    For i = LBound(ss) To UBound(ss)
+        cboSheetScale.AddItem CStr(ss(i))
+    Next i
+    cboSheetScale.ListIndex = 0
+
+    cboEntryMode.AddItem "Auto"
+    cboEntryMode.AddItem "Custom"
+    cboEntryMode.ListIndex = 0
+End Sub
+
+Private Sub ApplyFilter()
+    Dim q As String, stdF As String, catF As String
+    q = LCase$(Trim$(txtSearch.Text))
+    stdF = cboStandard.Text
+    catF = cboCategory.Text
+
+    mFilteredCount = 0
+    ReDim mFilteredIndices(1 To gCatalogCount)
+
+    Dim i As Long
+    For i = 1 To gCatalogCount
+        Dim ok As Boolean
+        ok = True
+        If stdF = "MUTCD 11th Ed. (New)" Then
+            If InStr(1, gCatalog(i).Edition, "11th", vbTextCompare) = 0 Then ok = False
+        ElseIf stdF <> "All Standards" And stdF <> "" Then
+            If gCatalog(i).Standard <> stdF Then ok = False
+        End If
+        If ok And catF <> "All" And catF <> "All Signs" And catF <> "" Then
+            If gCatalog(i).Category <> catF Then ok = False
+        End If
+        If ok And Len(q) > 0 Then
+            Dim hay As String
+            hay = LCase$(gCatalog(i).Code & " " & gCatalog(i).Name & " " & gCatalog(i).Legend & " " & gCatalog(i).Keywords & " " & gCatalog(i).Category)
+            If InStr(1, hay, q, vbTextCompare) = 0 Then ok = False
+        End If
+        If ok Then
+            mFilteredCount = mFilteredCount + 1
+            mFilteredIndices(mFilteredCount) = i
+        End If
+    Next i
+
+    lblCount.Caption = "Showing " & CStr(mFilteredCount) & " of " & CStr(gCatalogCount) & " signs"
+
+    ' Configure virtualized grid scrollbar
+    Dim totalRows As Long, maxTop As Long
+    totalRows = (mFilteredCount + GRID_COLS - 1) \ GRID_COLS
+    maxTop = totalRows - GRID_ROWS
+    If maxTop < 0 Then maxTop = 0
+
+    mInitializing = True
+    scrGrid.Min = 0
+    scrGrid.Max = maxTop
+    scrGrid.Value = 0
+    scrGrid.Enabled = (maxTop > 0)
+    mTopRow = 0
+    mInitializing = False
+
+    If mFilteredCount > 0 Then
+        mSelectedSignIdx = mFilteredIndices(1)
+        SelectSignByCatalogIndex mSelectedSignIdx, False
+    Else
+        mSelectedSignIdx = 0
+    End If
+
+    RenderVisibleGridCards
+End Sub
+
+Private Sub RenderVisibleGridCards()
+    Dim slot As Long
+    Dim filtPos As Long
+    Dim catIdx As Long
+    Dim isSel As Boolean
+
+    For slot = 1 To GRID_SLOTS
+        filtPos = (mTopRow * GRID_COLS) + slot
+        If filtPos >= 1 And filtPos <= mFilteredCount Then
+            catIdx = mFilteredIndices(filtPos)
+            mSlotCatalogIdx(slot) = catIdx
+            isSel = (catIdx = mSelectedSignIdx)
+            mCardSlots(slot).CardImg.Visible = True
+            On Error Resume Next
+            Set mCardSlots(slot).CardImg.Picture = RenderSignCardPicture(gCatalog(catIdx), isSel, 180, 228)
+            On Error GoTo 0
+        Else
+            mSlotCatalogIdx(slot) = 0
+            mCardSlots(slot).CardImg.Visible = False
+        End If
+    Next slot
+End Sub
+
+Public Sub OnCardSlotClick(ByVal slotIdx As Long)
+    If slotIdx < 1 Or slotIdx > GRID_SLOTS Then Exit Sub
+    Dim catIdx As Long
+    catIdx = mSlotCatalogIdx(slotIdx)
+    If catIdx >= 1 And catIdx <= gCatalogCount Then
+        SelectSignByCatalogIndex catIdx, True
+    End If
+End Sub
+
+Public Sub OnCardSlotDblClick(ByVal slotIdx As Long)
+    OnCardSlotClick slotIdx
+    btnPlaceSign_Click
+End Sub
+
+Private Function GetEffectiveCustomLegend() As String
+    If mLegendPlaceholderActive Then
+        GetEffectiveCustomLegend = ""
+    Else
+        Dim t As String
+        t = Trim$(txtCustomLegend.Text)
+        If t = LEGEND_PLACEHOLDER Then
+            GetEffectiveCustomLegend = ""
+        Else
+            GetEffectiveCustomLegend = Replace$(t, "\n", vbLf)
+        End If
+    End If
+End Function
+
+Private Function GetSizesSummary(ByRef s As SignDef) As String
+    Dim wConv As Long, hConv As Long, wFwy As Long, hFwy As Long, wMin As Long, hMin As Long
+    wConv = CLng(s.WidthIn): hConv = CLng(s.HeightIn)
+    If s.Code = "R1-1" Then
+        GetSizesSummary = "Conv: 36"" x 36"" | Fwy: 48 x 48"" | Min: 30 x 30"""
+        Exit Function
+    End If
+    wFwy = CLng(((wConv * 4#) / 3# + 5.9) \ 6) * 6
+    hFwy = CLng(((hConv * 4#) / 3# + 5.9) \ 6) * 6
+    wMin = CLng((wConv * 0.75) \ 6) * 6
+    hMin = CLng((hConv * 0.75) \ 6) * 6
+    If wMin < 12 Then wMin = wConv
+    If hMin < 12 Then hMin = hConv
+    GetSizesSummary = "Conv: " & CStr(wConv) & """ x " & CStr(hConv) & """ | Fwy: " & CStr(wFwy) & """ x " & CStr(hFwy) & """ | Min: " & CStr(wMin) & """ x " & CStr(hMin) & """"
+End Function
+
+Private Function GetFontDescription(ByRef s As SignDef) As String
+    GetFontDescription = GetFhwaFontMeta(s, CBool(chkClearview.Value))
+End Function
+
+Private Sub UpdateModelDimsLabel()
+    If mSelectedSignIdx < 1 Or mSelectedSignIdx > gCatalogCount Then Exit Sub
+    Dim s As SignDef
+    s = gCatalog(mSelectedSignIdx)
+    Dim sc As Double
+    sc = Val(txtScale.Text)
+    If sc <= 0# Then sc = 1#
+
+    Dim u As String
+    u = LCase$(cboMasterUnits.Text)
+    Dim mw As Double, mh As Double, uSuffix As String
+    Select Case u
+        Case "inches"
+            mw = s.WidthIn * sc: mh = s.HeightIn * sc: uSuffix = """"
+        Case "meters"
+            mw = (s.WidthIn * 0.0254) * sc: mh = (s.HeightIn * 0.0254) * sc: uSuffix = " m"
+        Case "millimeters"
+            mw = (s.WidthIn * 25.4) * sc: mh = (s.HeightIn * 25.4) * sc: uSuffix = " mm"
+        Case Else
+            mw = (s.WidthIn / 12#) * sc: mh = (s.HeightIn / 12#) * sc: uSuffix = "'"
+    End Select
+    lblModelDims.Caption = "Model: " & Format$(mw, "0.00") & uSuffix & " " & ChrW(215) & " " & _
+                           Format$(mh, "0.00") & uSuffix & " (Scale " & Format$(sc, "0.00") & ChrW(215) & ")"
+End Sub
+
+Private Sub SelectSignByCatalogIndex(ByVal catIdx As Long, Optional ByVal redrawGrid As Boolean = True)
+    If catIdx < 1 Or catIdx > gCatalogCount Then Exit Sub
+    mSelectedSignIdx = catIdx
+    Dim s As SignDef
+    s = gCatalog(catIdx)
+
+    mInitializing = True
+    txtPropCode.Text = s.Code
+    txtPropDesc.Text = s.Name
+    If cboEntryMode.ListCount > 0 Then cboEntryMode.ListIndex = 0
+    txtCustomName.Text = s.Code
+    txtCustomLegend.Text = LEGEND_PLACEHOLDER
+    txtCustomLegend.ForeColor = FG_MUTED
+    mLegendPlaceholderActive = True
+    mInitializing = False
+
+    UpdateLivePreview
+    lblPreviewTitle.Caption = s.Code & " " & ChrW(8212) & " " & s.Name
+    lblPreviewSub.Caption = s.Standard & " " & ChrW(8226) & " " & s.Category
+    lblPreviewSizes.Caption = GetSizesSummary(s)
+    lblPreviewFont.Caption = GetFontDescription(s)
+    lblPreviewRef.Caption = "Ref: " & s.Section
+    UpdateModelDimsLabel
+    lblStatusBar.Caption = "Selected: " & s.Code & " - " & s.Name & " (" & s.Standard & ", " & CStr(s.WidthIn) & """ x " & CStr(s.HeightIn) & """)"
+
+    If redrawGrid Then RenderVisibleGridCards
+End Sub
+
+Private Sub UpdateLivePreview()
+    If mSelectedSignIdx < 1 Or mSelectedSignIdx > gCatalogCount Then Exit Sub
+    On Error Resume Next
+    Set imgPreview.Picture = RenderSignPreviewPicture(gCatalog(mSelectedSignIdx), GetEffectiveCustomLegend(), 220, 120, &HFFFFFF, CBool(chkClearview.Value))
+    On Error GoTo 0
+End Sub
+
+Public Sub RefreshManifest()
+    Dim rows() As ManifestRow
+    Dim rowCount As Long, totalSigns As Long
+    ScanActiveModelManifest rows, rowCount, totalSigns
+
+    lstManifest.Clear
+    Dim r As Long
+    For r = 1 To rowCount
+        lstManifest.AddItem Left$(rows(r).DisplayCode & Space$(10), 10) & " x" & Left$(CStr(rows(r).Qty) & Space$(3), 3) & " " & Left$(rows(r).Description, 22)
+    Next r
+    lblManifestTotal.Caption = "Total Signs: " & CStr(totalSigns) & " (" & CStr(rowCount) & " types)"
+End Sub
+
+' --- Event Handlers ---
+Private Sub btnTabProps_Click()
+    SwitchTab "Props"
+End Sub
+
+Private Sub btnTabManifest_Click()
+    SwitchTab "Manifest"
+End Sub
+
+Private Sub txtSearch_Change()
+    If Not btnClearSearch Is Nothing Then
+        If Len(txtSearch.Text) > 0 Then
+            btnClearSearch.ForeColor = FG_DARK
+        Else
+            btnClearSearch.ForeColor = FG_MUTED
+        End If
+    End If
+    If mInitializing Then Exit Sub
+    ApplyFilter
+End Sub
+
+Private Sub btnClearSearch_Click()
+    If Len(txtSearch.Text) > 0 Then
+        txtSearch.Text = ""
+    End If
+    txtSearch.SetFocus
+End Sub
+
+Private Sub cboStandard_Change()
+    If mInitializing Then Exit Sub
+    ApplyFilter
+End Sub
+
+Private Sub cboCategory_Change()
+    If mInitializing Then Exit Sub
+    ApplyFilter
+End Sub
+
+Private Sub scrGrid_Change()
+    If mInitializing Then Exit Sub
+    mTopRow = scrGrid.Value
+    RenderVisibleGridCards
+End Sub
+
+Private Sub scrGrid_Scroll()
+    If mInitializing Then Exit Sub
+    mTopRow = scrGrid.Value
+    RenderVisibleGridCards
+End Sub
+
+Private Sub txtCustomLegend_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    If mLegendPlaceholderActive Then
+        mInitializing = True
+        txtCustomLegend.Text = ""
+        txtCustomLegend.ForeColor = FG_DARK
+        mLegendPlaceholderActive = False
+        mInitializing = False
+    End If
+End Sub
+
+Private Sub txtCustomLegend_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer)
+    If mLegendPlaceholderActive Then
+        mInitializing = True
+        txtCustomLegend.Text = ""
+        txtCustomLegend.ForeColor = FG_DARK
+        mLegendPlaceholderActive = False
+        mInitializing = False
+    End If
+End Sub
+
+Private Sub txtCustomLegend_Change()
+    If mInitializing Then Exit Sub
+    If mLegendPlaceholderActive Then Exit Sub
+    UpdateLivePreview
+End Sub
+
+Private Sub cboMasterUnits_Change()
+    If mInitializing Then Exit Sub
+    UpdateModelDimsLabel
+End Sub
+
+Private Sub SetScaleValue(ByVal sc As Double, Optional ByVal sheetIdx As Long = -1)
+    If sc < 0.01 Then sc = 0.01
+    mInitializing = True
+    txtScale.Text = Format$(sc, "0.00")
+    Dim spVal As Long
+    spVal = CLng(sc * 100#)
+    If spVal < spnScale.Min Then spVal = spnScale.Min
+    If spVal > spnScale.Max Then spVal = spnScale.Max
+    spnScale.Value = spVal
+    If sheetIdx >= 0 And sheetIdx < cboSheetScale.ListCount Then
+        cboSheetScale.ListIndex = sheetIdx
+    End If
+    mInitializing = False
+    UpdateModelDimsLabel
+End Sub
+
+Private Sub SetRotationValue(ByVal deg As Double)
+    Do While deg < 0#: deg = deg + 360#: Loop
+    Do While deg >= 360#: deg = deg - 360#: Loop
+    mInitializing = True
+    txtRotation.Text = Format$(deg, "0.00")
+    spnRot.Value = CLng(deg) Mod 360
+    mInitializing = False
+End Sub
+
+Private Sub cboSheetScale_Change()
+    If mInitializing Then Exit Sub
+    Select Case cboSheetScale.ListIndex
+        Case 0: SetScaleValue 1#
+        Case 1: SetScaleValue 2#
+        Case 2: SetScaleValue 2.5
+        Case 3: SetScaleValue 5#
+        Case 4: SetScaleValue 10#
+    End Select
+End Sub
+
+Private Sub txtScale_Change()
+    If mInitializing Then Exit Sub
+    UpdateModelDimsLabel
+End Sub
+
+Private Sub spnScale_SpinUp()
+    If mInitializing Then Exit Sub
+    SetScaleValue Val(txtScale.Text) + 0.25
+End Sub
+
+Private Sub spnScale_SpinDown()
+    If mInitializing Then Exit Sub
+    Dim v As Double
+    v = Val(txtScale.Text) - 0.25
+    If v < 0.25 Then v = 0.25
+    SetScaleValue v
+End Sub
+
+Private Sub spnRot_SpinUp()
+    If mInitializing Then Exit Sub
+    SetRotationValue Val(txtRotation.Text) + 15#
+End Sub
+
+Private Sub spnRot_SpinDown()
+    If mInitializing Then Exit Sub
+    SetRotationValue Val(txtRotation.Text) - 15#
+End Sub
+
+Private Sub btnScale1_Click()
+    SetScaleValue 1#, 0
+End Sub
+
+Private Sub btnScale25_Click()
+    SetScaleValue 2.5, 2
+End Sub
+
+Private Sub btnScale50_Click()
+    SetScaleValue 5#, 3
+End Sub
+
+Private Sub btnScale100_Click()
+    SetScaleValue 10#, 4
+End Sub
+
+Private Sub btnRot0_Click()
+    SetRotationValue 0#
+End Sub
+
+Private Sub btnRot90_Click()
+    SetRotationValue 90#
+End Sub
+
+Private Sub btnRot180_Click()
+    SetRotationValue 180#
+End Sub
+
+Private Sub btnRot270_Click()
+    SetRotationValue 270#
+End Sub
+
+Private Sub chkClearview_Click()
+    If mInitializing Then Exit Sub
+    If mSelectedSignIdx >= 1 And mSelectedSignIdx <= gCatalogCount Then
+        lblPreviewFont.Caption = GetFontDescription(gCatalog(mSelectedSignIdx))
+        UpdateLivePreview
+    End If
+End Sub
+
+Private Sub btnPlaceSign_Click()
+    If mSelectedSignIdx < 1 Or mSelectedSignIdx > gCatalogCount Then Exit Sub
+    Dim sc As Double, rot As Double
+    sc = Val(txtScale.Text): If sc <= 0# Then sc = 1#
+    rot = Val(txtRotation.Text)
+
+    Dim sDef As SignDef
+    sDef = gCatalog(mSelectedSignIdx)
+    Dim effLegend As String
+    effLegend = GetEffectiveCustomLegend()
+    If Len(effLegend) > 0 Then
+        sDef.Legend = effLegend
+    End If
+
+    Dim cName As String
+    If cboEntryMode.Text = "Custom" Then
+        cName = Trim$(txtCustomName.Text)
+    Else
+        cName = ""
+    End If
+
+    Dim useCv As Boolean
+    useCv = CBool(chkClearview.Value)
+    Dim sheetScText As String
+    sheetScText = Trim$(cboSheetScale.Text)
+    If Len(sheetScText) = 0 Then sheetScText = "1:1 (Full Size)"
+
+    Dim tool As clsPlaceSignTool
+    Set tool = New clsPlaceSignTool
+    tool.Configure sDef, sc, rot, effLegend, cName, CBool(chkShowInManifest.Value), _
+                   "Type XI Retroreflective", "Ground Post", "Proposed", "", Me, useCv, _
+                   CBool(chkShowInLegend.Value), sheetScText, _
+                   Trim$(txtPropCode.Text), Trim$(txtPropDesc.Text)
+    CommandState.StartPrimitive tool
+    lblStatusBar.Caption = "Click in MicroStation view to place " & sDef.Code & " (Right-click to finish)."
+End Sub
+
+Private Sub btnRefreshManifest_Click()
+    RefreshManifest
+    lblStatusBar.Caption = "Manifest refreshed from active DGN model."
+End Sub
+
+Private Sub btnClearManifest_Click()
+    Dim n As Long
+    n = ClearManifestFromModel()
+    RefreshManifest
+    lblStatusBar.Caption = "Cleared " & CStr(n) & " sign(s) from active manifest."
+End Sub
+
+Private Sub btnPlaceTable_Click()
+    Dim sc As Double
+    sc = Val(txtScale.Text): If sc <= 0# Then sc = 1#
+    Dim tool As clsPlaceManifestTool
+    Set tool = New clsPlaceManifestTool
+    tool.Configure sc
+    CommandState.StartPrimitive tool
+    lblStatusBar.Caption = "Click in MicroStation view to place Sign Manifest Table."
+End Sub

@@ -1,0 +1,1310 @@
+Attribute VB_Name = "modSignPreview"
+Option Explicit
+
+' =============================================================================
+' Native 64-bit Windows GDI Sign Preview Renderer for MicroStation VBA
+' Renders MUTCD 11th Ed. / VDOT VWAPM signs directly to an in-memory StdPicture
+' (Zero Python, Zero temp files, <5ms per sign)
+' Created by Robert Ratliff
+' =============================================================================
+
+Private Type POINTAPI
+    x As Long
+    y As Long
+End Type
+
+Private Type RECT
+    Left As Long
+    Top As Long
+    Right As Long
+    Bottom As Long
+End Type
+
+Private Type BITMAPINFOHEADER
+    biSize As Long
+    biWidth As Long
+    biHeight As Long
+    biPlanes As Integer
+    biBitCount As Integer
+    biCompression As Long
+    biSizeImage As Long
+    biXPelsPerMeter As Long
+    biYPelsPerMeter As Long
+    biClrUsed As Long
+    biClrImportant As Long
+End Type
+
+Private Type PICTDESC_BMP
+    cbSizeofstruct As Long
+    picType As Long
+    hbitmap As LongPtr
+    hpal As LongPtr
+End Type
+
+Private Type GUID_TYPE
+    Data1 As Long
+    Data2 As Integer
+    Data3 As Integer
+    Data4(0 To 7) As Byte
+End Type
+
+#If VBA7 Then
+    Private Declare PtrSafe Function CreateCompatibleDC Lib "gdi32" (ByVal hdc As LongPtr) As LongPtr
+    Private Declare PtrSafe Function DeleteDC Lib "gdi32" (ByVal hdc As LongPtr) As Long
+    Private Declare PtrSafe Function CreateDIBSection Lib "gdi32" (ByVal hdc As LongPtr, ByRef pbmi As BITMAPINFOHEADER, ByVal iUsage As Long, ByRef ppvBits As LongPtr, ByVal hSection As LongPtr, ByVal dwOffset As Long) As LongPtr
+    Private Declare PtrSafe Function SelectObject Lib "gdi32" (ByVal hdc As LongPtr, ByVal hObject As LongPtr) As LongPtr
+    Private Declare PtrSafe Function DeleteObject Lib "gdi32" (ByVal hObject As LongPtr) As Long
+    Private Declare PtrSafe Function CreateSolidBrush Lib "gdi32" (ByVal crColor As Long) As LongPtr
+    Private Declare PtrSafe Function CreatePen Lib "gdi32" (ByVal nPenStyle As Long, ByVal nWidth As Long, ByVal crColor As Long) As LongPtr
+    Private Declare PtrSafe Function GetStockObject Lib "gdi32" (ByVal nIndex As Long) As LongPtr
+    Private Declare PtrSafe Function Rectangle Lib "gdi32" (ByVal hdc As LongPtr, ByVal X1 As Long, ByVal Y1 As Long, ByVal X2 As Long, ByVal Y2 As Long) As Long
+    Private Declare PtrSafe Function RoundRect Lib "gdi32" (ByVal hdc As LongPtr, ByVal X1 As Long, ByVal Y1 As Long, ByVal X2 As Long, ByVal Y2 As Long, ByVal X3 As Long, ByVal Y3 As Long) As Long
+    Private Declare PtrSafe Function Ellipse Lib "gdi32" (ByVal hdc As LongPtr, ByVal X1 As Long, ByVal Y1 As Long, ByVal X2 As Long, ByVal Y2 As Long) As Long
+    Private Declare PtrSafe Function Polygon Lib "gdi32" (ByVal hdc As LongPtr, ByRef lpPoint As POINTAPI, ByVal nCount As Long) As Long
+    Private Declare PtrSafe Function Polyline Lib "gdi32" (ByVal hdc As LongPtr, ByRef lpPoint As POINTAPI, ByVal nCount As Long) As Long
+    Private Declare PtrSafe Function MoveToEx Lib "gdi32" (ByVal hdc As LongPtr, ByVal x As Long, ByVal y As Long, ByVal lpPoint As LongPtr) As Long
+    Private Declare PtrSafe Function LineTo Lib "gdi32" (ByVal hdc As LongPtr, ByVal x As Long, ByVal y As Long) As Long
+    Private Declare PtrSafe Function SetBkMode Lib "gdi32" (ByVal hdc As LongPtr, ByVal nBkMode As Long) As Long
+    Private Declare PtrSafe Function SetTextColor Lib "gdi32" (ByVal hdc As LongPtr, ByVal crColor As Long) As Long
+    Private Declare PtrSafe Function SetTextAlign Lib "gdi32" (ByVal hdc As LongPtr, ByVal wFlags As Long) As Long
+    Private Declare PtrSafe Function CreateFontW Lib "gdi32" (ByVal nHeight As Long, ByVal nWidth As Long, ByVal nEscapement As Long, ByVal nOrientation As Long, ByVal fnWeight As Long, ByVal fdwItalic As Long, ByVal fdwUnderline As Long, ByVal fdwStrikeOut As Long, ByVal fdwCharSet As Long, ByVal fdwOutputPrecision As Long, ByVal fdwClipPrecision As Long, ByVal fdwQuality As Long, ByVal fdwPitchAndFamily As Long, ByVal lpszFace As LongPtr) As LongPtr
+    Private Declare PtrSafe Function TextOutW Lib "gdi32" (ByVal hdc As LongPtr, ByVal x As Long, ByVal y As Long, ByVal lpString As LongPtr, ByVal nCount As Long) As Long
+    Private Declare PtrSafe Function DrawTextW Lib "user32" (ByVal hdc As LongPtr, ByVal lpStr As LongPtr, ByVal nCount As Long, ByRef lpRect As RECT, ByVal wFormat As Long) As Long
+    Private Declare PtrSafe Function FillRect Lib "user32" (ByVal hdc As LongPtr, ByRef lpRect As RECT, ByVal hBrush As LongPtr) As Long
+    Private Declare PtrSafe Function OleCreatePictureIndirect Lib "oleaut32" (ByRef lpPictDesc As PICTDESC_BMP, ByRef riid As GUID_TYPE, ByVal fOwn As Long, ByRef lplpvObj As Any) As Long
+#End If
+
+Private Const PS_SOLID As Long = 0
+Private Const PS_NULL As Long = 5
+Private Const NULL_BRUSH As Long = 5
+Private Const TRANSPARENT As Long = 1
+Private Const DT_VCENTER As Long = &H4
+Private Const DT_SINGLELINE As Long = &H20
+Private Const FW_BOLD As Long = 700
+Private Const ANTIALIASED_QUALITY As Long = 4
+Private Const DT_CENTER As Long = &H1
+Private Const DT_WORDBREAK As Long = &H10
+Private Const DT_CALCRECT As Long = &H400
+Private Const DT_NOPREFIX As Long = &H800
+Private Const TA_CENTER As Long = 6
+Private Const TA_BASELINE As Long = 24
+Private Const TA_TOP As Long = 0
+Private Const TA_LEFT As Long = 0
+Private Const PICTYPE_BITMAP As Long = 1
+
+Private Function MakeStdPictureFromHBitmap(ByVal hBmp As LongPtr) As StdPicture
+    Dim pd As PICTDESC_BMP
+    Dim iid As GUID_TYPE
+    Dim pic As StdPicture
+
+    pd.cbSizeofstruct = LenB(pd)
+    pd.picType = PICTYPE_BITMAP
+    pd.hbitmap = hBmp
+    pd.hpal = 0
+
+    ' IID_IDispatch {00020400-0000-0000-C000-000000000046}
+    iid.Data1 = &H20400
+    iid.Data2 = 0
+    iid.Data3 = 0
+    iid.Data4(0) = &HC0
+    iid.Data4(7) = &H46
+
+    If OleCreatePictureIndirect(pd, iid, 1, pic) = 0 Then
+        Set MakeStdPictureFromHBitmap = pic
+    Else
+        DeleteObject hBmp
+    End If
+End Function
+
+Private Sub DrawFilledPoly(ByVal hdc As LongPtr, ByRef pts() As POINTAPI, ByVal nPts As Long, _
+                           ByVal fillCol As Long, ByVal penCol As Long, ByVal penW As Long)
+    Dim hBr As LongPtr, hOldBr As LongPtr
+    Dim hPen As LongPtr, hOldPen As LongPtr
+
+    If fillCol >= 0 Then
+        hBr = CreateSolidBrush(fillCol)
+    Else
+        hBr = GetStockObject(NULL_BRUSH)
+    End If
+    If penW > 0 And penCol >= 0 Then
+        hPen = CreatePen(PS_SOLID, penW, penCol)
+    Else
+        hPen = CreatePen(PS_NULL, 0, 0)
+    End If
+
+    hOldBr = SelectObject(hdc, hBr)
+    hOldPen = SelectObject(hdc, hPen)
+    Polygon hdc, pts(0), nPts
+    SelectObject hdc, hOldBr
+    SelectObject hdc, hOldPen
+    If fillCol >= 0 Then DeleteObject hBr
+    DeleteObject hPen
+End Sub
+
+Private Sub DrawThickLine(ByVal hdc As LongPtr, ByVal X1 As Long, ByVal Y1 As Long, _
+                          ByVal X2 As Long, ByVal Y2 As Long, ByVal col As Long, ByVal w As Long)
+    Dim hPen As LongPtr, hOldPen As LongPtr
+    hPen = CreatePen(PS_SOLID, w, col)
+    hOldPen = SelectObject(hdc, hPen)
+    MoveToEx hdc, X1, Y1, 0
+    LineTo hdc, X2, Y2
+    SelectObject hdc, hOldPen
+    DeleteObject hPen
+End Sub
+
+Private Sub DrawFilledCircle(ByVal hdc As LongPtr, ByVal cx As Long, ByVal cy As Long, _
+                             ByVal r As Long, ByVal fillCol As Long, ByVal penCol As Long, ByVal penW As Long)
+    Dim hBr As LongPtr, hOldBr As LongPtr
+    Dim hPen As LongPtr, hOldPen As LongPtr
+    If fillCol >= 0 Then
+        hBr = CreateSolidBrush(fillCol)
+    Else
+        hBr = GetStockObject(NULL_BRUSH)
+    End If
+    If penW > 0 And penCol >= 0 Then
+        hPen = CreatePen(PS_SOLID, penW, penCol)
+    Else
+        hPen = CreatePen(PS_NULL, 0, 0)
+    End If
+    hOldBr = SelectObject(hdc, hBr)
+    hOldPen = SelectObject(hdc, hPen)
+    Ellipse hdc, cx - r, cy - r, cx + r, cy + r
+    SelectObject hdc, hOldBr
+    SelectObject hdc, hOldPen
+    If fillCol >= 0 Then DeleteObject hBr
+    DeleteObject hPen
+End Sub
+
+Private Sub DrawCenteredTextBox(ByVal hdc As LongPtr, ByVal txt As String, _
+                                ByVal rx1 As Long, ByVal ry1 As Long, ByVal rx2 As Long, ByVal ry2 As Long, _
+                                ByVal fgCol As Long, Optional ByVal maxFontPx As Long = 34, _
+                                Optional ByVal fontFace As String = "Arial", _
+                                Optional ByVal fontWeight As Long = FW_BOLD, _
+                                Optional ByVal widthRatio As Double = 0#)
+    Dim cleanTxt As String
+    cleanTxt = Replace$(txt, "\n", vbCrLf)
+    cleanTxt = Replace$(cleanTxt, "|", vbCrLf)
+    cleanTxt = Trim$(cleanTxt)
+    If Len(cleanTxt) = 0 Then Exit Sub
+
+    Dim boxW As Long, boxH As Long
+    boxW = rx2 - rx1
+    boxH = ry2 - ry1
+    If boxW < 10 Or boxH < 10 Then Exit Sub
+
+    SetBkMode hdc, TRANSPARENT
+    SetTextColor hdc, fgCol
+    SetTextAlign hdc, TA_LEFT Or TA_TOP
+
+    Dim fPx As Long, fWid As Long
+    Dim hFont As LongPtr, hOldFont As LongPtr
+    Dim rc As RECT
+    Dim calcH As Long
+
+    For fPx = maxFontPx To 8 Step -2
+        If widthRatio > 0# Then fWid = CLng(fPx * widthRatio * 0.56) Else fWid = 0
+        hFont = CreateFontW(-fPx, fWid, 0, 0, fontWeight, 0, 0, 0, 0, 0, 0, ANTIALIASED_QUALITY, 0, StrPtr(fontFace))
+        hOldFont = SelectObject(hdc, hFont)
+        rc.Left = rx1: rc.Top = ry1: rc.Right = rx2: rc.Bottom = ry2
+        calcH = DrawTextW(hdc, StrPtr(cleanTxt), Len(cleanTxt), rc, DT_CENTER Or DT_WORDBREAK Or DT_NOPREFIX Or DT_CALCRECT)
+        SelectObject hdc, hOldFont
+        DeleteObject hFont
+        If calcH <= boxH And (rc.Right - rc.Left) <= boxW Then Exit For
+    Next fPx
+
+    If fPx < 8 Then fPx = 8
+    If widthRatio > 0# Then fWid = CLng(fPx * widthRatio * 0.56) Else fWid = 0
+    hFont = CreateFontW(-fPx, fWid, 0, 0, fontWeight, 0, 0, 0, 0, 0, 0, ANTIALIASED_QUALITY, 0, StrPtr(fontFace))
+    hOldFont = SelectObject(hdc, hFont)
+
+    rc.Left = rx1: rc.Top = ry1: rc.Right = rx2: rc.Bottom = ry2
+    calcH = DrawTextW(hdc, StrPtr(cleanTxt), Len(cleanTxt), rc, DT_CENTER Or DT_WORDBREAK Or DT_NOPREFIX Or DT_CALCRECT)
+    Dim yOff As Long
+    yOff = (boxH - calcH) \ 2
+    If yOff < 0 Then yOff = 0
+
+    rc.Left = rx1: rc.Top = ry1 + yOff: rc.Right = rx2: rc.Bottom = ry2
+    DrawTextW hdc, StrPtr(cleanTxt), Len(cleanTxt), rc, DT_CENTER Or DT_WORDBREAK Or DT_NOPREFIX
+
+    SelectObject hdc, hOldFont
+    DeleteObject hFont
+End Sub
+
+Private Sub DrawRotatedLabel(ByVal hdc As LongPtr, ByVal txt As String, _
+                             ByVal cx As Long, ByVal cy As Long, ByVal fPx As Long, _
+                             ByVal degCCW As Double, ByVal fgCol As Long)
+    Dim esc As Long
+    esc = CLng(degCCW * 10#)
+    Dim hFont As LongPtr, hOldFont As LongPtr
+    hFont = CreateFontW(-fPx, 0, esc, esc, FW_BOLD, 0, 0, 0, 0, 0, 0, ANTIALIASED_QUALITY, 0, StrPtr("Arial"))
+    hOldFont = SelectObject(hdc, hFont)
+    SetBkMode hdc, TRANSPARENT
+    SetTextColor hdc, fgCol
+    SetTextAlign hdc, TA_CENTER Or TA_BASELINE
+    TextOutW hdc, cx, cy + (fPx \ 3), StrPtr(txt), Len(txt)
+    SelectObject hdc, hOldFont
+    DeleteObject hFont
+End Sub
+
+Private Sub DrawFhwaSilhouetteGdi(ByVal hdc As LongPtr, ByVal symName As String, _
+                                  ByVal cx As Double, ByVal cy As Double, ByVal s As Double, _
+                                  ByVal fgCol As Long, ByVal bgCol As Long)
+    Dim dataStr As String
+    dataStr = GetFhwaSilhouetteData(symName)
+    If Len(dataStr) = 0 Then Exit Sub
+
+    Dim loops() As String
+    loops = Split(dataStr, "|")
+    Dim li As Long
+    For li = LBound(loops) To UBound(loops)
+        Dim lp As String
+        lp = Trim$(loops(li))
+        If Len(lp) > 2 Then
+            Dim isHole As Boolean
+            isHole = (Left$(lp, 2) = "H:")
+            Dim coordStr As String
+            coordStr = Mid$(lp, 3)
+            Dim pairs() As String
+            pairs = Split(coordStr, ";")
+            Dim n As Long
+            n = UBound(pairs) - LBound(pairs) + 1
+            If n >= 3 Then
+                Dim pts() As POINTAPI
+                ReDim pts(0 To n - 1)
+                Dim pi As Long
+                For pi = 0 To n - 1
+                    Dim xy() As String
+                    xy = Split(pairs(pi), ",")
+                    pts(pi).x = CLng(cx + Val(xy(0)) * s)
+                    pts(pi).y = CLng(cy - Val(xy(1)) * s)
+                Next pi
+                If isHole Then
+                    DrawFilledPoly hdc, pts, n, bgCol, -1, 0
+                Else
+                    DrawFilledPoly hdc, pts, n, fgCol, -1, 0
+                End If
+            End If
+        End If
+    Next li
+End Sub
+
+Private Sub DrawCrossbuckPreview(ByVal hdc As LongPtr, ByVal cx As Double, ByVal cy As Double, _
+                                 ByVal sw As Double, ByVal bgCol As Long, ByVal fgCol As Long, ByVal brdCol As Long)
+    Dim L As Double, hw As Double, k As Double
+    L = sw * 0.46
+    hw = sw * 0.088
+    k = 0.707106781186548
+
+    Dim pts(0 To 11) As POINTAPI
+    Dim i As Long
+    ' 12-vertex 90-degree X crossbuck
+    Dim vx(0 To 11) As Double, vy(0 To 11) As Double
+    vx(0) = (-L - hw) * k: vy(0) = (L - hw) * k
+    vx(1) = (-L + hw) * k: vy(1) = (L + hw) * k
+    vx(2) = 0#:            vy(2) = (2# * hw) * k
+    vx(3) = (L - hw) * k:  vy(3) = (L + hw) * k
+    vx(4) = (L + hw) * k:  vy(4) = (L - hw) * k
+    vx(5) = (2# * hw) * k: vy(5) = 0#
+    vx(6) = (L + hw) * k:  vy(6) = (-L + hw) * k
+    vx(7) = (L - hw) * k:  vy(7) = (-L - hw) * k
+    vx(8) = 0#:            vy(8) = (-2# * hw) * k
+    vx(9) = (-L + hw) * k: vy(9) = (-L - hw) * k
+    vx(10) = (-L - hw) * k: vy(10) = (-L + hw) * k
+    vx(11) = (-2# * hw) * k: vy(11) = 0#
+
+    For i = 0 To 11
+        pts(i).x = CLng(cx + vx(i))
+        pts(i).y = CLng(cy - vy(i))
+    Next i
+    DrawFilledPoly hdc, pts, 12, bgCol, brdCol, 2
+
+    ' Inner inset border
+    Dim Li As Double, hwi As Double
+    Li = L * 0.94: hwi = hw * 0.76
+    vx(0) = (-Li - hwi) * k: vy(0) = (Li - hwi) * k
+    vx(1) = (-Li + hwi) * k: vy(1) = (Li + hwi) * k
+    vx(2) = 0#:              vy(2) = (2# * hwi) * k
+    vx(3) = (Li - hwi) * k:  vy(3) = (Li + hwi) * k
+    vx(4) = (Li + hwi) * k:  vy(4) = (Li - hwi) * k
+    vx(5) = (2# * hwi) * k:  vy(5) = 0#
+    vx(6) = (Li + hwi) * k:  vy(6) = (-Li + hwi) * k
+    vx(7) = (Li - hwi) * k:  vy(7) = (-Li - hwi) * k
+    vx(8) = 0#:              vy(8) = (-2# * hwi) * k
+    vx(9) = (-Li + hwi) * k: vy(9) = (-Li - hwi) * k
+    vx(10) = (-Li - hwi) * k: vy(10) = (-Li + hwi) * k
+    vx(11) = (-2# * hwi) * k: vy(11) = 0#
+    For i = 0 To 11
+        pts(i).x = CLng(cx + vx(i))
+        pts(i).y = CLng(cy - vy(i))
+    Next i
+    DrawFilledPoly hdc, pts, 12, -1, brdCol, 1
+
+    Dim fPx As Long
+    fPx = CLng(sw * 0.1)
+    If fPx < 9 Then fPx = 9
+    Dim off As Double
+    off = L * 0.52 * k
+    DrawRotatedLabel hdc, "RAIL", CLng(cx - off), CLng(cy - off), fPx, -45#, fgCol
+    DrawRotatedLabel hdc, "ROAD", CLng(cx + off), CLng(cy + off), fPx, -45#, fgCol
+    DrawRotatedLabel hdc, "CROSSING", CLng(cx), CLng(cy), fPx, 45#, fgCol
+End Sub
+
+Private Sub DrawRectGdi(ByVal hdc As LongPtr, ByVal rx As Double, ByVal ry As Double, _
+                        ByVal rw As Double, ByVal rh As Double, ByVal fillCol As Long)
+    Dim pts(0 To 3) As POINTAPI
+    pts(0).x = CLng(rx - rw * 0.5): pts(0).y = CLng(ry - rh * 0.5)
+    pts(1).x = CLng(rx + rw * 0.5): pts(1).y = CLng(ry - rh * 0.5)
+    pts(2).x = CLng(rx + rw * 0.5): pts(2).y = CLng(ry + rh * 0.5)
+    pts(3).x = CLng(rx - rw * 0.5): pts(3).y = CLng(ry + rh * 0.5)
+    DrawFilledPoly hdc, pts, 4, fillCol, -1, 0
+End Sub
+
+Private Sub DrawArrowGdi(ByVal hdc As LongPtr, ByVal ax As Double, ByVal ay As Double, _
+                         ByVal aw As Double, ByVal ah As Double, ByVal dirName As String, ByVal col As Long)
+    Dim pts(0 To 6) As POINTAPI
+    Dim hw As Double, hh As Double, st As Double
+    hw = aw * 0.5: hh = ah * 0.5
+    Select Case LCase$(dirName)
+        Case "right"
+            st = hh * 0.36
+            pts(0).x = CLng(ax - hw):        pts(0).y = CLng(ay - st)
+            pts(1).x = CLng(ax + hw * 0.12): pts(1).y = CLng(ay - st)
+            pts(2).x = CLng(ax + hw * 0.12): pts(2).y = CLng(ay - hh)
+            pts(3).x = CLng(ax + hw):        pts(3).y = CLng(ay)
+            pts(4).x = CLng(ax + hw * 0.12): pts(4).y = CLng(ay + hh)
+            pts(5).x = CLng(ax + hw * 0.12): pts(5).y = CLng(ay + st)
+            pts(6).x = CLng(ax - hw):        pts(6).y = CLng(ay + st)
+        Case "left"
+            st = hh * 0.36
+            pts(0).x = CLng(ax + hw):        pts(0).y = CLng(ay - st)
+            pts(1).x = CLng(ax - hw * 0.12): pts(1).y = CLng(ay - st)
+            pts(2).x = CLng(ax - hw * 0.12): pts(2).y = CLng(ay - hh)
+            pts(3).x = CLng(ax - hw):        pts(3).y = CLng(ay)
+            pts(4).x = CLng(ax - hw * 0.12): pts(4).y = CLng(ay + hh)
+            pts(5).x = CLng(ax - hw * 0.12): pts(5).y = CLng(ay + st)
+            pts(6).x = CLng(ax + hw):        pts(6).y = CLng(ay + st)
+        Case "down"
+            st = hw * 0.36
+            pts(0).x = CLng(ax - st): pts(0).y = CLng(ay - hh)
+            pts(1).x = CLng(ax + st): pts(1).y = CLng(ay - hh)
+            pts(2).x = CLng(ax + st): pts(2).y = CLng(ay + hh * 0.12)
+            pts(3).x = CLng(ax + hw): pts(3).y = CLng(ay + hh * 0.12)
+            pts(4).x = CLng(ax):      pts(4).y = CLng(ay + hh)
+            pts(5).x = CLng(ax - hw): pts(5).y = CLng(ay + hh * 0.12)
+            pts(6).x = CLng(ax - st): pts(6).y = CLng(ay + hh * 0.12)
+        Case Else ' up
+            st = hw * 0.36
+            pts(0).x = CLng(ax - st): pts(0).y = CLng(ay + hh)
+            pts(1).x = CLng(ax + st): pts(1).y = CLng(ay + hh)
+            pts(2).x = CLng(ax + st): pts(2).y = CLng(ay - hh * 0.12)
+            pts(3).x = CLng(ax + hw): pts(3).y = CLng(ay - hh * 0.12)
+            pts(4).x = CLng(ax):      pts(4).y = CLng(ay - hh)
+            pts(5).x = CLng(ax - hw): pts(5).y = CLng(ay - hh * 0.12)
+            pts(6).x = CLng(ax - st): pts(6).y = CLng(ay - hh * 0.12)
+    End Select
+    DrawFilledPoly hdc, pts, 7, col, -1, 0
+End Sub
+
+Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
+                              ByVal cx As Double, ByVal cy As Double, ByVal sw As Double, ByVal sh As Double, _
+                              ByVal bgCol As Long, ByVal fgCol As Long, Optional ByVal hasLeg As Boolean = False)
+    Dim s As Double
+    s = IIf(sw < sh, sw, sh)
+    Dim symL As String
+    symL = LCase$(Trim$(sym))
+    Dim colRed As Long, colGrn As Long, colYel As Long, colBlk As Long, colWht As Long
+    colRed = RGB(193, 18, 31)
+    colGrn = RGB(0, 107, 84)
+    colYel = RGB(255, 205, 0)
+    colBlk = RGB(17, 17, 17)
+    colWht = RGB(255, 255, 255)
+    Dim cyTop As Double
+    cyTop = IIf(hasLeg, cy - sh * 0.14, cy)
+
+    Select Case symL
+        Case "deer", "flagger", "workers", "ped", "pedestrian", "school_ped", "school"
+            Dim silKey As String
+            silKey = symL
+            If symL = "ped" Then silKey = "pedestrian"
+            If symL = "school_ped" Then silKey = "school"
+            DrawFhwaSilhouetteGdi hdc, silKey, cx, cy, s * 0.88, fgCol, bgCol
+
+        Case "ev_charging"
+            Dim evS As Double: evS = s * 0.62
+            DrawRectGdi hdc, cx - evS * 0.10, cyTop, evS * 0.44, evS * 0.62, fgCol
+            DrawRectGdi hdc, cx - evS * 0.10, cyTop + evS * 0.34, evS * 0.56, evS * 0.10, fgCol
+            DrawRectGdi hdc, cx - evS * 0.10, cyTop - evS * 0.15, evS * 0.28, evS * 0.18, bgCol
+            DrawThickLine hdc, CLng(cx - evS * 0.06), CLng(cyTop - evS * 0.01), CLng(cx - evS * 0.16), CLng(cyTop + evS * 0.09), bgCol, CLng(evS * 0.07)
+            DrawThickLine hdc, CLng(cx - evS * 0.16), CLng(cyTop + evS * 0.09), CLng(cx - evS * 0.04), CLng(cyTop + evS * 0.09), bgCol, CLng(evS * 0.07)
+            DrawThickLine hdc, CLng(cx - evS * 0.04), CLng(cyTop + evS * 0.09), CLng(cx - evS * 0.14), CLng(cyTop + evS * 0.21), bgCol, CLng(evS * 0.07)
+            DrawThickLine hdc, CLng(cx + evS * 0.12), CLng(cyTop + evS * 0.06), CLng(cx + evS * 0.30), CLng(cyTop + evS * 0.18), fgCol, CLng(evS * 0.06)
+            DrawThickLine hdc, CLng(cx + evS * 0.30), CLng(cyTop + evS * 0.18), CLng(cx + evS * 0.32), CLng(cyTop - evS * 0.08), fgCol, CLng(evS * 0.06)
+            DrawRectGdi hdc, cx + evS * 0.32, cyTop - evS * 0.15, evS * 0.14, evS * 0.14, fgCol
+            DrawThickLine hdc, CLng(cx + evS * 0.29), CLng(cyTop - evS * 0.22), CLng(cx + evS * 0.29), CLng(cyTop - evS * 0.30), fgCol, CLng(evS * 0.04)
+            DrawThickLine hdc, CLng(cx + evS * 0.35), CLng(cyTop - evS * 0.22), CLng(cx + evS * 0.35), CLng(cyTop - evS * 0.30), fgCol, CLng(evS * 0.04)
+
+        Case "no_phone"
+            Dim npR As Double: npR = s * 0.26
+            DrawRectGdi hdc, cx, cyTop, npR * 0.72, npR * 1.18, colBlk
+            DrawRectGdi hdc, cx, cyTop - npR * 0.06, npR * 0.54, npR * 0.80, colWht
+            DrawFilledCircle hdc, CLng(cx), CLng(cyTop), CLng(npR), -1, colRed, CLng(npR * 0.22)
+            DrawThickLine hdc, CLng(cx - npR * 0.68), CLng(cyTop - npR * 0.68), CLng(cx + npR * 0.68), CLng(cyTop + npR * 0.68), colRed, CLng(npR * 0.20)
+
+        Case "bike", "bike_lane_control", "bike_passing"
+            Dim bkS As Double: bkS = IIf(hasLeg, s * 0.44, s * 0.52)
+            Dim bkY As Double: bkY = IIf(hasLeg, cy - sh * 0.12, cy)
+            DrawFilledCircle hdc, CLng(cx - bkS * 0.32), CLng(bkY + bkS * 0.14), CLng(bkS * 0.19), -1, fgCol, CLng(bkS * 0.07)
+            DrawFilledCircle hdc, CLng(cx + bkS * 0.32), CLng(bkY + bkS * 0.14), CLng(bkS * 0.19), -1, fgCol, CLng(bkS * 0.07)
+            DrawThickLine hdc, CLng(cx - bkS * 0.32), CLng(bkY + bkS * 0.14), CLng(cx - bkS * 0.04), CLng(bkY + bkS * 0.14), fgCol, CLng(bkS * 0.06)
+            DrawThickLine hdc, CLng(cx - bkS * 0.32), CLng(bkY + bkS * 0.14), CLng(cx - bkS * 0.12), CLng(bkY - bkS * 0.14), fgCol, CLng(bkS * 0.06)
+            DrawThickLine hdc, CLng(cx - bkS * 0.12), CLng(bkY - bkS * 0.14), CLng(cx + bkS * 0.18), CLng(bkY - bkS * 0.14), fgCol, CLng(bkS * 0.06)
+            DrawThickLine hdc, CLng(cx - bkS * 0.04), CLng(bkY + bkS * 0.14), CLng(cx + bkS * 0.18), CLng(bkY - bkS * 0.14), fgCol, CLng(bkS * 0.06)
+            DrawThickLine hdc, CLng(cx + bkS * 0.14), CLng(bkY - bkS * 0.25), CLng(cx + bkS * 0.32), CLng(bkY + bkS * 0.14), fgCol, CLng(bkS * 0.06)
+            DrawThickLine hdc, CLng(cx - bkS * 0.20), CLng(bkY - bkS * 0.20), CLng(cx - bkS * 0.04), CLng(bkY - bkS * 0.20), fgCol, CLng(bkS * 0.06)
+            DrawThickLine hdc, CLng(cx + bkS * 0.10), CLng(bkY - bkS * 0.25), CLng(cx + bkS * 0.24), CLng(bkY - bkS * 0.25), fgCol, CLng(bkS * 0.06)
+            If symL = "bike_passing" Then
+                DrawArrowGdi hdc, cx - bkS * 0.36, bkY - bkS * 0.34, bkS * 0.38, bkS * 0.16, "left", fgCol
+                DrawArrowGdi hdc, cx + bkS * 0.36, bkY - bkS * 0.34, bkS * 0.38, bkS * 0.16, "right", fgCol
+            ElseIf symL = "bike_lane_control" Then
+                DrawArrowGdi hdc, cx, bkY - bkS * 0.34, bkS * 0.20, bkS * 0.24, "up", fgCol
+            End If
+
+        Case "one_way_left", "one_way_right"
+            Dim d As Double
+            d = IIf(symL = "one_way_left", -1#, 1#)
+            Dim ap(0 To 6) As POINTAPI
+            ap(0).x = CLng(cx + d * sw * 0.44): ap(0).y = CLng(cy)
+            ap(1).x = CLng(cx + d * sw * 0.08): ap(1).y = CLng(cy - sh * 0.38)
+            ap(2).x = CLng(cx + d * sw * 0.08): ap(2).y = CLng(cy - sh * 0.24)
+            ap(3).x = CLng(cx - d * sw * 0.44): ap(3).y = CLng(cy - sh * 0.24)
+            ap(4).x = CLng(cx - d * sw * 0.44): ap(4).y = CLng(cy + sh * 0.24)
+            ap(5).x = CLng(cx + d * sw * 0.08): ap(5).y = CLng(cy + sh * 0.24)
+            ap(6).x = CLng(cx + d * sw * 0.08): ap(6).y = CLng(cy + sh * 0.38)
+            DrawFilledPoly hdc, ap, 7, colWht, -1, 0
+            Dim txOff As Long
+            txOff = CLng(-d * sw * 0.12)
+            DrawCenteredTextBox hdc, "ONE WAY", CLng(cx + txOff - sw * 0.32), CLng(cy - sh * 0.22), _
+                                CLng(cx + txOff + sw * 0.32), CLng(cy + sh * 0.22), colBlk, CLng(sh * 0.32)
+
+        Case "do_not_enter"
+            DrawFilledCircle hdc, CLng(cx), CLng(cy), CLng(s * 0.42), colRed, -1, 0
+            DrawRectGdi hdc, cx, cy, s * 0.68, s * 0.18, colWht
+            DrawCenteredTextBox hdc, "DO NOT", CLng(cx - s * 0.3), CLng(cy - s * 0.36), CLng(cx + s * 0.3), CLng(cy - s * 0.1), colWht, CLng(s * 0.16)
+            DrawCenteredTextBox hdc, "ENTER", CLng(cx - s * 0.3), CLng(cy + s * 0.1), CLng(cx + s * 0.3), CLng(cy + s * 0.36), colWht, CLng(s * 0.16)
+
+        Case "rr", "rr_circle"
+            DrawThickLine hdc, CLng(cx - s * 0.3), CLng(cy - s * 0.3), CLng(cx + s * 0.3), CLng(cy + s * 0.3), fgCol, CLng(s * 0.08)
+            DrawThickLine hdc, CLng(cx - s * 0.3), CLng(cy + s * 0.3), CLng(cx + s * 0.3), CLng(cy - s * 0.3), fgCol, CLng(s * 0.08)
+            DrawCenteredTextBox hdc, "R", CLng(cx - s * 0.42), CLng(cy - s * 0.15), CLng(cx - s * 0.10), CLng(cy + s * 0.15), fgCol, CLng(s * 0.24)
+            DrawCenteredTextBox hdc, "R", CLng(cx + s * 0.10), CLng(cy - s * 0.15), CLng(cx + s * 0.42), CLng(cy + s * 0.15), fgCol, CLng(s * 0.24)
+
+        Case "chevron"
+            Dim ch(0 To 5) As POINTAPI
+            ch(0).x = CLng(cx - sw * 0.26): ch(0).y = CLng(cy - sh * 0.38)
+            ch(1).x = CLng(cx + sw * 0.02): ch(1).y = CLng(cy - sh * 0.38)
+            ch(2).x = CLng(cx + sw * 0.32): ch(2).y = CLng(cy)
+            ch(3).x = CLng(cx + sw * 0.02): ch(3).y = CLng(cy + sh * 0.38)
+            ch(4).x = CLng(cx - sw * 0.26): ch(4).y = CLng(cy + sh * 0.38)
+            ch(5).x = CLng(cx + sw * 0.04): ch(5).y = CLng(cy)
+            DrawFilledPoly hdc, ch, 6, fgCol, -1, 0
+
+        Case "stop_ahead"
+            Dim so(0 To 7) As POINTAPI, sr As Double, sc2 As Double
+            sr = s * 0.17: sc2 = sr * 0.4142
+            so(0).x = CLng(cx - sc2): so(0).y = CLng(cy + s * 0.10 - sr)
+            so(1).x = CLng(cx + sc2): so(1).y = CLng(cy + s * 0.10 - sr)
+            so(2).x = CLng(cx + sr):  so(2).y = CLng(cy + s * 0.10 - sc2)
+            so(3).x = CLng(cx + sr):  so(3).y = CLng(cy + s * 0.10 + sc2)
+            so(4).x = CLng(cx + sc2): so(4).y = CLng(cy + s * 0.10 + sr)
+            so(5).x = CLng(cx - sc2): so(5).y = CLng(cy + s * 0.10 + sr)
+            so(6).x = CLng(cx - sr):  so(6).y = CLng(cy + s * 0.10 + sc2)
+            so(7).x = CLng(cx - sr):  so(7).y = CLng(cy + s * 0.10 - sc2)
+            DrawFilledPoly hdc, so, 8, colRed, colWht, 2
+            DrawArrowGdi hdc, cx, cy - s * 0.22, s * 0.18, s * 0.24, "up", colBlk
+
+        Case "yield_ahead"
+            Dim yt(0 To 2) As POINTAPI
+            yt(0).x = CLng(cx - s * 0.18): yt(0).y = CLng(cy - s * 0.02)
+            yt(1).x = CLng(cx + s * 0.18): yt(1).y = CLng(cy - s * 0.02)
+            yt(2).x = CLng(cx):            yt(2).y = CLng(cy + s * 0.26)
+            DrawFilledPoly hdc, yt, 3, colRed, -1, 0
+            yt(0).x = CLng(cx - s * 0.10): yt(0).y = CLng(cy + s * 0.03)
+            yt(1).x = CLng(cx + s * 0.10): yt(1).y = CLng(cy + s * 0.03)
+            yt(2).x = CLng(cx):            yt(2).y = CLng(cy + s * 0.18)
+            DrawFilledPoly hdc, yt, 3, colWht, -1, 0
+            DrawArrowGdi hdc, cx, cy - s * 0.22, s * 0.18, s * 0.24, "up", colBlk
+
+        Case "signal"
+            DrawRectGdi hdc, cx, cy, s * 0.26, s * 0.60, colBlk
+            DrawFilledCircle hdc, CLng(cx), CLng(cy - s * 0.18), CLng(s * 0.08), RGB(220, 38, 38), -1, 0
+            DrawFilledCircle hdc, CLng(cx), CLng(cy), CLng(s * 0.08), RGB(250, 204, 21), -1, 0
+            DrawFilledCircle hdc, CLng(cx), CLng(cy + s * 0.18), CLng(s * 0.08), RGB(22, 163, 74), -1, 0
+
+        Case "hill", "truck"
+            Dim trY As Double: trY = IIf(hasLeg, cyTop, cy)
+            DrawRectGdi hdc, cx - s * 0.08, trY - s * 0.04, s * 0.34, s * 0.20, fgCol
+            DrawRectGdi hdc, cx + s * 0.17, trY, s * 0.15, s * 0.14, fgCol
+            DrawFilledCircle hdc, CLng(cx - s * 0.16), CLng(trY + s * 0.10), CLng(s * 0.065), fgCol, -1, 0
+            DrawFilledCircle hdc, CLng(cx + s * 0.15), CLng(trY + s * 0.10), CLng(s * 0.065), fgCol, -1, 0
+
+        Case "truck_green"
+            DrawFilledCircle hdc, CLng(cx), CLng(cy), CLng(s * 0.36), -1, colGrn, CLng(s * 0.08)
+            DrawRectGdi hdc, cx - s * 0.06, cy - s * 0.02, s * 0.28, s * 0.16, colBlk
+            DrawRectGdi hdc, cx + s * 0.14, cy + s * 0.01, s * 0.12, s * 0.11, colBlk
+            DrawFilledCircle hdc, CLng(cx - s * 0.14), CLng(cy + s * 0.09), CLng(s * 0.05), colBlk, -1, 0
+            DrawFilledCircle hdc, CLng(cx + s * 0.12), CLng(cy + s * 0.09), CLng(s * 0.05), colBlk, -1, 0
+
+        Case "no_left", "no_right", "no_u", "no_trucks", "no_parking", "hm_no"
+            ' Draw underlying black symbol FIRST so red prohibition ring & slash overlay cleanly
+            If symL = "no_left" Or symL = "no_right" Then
+                Dim dirX As Double: dirX = IIf(symL = "no_left", -1#, 1#)
+                DrawThickLine hdc, CLng(cx - dirX * s * 0.06), CLng(cy + s * 0.21), CLng(cx - dirX * s * 0.06), CLng(cy - s * 0.06), colBlk, CLng(s * 0.07)
+                DrawArrowGdi hdc, cx + dirX * s * 0.08, cy - s * 0.06, s * 0.28, s * 0.20, IIf(dirX > 0, "right", "left"), colBlk
+            ElseIf symL = "no_u" Then
+                DrawThickLine hdc, CLng(cx + s * 0.11), CLng(cy + s * 0.20), CLng(cx + s * 0.11), CLng(cy - s * 0.12), colBlk, CLng(s * 0.07)
+                DrawThickLine hdc, CLng(cx + s * 0.11), CLng(cy - s * 0.12), CLng(cx - s * 0.11), CLng(cy - s * 0.12), colBlk, CLng(s * 0.07)
+                DrawArrowGdi hdc, cx - s * 0.11, cy + s * 0.04, s * 0.18, s * 0.30, "down", colBlk
+            ElseIf symL = "no_trucks" Then
+                DrawRectGdi hdc, cx - s * 0.07, cy - s * 0.03, s * 0.26, s * 0.16, colBlk
+                DrawRectGdi hdc, cx + s * 0.13, cy, s * 0.11, s * 0.11, colBlk
+                DrawFilledCircle hdc, CLng(cx - s * 0.13), CLng(cy + s * 0.08), CLng(s * 0.045), colBlk, -1, 0
+                DrawFilledCircle hdc, CLng(cx + s * 0.12), CLng(cy + s * 0.08), CLng(s * 0.045), colBlk, -1, 0
+            End If
+            DrawFilledCircle hdc, CLng(cx), CLng(cy), CLng(s * 0.35), -1, colRed, CLng(s * 0.08)
+            DrawThickLine hdc, CLng(cx - s * 0.24), CLng(cy - s * 0.24), CLng(cx + s * 0.24), CLng(cy + s * 0.24), colRed, CLng(s * 0.075)
+
+        Case "hm_green"
+            DrawFilledCircle hdc, CLng(cx), CLng(cy), CLng(s * 0.36), -1, colGrn, CLng(s * 0.08)
+
+        Case "roundabout"
+            ' MUTCD W2-6 3 counter-clockwise circular arrows
+            Dim rrP As Double, bDegP As Long, a1P As Double, aMidP As Double, a2P As Double
+            rrP = s * 0.20
+            For bDegP = 20 To 260 Step 120
+                a1P = bDegP * 3.14159265358979 / 180#
+                aMidP = (bDegP + 42) * 3.14159265358979 / 180#
+                a2P = (bDegP + 82) * 3.14159265358979 / 180#
+                DrawThickLine hdc, CLng(cx + rrP * Cos(a1P)), CLng(cy - rrP * Sin(a1P)), CLng(cx + rrP * Cos(aMidP)), CLng(cy - rrP * Sin(aMidP)), fgCol, CLng(s * 0.055)
+                DrawThickLine hdc, CLng(cx + rrP * Cos(aMidP)), CLng(cy - rrP * Sin(aMidP)), CLng(cx + rrP * Cos(a2P)), CLng(cy - rrP * Sin(a2P)), fgCol, CLng(s * 0.055)
+                Dim rTipP As Double: rTipP = (bDegP + 96) * 3.14159265358979 / 180#
+                Dim rBaseP As Double: rBaseP = (bDegP + 72) * 3.14159265358979 / 180#
+                Dim rap(0 To 2) As POINTAPI
+                rap(0).x = CLng(cx + rrP * Cos(rTipP)): rap(0).y = CLng(cy - rrP * Sin(rTipP))
+                rap(1).x = CLng(cx + (rrP * 1.38) * Cos(rBaseP)): rap(1).y = CLng(cy - (rrP * 1.38) * Sin(rBaseP))
+                rap(2).x = CLng(cx + (rrP * 0.62) * Cos(rBaseP)): rap(2).y = CLng(cy - (rrP * 0.62) * Sin(rBaseP))
+                DrawFilledPoly hdc, rap, 3, fgCol, -1, 0
+            Next bDegP
+
+        Case "cross_road", "crossroad"
+            DrawThickLine hdc, CLng(cx), CLng(cy - s * 0.28), CLng(cx), CLng(cy + s * 0.28), fgCol, CLng(s * 0.09)
+            DrawThickLine hdc, CLng(cx - s * 0.28), CLng(cy), CLng(cx + s * 0.28), CLng(cy), fgCol, CLng(s * 0.09)
+
+        Case "t_intersection", "t_inter"
+            DrawThickLine hdc, CLng(cx - s * 0.28), CLng(cy - s * 0.12), CLng(cx + s * 0.28), CLng(cy - s * 0.12), fgCol, CLng(s * 0.09)
+            DrawThickLine hdc, CLng(cx), CLng(cy - s * 0.12), CLng(cx), CLng(cy + s * 0.28), fgCol, CLng(s * 0.09)
+
+        Case "y_intersection"
+            DrawThickLine hdc, CLng(cx), CLng(cy + s * 0.28), CLng(cx), CLng(cy + s * 0.02), fgCol, CLng(s * 0.09)
+            DrawThickLine hdc, CLng(cx), CLng(cy + s * 0.02), CLng(cx - s * 0.22), CLng(cy - s * 0.24), fgCol, CLng(s * 0.09)
+            DrawThickLine hdc, CLng(cx), CLng(cy + s * 0.02), CLng(cx + s * 0.22), CLng(cy - s * 0.24), fgCol, CLng(s * 0.09)
+
+        Case "side_road"
+            DrawThickLine hdc, CLng(cx - s * 0.06), CLng(cy - s * 0.23), CLng(cx - s * 0.06), CLng(cy + s * 0.23), fgCol, CLng(s * 0.085)
+            DrawThickLine hdc, CLng(cx - s * 0.06), CLng(cy), CLng(cx + s * 0.22), CLng(cy), fgCol, CLng(s * 0.085)
+
+        Case "side_road_acute"
+            DrawThickLine hdc, CLng(cx - s * 0.07), CLng(cy - s * 0.23), CLng(cx - s * 0.07), CLng(cy + s * 0.23), fgCol, CLng(s * 0.085)
+            DrawThickLine hdc, CLng(cx - s * 0.07), CLng(cy + s * 0.04), CLng(cx + s * 0.17), CLng(cy - s * 0.15), fgCol, CLng(s * 0.085)
+
+        Case "arrow_right"
+            DrawArrowGdi hdc, cx, IIf(hasLeg, cy + sh * 0.14, cy), sw * 0.62, s * 0.34, "right", fgCol
+        Case "arrow_left"
+            DrawArrowGdi hdc, cx, IIf(hasLeg, cy + sh * 0.14, cy), sw * 0.62, s * 0.34, "left", fgCol
+        Case "arrow_up"
+            DrawArrowGdi hdc, cx, IIf(hasLeg, cyTop, cy), s * 0.34, sh * 0.56, "up", fgCol
+        Case "arrow_down"
+            DrawArrowGdi hdc, cx, cy, s * 0.34, sh * 0.56, "down", fgCol
+
+        Case "arrow_diag_up", "arrow_diag_down"
+            Dim dyD As Double: dyD = IIf(symL = "arrow_diag_up", -1#, 1#)
+            Dim yB As Double: yB = IIf(hasLeg, cy + sh * 0.14, cy)
+            DrawThickLine hdc, CLng(cx - s * 0.20), CLng(yB - dyD * s * 0.14), CLng(cx + s * 0.16), CLng(yB + dyD * s * 0.14), fgCol, CLng(s * 0.09)
+            DrawArrowGdi hdc, cx + s * 0.16, yB + dyD * s * 0.14, s * 0.22, s * 0.22, IIf(dyD < 0, "right", "down"), fgCol
+
+        Case "double_arrow_horiz"
+            DrawArrowGdi hdc, cx - sw * 0.20, cy, sw * 0.36, s * 0.30, "left", fgCol
+            DrawArrowGdi hdc, cx + sw * 0.20, cy, sw * 0.36, s * 0.30, "right", fgCol
+
+        Case "double_arrow"
+            DrawThickLine hdc, CLng(cx), CLng(cy - s * 0.20), CLng(cx - s * 0.22), CLng(cy + s * 0.16), fgCol, CLng(s * 0.08)
+            DrawThickLine hdc, CLng(cx), CLng(cy - s * 0.20), CLng(cx + s * 0.22), CLng(cy + s * 0.16), fgCol, CLng(s * 0.08)
+            DrawArrowGdi hdc, cx - s * 0.22, cy + s * 0.18, s * 0.18, s * 0.18, "down", fgCol
+            DrawArrowGdi hdc, cx + s * 0.22, cy + s * 0.18, s * 0.18, s * 0.18, "down", fgCol
+
+        Case "turn_left", "turn_right"
+            Dim td As Double: td = IIf(InStr(1, symL, "right") > 0, 1#, -1#)
+            Dim ty As Double: ty = IIf(hasLeg, cy + sh * 0.14, cy)
+            DrawThickLine hdc, CLng(cx - td * s * 0.08), CLng(ty + s * 0.22), CLng(cx - td * s * 0.08), CLng(ty - s * 0.06), fgCol, CLng(s * 0.09)
+            DrawArrowGdi hdc, cx + td * s * 0.08, ty - s * 0.06, s * 0.36, s * 0.24, IIf(td > 0, "right", "left"), fgCol
+
+        Case "curve_left", "curve_right"
+            Dim cvd As Double: cvd = IIf(symL = "curve_right", 1#, -1#)
+            DrawThickLine hdc, CLng(cx - cvd * s * 0.10), CLng(cy + s * 0.25), CLng(cx - cvd * s * 0.10), CLng(cy + s * 0.04), fgCol, CLng(s * 0.09)
+            DrawThickLine hdc, CLng(cx - cvd * s * 0.10), CLng(cy + s * 0.04), CLng(cx + cvd * s * 0.08), CLng(cy - s * 0.14), fgCol, CLng(s * 0.09)
+            Dim cvp(0 To 2) As POINTAPI
+            cvp(0).x = CLng(cx + cvd * s * 0.22): cvp(0).y = CLng(cy - s * 0.24)
+            cvp(1).x = CLng(cx + cvd * s * 0.01): cvp(1).y = CLng(cy - s * 0.22)
+            cvp(2).x = CLng(cx + cvd * s * 0.16): cvp(2).y = CLng(cy - s * 0.05)
+            DrawFilledPoly hdc, cvp, 3, fgCol, -1, 0
+
+        Case "reverse_curve_left", "reverse_curve_right"
+            Dim rd2 As Double: rd2 = IIf(symL = "reverse_curve_right", 1#, -1#)
+            DrawThickLine hdc, CLng(cx - rd2 * s * 0.12), CLng(cy + s * 0.26), CLng(cx - rd2 * s * 0.12), CLng(cy + s * 0.04), fgCol, CLng(s * 0.08)
+            DrawThickLine hdc, CLng(cx - rd2 * s * 0.12), CLng(cy + s * 0.04), CLng(cx + rd2 * s * 0.12), CLng(cy - s * 0.08), fgCol, CLng(s * 0.08)
+            DrawArrowGdi hdc, cx + rd2 * s * 0.12, cy - s * 0.18, s * 0.20, s * 0.24, "up", fgCol
+
+        Case "merge_right"
+            DrawArrowGdi hdc, cx - s * 0.06, cy, s * 0.18, s * 0.48, "up", fgCol
+            DrawThickLine hdc, CLng(cx + s * 0.16), CLng(cy + s * 0.17), CLng(cx - s * 0.05), CLng(cy - s * 0.04), fgCol, CLng(s * 0.068)
+
+        Case "added_lane"
+            DrawArrowGdi hdc, cx - s * 0.12, cy, s * 0.15, s * 0.46, "up", fgCol
+            DrawThickLine hdc, CLng(cx), CLng(cy + s * 0.21), CLng(cx), CLng(cy + s * 0.03), fgCol, CLng(s * 0.028)
+            DrawRectGdi hdc, cx, cy - s * 0.05, s * 0.028, s * 0.06, fgCol
+            DrawRectGdi hdc, cx, cy - s * 0.15, s * 0.028, s * 0.06, fgCol
+            DrawThickLine hdc, CLng(cx + s * 0.18), CLng(cy + s * 0.16), CLng(cx + s * 0.11), CLng(cy + s * 0.03), fgCol, CLng(s * 0.058)
+            DrawArrowGdi hdc, cx + s * 0.11, cy - s * 0.08, s * 0.14, s * 0.30, "up", fgCol
+
+        Case "lane_ends"
+            DrawThickLine hdc, CLng(cx - s * 0.13), CLng(cy + s * 0.21), CLng(cx - s * 0.13), CLng(cy - s * 0.21), fgCol, CLng(s * 0.062)
+            DrawThickLine hdc, CLng(cx + s * 0.14), CLng(cy + s * 0.21), CLng(cx + s * 0.14), CLng(cy + s * 0.03), fgCol, CLng(s * 0.062)
+            DrawThickLine hdc, CLng(cx + s * 0.14), CLng(cy + s * 0.03), CLng(cx + s * 0.05), CLng(cy - s * 0.08), fgCol, CLng(s * 0.062)
+            DrawThickLine hdc, CLng(cx + s * 0.05), CLng(cy - s * 0.08), CLng(cx + s * 0.05), CLng(cy - s * 0.21), fgCol, CLng(s * 0.062)
+            DrawRectGdi hdc, cx + s * 0.005, cy + s * 0.17, s * 0.032, s * 0.052, fgCol
+            DrawRectGdi hdc, cx + s * 0.005, cy + s * 0.09, s * 0.032, s * 0.052, fgCol
+            DrawRectGdi hdc, cx + s * 0.005, cy + s * 0.01, s * 0.032, s * 0.052, fgCol
+
+        Case "dual_merge_center"
+            ' Official MUTCD 11th Ed. W4-8 (Section 2C.48, Figure 2C-11): Single-Lane Transition
+            Dim w48L(0 To 7) As POINTAPI, w48R(0 To 7) As POINTAPI
+            w48L(0).x = CLng(cx - s * 0.21): w48L(0).y = CLng(cy + s * 0.22)
+            w48L(1).x = CLng(cx - s * 0.13): w48L(1).y = CLng(cy + s * 0.22)
+            w48L(2).x = CLng(cx - s * 0.13): w48L(2).y = CLng(cy - s * 0.02)
+            w48L(3).x = CLng(cx - s * 0.05): w48L(3).y = CLng(cy - s * 0.10)
+            w48L(4).x = CLng(cx - s * 0.05): w48L(4).y = CLng(cy - s * 0.26)
+            w48L(5).x = CLng(cx - s * 0.13): w48L(5).y = CLng(cy - s * 0.26)
+            w48L(6).x = CLng(cx - s * 0.13): w48L(6).y = CLng(cy - s * 0.13)
+            w48L(7).x = CLng(cx - s * 0.21): w48L(7).y = CLng(cy - s * 0.05)
+            DrawFilledPoly hdc, w48L, 8, fgCol, -1, 0
+            Dim k48 As Long
+            For k48 = 0 To 7
+                w48R(k48).x = CLng(2# * cx - w48L(k48).x)
+                w48R(k48).y = w48L(k48).y
+            Next k48
+            DrawFilledPoly hdc, w48R, 8, fgCol, -1, 0
+            DrawRectGdi hdc, cx, cy + s * 0.19, s * 0.036, s * 0.06, fgCol
+            DrawRectGdi hdc, cx, cy + s * 0.10, s * 0.036, s * 0.06, fgCol
+            DrawRectGdi hdc, cx, cy + s * 0.01, s * 0.036, s * 0.06, fgCol
+
+        Case "divided_hwy", "divided_hwy_ends"
+            Dim islYP As Double: islYP = cy + IIf(symL = "divided_hwy", -s * 0.13, s * 0.13)
+            DrawRectGdi hdc, cx, islYP, s * 0.10, s * 0.16, fgCol
+            DrawFilledCircle hdc, CLng(cx), CLng(islYP + IIf(symL = "divided_hwy", s * 0.08, -s * 0.08)), CLng(s * 0.05), fgCol, -1, 0
+            DrawArrowGdi hdc, cx - s * 0.15, cy, s * 0.13, s * 0.40, "down", fgCol
+            DrawArrowGdi hdc, cx + s * 0.15, cy, s * 0.13, s * 0.40, "up", fgCol
+
+        Case "two_way"
+            DrawArrowGdi hdc, cx - s * 0.14, cy, s * 0.15, s * 0.44, "down", fgCol
+            DrawArrowGdi hdc, cx + s * 0.14, cy, s * 0.15, s * 0.44, "up", fgCol
+
+        Case "two_way_3lane", "two_way_3lane_r"
+            DrawArrowGdi hdc, cx - s * 0.16, cy, s * 0.12, s * 0.34, "down", fgCol
+            DrawArrowGdi hdc, cx, cy, s * 0.12, s * 0.46, IIf(symL = "two_way_3lane_r", "up", "down"), fgCol
+            DrawArrowGdi hdc, cx + s * 0.16, cy, s * 0.12, s * 0.34, "up", fgCol
+
+        Case "lane_left", "lane_right"
+            Dim lrd As Double: lrd = IIf(symL = "lane_right", 1#, -1#)
+            DrawArrowGdi hdc, cx - lrd * sw * 0.14, cy, sw * 0.26, sh * 0.68, "up", fgCol
+            DrawArrowGdi hdc, cx + lrd * sw * 0.18, cy - sh * 0.10, sw * 0.34, sh * 0.24, IIf(lrd > 0, "right", "left"), fgCol
+
+        Case "keep_right"
+            DrawRectGdi hdc, cx - sw * 0.14, cyTop + sh * 0.04, sw * 0.14, sh * 0.30, fgCol
+            DrawArrowGdi hdc, cx + sw * 0.12, cyTop, sw * 0.28, sh * 0.38, "up", fgCol
+
+        Case "low_clearance"
+            DrawArrowGdi hdc, cx, cy - s * 0.28, s * 0.16, s * 0.18, "down", fgCol
+            DrawArrowGdi hdc, cx, cy + s * 0.28, s * 0.16, s * 0.18, "up", fgCol
+
+        Case "speed_feedback"
+            DrawRectGdi hdc, cx, cy + sh * 0.14, sw * 0.68, sh * 0.36, colBlk
+            DrawCenteredTextBox hdc, "35", CLng(cx - sw * 0.30), CLng(cy - sh * 0.02), CLng(cx + sw * 0.30), CLng(cy + sh * 0.30), colYel, CLng(sh * 0.24)
+
+        Case "interstate", "us_route"
+            If symL = "us_route" Then
+                DrawThickLine hdc, CLng(cx - sw * 0.36), CLng(cy - sh * 0.22), CLng(cx + sw * 0.36), CLng(cy - sh * 0.22), fgCol, 2
+            End If
+
+        Case "wheelchair"
+            DrawFilledCircle hdc, CLng(cx - s * 0.06), CLng(cy + s * 0.12), CLng(s * 0.18), -1, fgCol, CLng(s * 0.07)
+            DrawFilledCircle hdc, CLng(cx - s * 0.06), CLng(cy - s * 0.22), CLng(s * 0.07), fgCol, -1, 0
+            DrawThickLine hdc, CLng(cx - s * 0.06), CLng(cy - s * 0.14), CLng(cx - s * 0.06), CLng(cy + s * 0.02), fgCol, CLng(s * 0.07)
+            DrawThickLine hdc, CLng(cx - s * 0.06), CLng(cy + s * 0.02), CLng(cx + s * 0.16), CLng(cy + s * 0.02), fgCol, CLng(s * 0.07)
+            DrawThickLine hdc, CLng(cx + s * 0.16), CLng(cy + s * 0.02), CLng(cx + s * 0.22), CLng(cy + s * 0.22), fgCol, CLng(s * 0.07)
+
+        Case "restroom"
+            DrawThickLine hdc, CLng(cx), CLng(cy - s * 0.28), CLng(cx), CLng(cy + s * 0.28), fgCol, CLng(s * 0.04)
+            DrawFilledCircle hdc, CLng(cx - s * 0.18), CLng(cy - s * 0.20), CLng(s * 0.06), fgCol, -1, 0
+            DrawRectGdi hdc, cx - s * 0.18, cy + s * 0.02, s * 0.12, s * 0.24, fgCol
+            DrawFilledCircle hdc, CLng(cx + s * 0.18), CLng(cy - s * 0.20), CLng(s * 0.06), fgCol, -1, 0
+            DrawRectGdi hdc, cx + s * 0.18, cy + s * 0.04, s * 0.15, s * 0.22, fgCol
+
+        Case "airplane"
+            DrawThickLine hdc, CLng(cx - s * 0.28), CLng(cy), CLng(cx + s * 0.28), CLng(cy), fgCol, CLng(s * 0.08)
+            DrawThickLine hdc, CLng(cx), CLng(cy - s * 0.28), CLng(cx + s * 0.04), CLng(cy + s * 0.28), fgCol, CLng(s * 0.09)
+            DrawThickLine hdc, CLng(cx - s * 0.22), CLng(cy - s * 0.12), CLng(cx - s * 0.20), CLng(cy + s * 0.12), fgCol, CLng(s * 0.06)
+
+        Case "anchor"
+            DrawFilledCircle hdc, CLng(cx), CLng(cy - s * 0.22), CLng(s * 0.06), -1, fgCol, 2
+            DrawThickLine hdc, CLng(cx), CLng(cy - s * 0.16), CLng(cx), CLng(cy + s * 0.24), fgCol, CLng(s * 0.07)
+            DrawThickLine hdc, CLng(cx - s * 0.16), CLng(cy - s * 0.08), CLng(cx + s * 0.16), CLng(cy - s * 0.08), fgCol, CLng(s * 0.06)
+            DrawThickLine hdc, CLng(cx - s * 0.22), CLng(cy + s * 0.10), CLng(cx), CLng(cy + s * 0.24), fgCol, CLng(s * 0.07)
+            DrawThickLine hdc, CLng(cx + s * 0.22), CLng(cy + s * 0.10), CLng(cx), CLng(cy + s * 0.24), fgCol, CLng(s * 0.07)
+
+        Case "fish"
+            Dim fp(0 To 5) As POINTAPI
+            fp(0).x = CLng(cx + s * 0.26): fp(0).y = CLng(cy)
+            fp(1).x = CLng(cx + s * 0.02): fp(1).y = CLng(cy - s * 0.15)
+            fp(2).x = CLng(cx - s * 0.15): fp(2).y = CLng(cy - s * 0.04)
+            fp(3).x = CLng(cx - s * 0.28): fp(3).y = CLng(cy - s * 0.15)
+            fp(4).x = CLng(cx - s * 0.28): fp(4).y = CLng(cy + s * 0.15)
+            fp(5).x = CLng(cx - s * 0.15): fp(5).y = CLng(cy + s * 0.04)
+            DrawFilledPoly hdc, fp, 6, fgCol, -1, 0
+            DrawFilledCircle hdc, CLng(cx + s * 0.12), CLng(cy - s * 0.03), CLng(s * 0.03), bgCol, -1, 0
+
+        Case "tent"
+            Dim tp(0 To 2) As POINTAPI
+            tp(0).x = CLng(cx):            tp(0).y = CLng(cy - s * 0.26)
+            tp(1).x = CLng(cx + s * 0.28): tp(1).y = CLng(cy + s * 0.22)
+            tp(2).x = CLng(cx - s * 0.28): tp(2).y = CLng(cy + s * 0.22)
+            DrawFilledPoly hdc, tp, 3, fgCol, -1, 0
+            tp(0).x = CLng(cx):            tp(0).y = CLng(cy + s * 0.02)
+            tp(1).x = CLng(cx + s * 0.09): tp(1).y = CLng(cy + s * 0.22)
+            tp(2).x = CLng(cx - s * 0.09): tp(2).y = CLng(cy + s * 0.22)
+            DrawFilledPoly hdc, tp, 3, bgCol, -1, 0
+
+        Case "picnic"
+            DrawThickLine hdc, CLng(cx - s * 0.24), CLng(cy - s * 0.12), CLng(cx + s * 0.24), CLng(cy - s * 0.12), fgCol, CLng(s * 0.07)
+            DrawThickLine hdc, CLng(cx - s * 0.30), CLng(cy + s * 0.06), CLng(cx + s * 0.30), CLng(cy + s * 0.06), fgCol, CLng(s * 0.06)
+            DrawThickLine hdc, CLng(cx - s * 0.14), CLng(cy - s * 0.12), CLng(cx - s * 0.24), CLng(cy + s * 0.20), fgCol, CLng(s * 0.06)
+            DrawThickLine hdc, CLng(cx + s * 0.14), CLng(cy - s * 0.12), CLng(cx + s * 0.24), CLng(cy + s * 0.20), fgCol, CLng(s * 0.06)
+
+        Case "first_aid"
+            DrawRectGdi hdc, cx, cy, s * 0.44, s * 0.16, fgCol
+            DrawRectGdi hdc, cx, cy, s * 0.16, s * 0.44, fgCol
+
+        Case "pm_yield"
+            Dim pk As Long, ox2 As Double, yp(0 To 2) As POINTAPI
+            For pk = -1 To 1
+                ox2 = cx + pk * sw * 0.26
+                yp(0).x = CLng(ox2 - sw * 0.09): yp(0).y = CLng(cy - sh * 0.24)
+                yp(1).x = CLng(ox2 + sw * 0.09): yp(1).y = CLng(cy - sh * 0.24)
+                yp(2).x = CLng(ox2):             yp(2).y = CLng(cy + sh * 0.24)
+                DrawFilledPoly hdc, yp, 3, fgCol, -1, 0
+            Next pk
+
+        Case "pm_hump"
+            Dim hk As Long, oy2 As Double
+            For hk = -1 To 1 Step 2
+                oy2 = cy + hk * sh * 0.16
+                DrawThickLine hdc, CLng(cx - sw * 0.26), CLng(oy2 + sh * 0.12), CLng(cx), CLng(oy2 - sh * 0.12), fgCol, CLng(s * 0.07)
+                DrawThickLine hdc, CLng(cx), CLng(oy2 - sh * 0.12), CLng(cx + sw * 0.26), CLng(oy2 + sh * 0.12), fgCol, CLng(s * 0.07)
+            Next hk
+
+        Case "om_dots_yellow", "om_dots_red"
+            Dim dotCol As Long
+            dotCol = IIf(symL = "om_dots_red", RGB(220, 38, 38), RGB(250, 204, 21))
+            Dim dr As Long, dc As Long
+            For dr = -1 To 1
+                For dc = -1 To 1
+                    If Abs(dr) + Abs(dc) <= 1 Then
+                        DrawFilledCircle hdc, CLng(cx + dc * s * 0.18), CLng(cy + dr * s * 0.18), CLng(s * 0.07), dotCol, -1, 0
+                    End If
+                Next dc
+            Next dr
+
+        Case "om_dots_v"
+            Dim dv As Long
+            For dv = -1 To 1
+                DrawFilledCircle hdc, CLng(cx), CLng(cy + dv * sh * 0.26), CLng(sw * 0.24), RGB(250, 204, 21), -1, 0
+            Next dv
+    End Select
+End Sub
+
+Public Function RenderSignPreviewPicture(ByRef sDef As SignDef, ByVal customLegend As String, _
+                                         ByVal imgW As Long, ByVal imgH As Long, _
+                                         Optional ByVal canvasBgRgb As Long = 16777215, _
+                                         Optional ByVal useClearview As Boolean = False) As StdPicture
+    Dim hdc As LongPtr
+    Dim bmi As BITMAPINFOHEADER
+    Dim hBmp As LongPtr, hOldBmp As LongPtr
+    Dim pBits As LongPtr
+
+    hdc = CreateCompatibleDC(0)
+    bmi.biSize = LenB(bmi)
+    bmi.biWidth = imgW
+    bmi.biHeight = -imgH  ' Top-down DIB
+    bmi.biPlanes = 1
+    bmi.biBitCount = 32
+    bmi.biCompression = 0
+
+    hBmp = CreateDIBSection(hdc, bmi, 0, pBits, 0, 0)
+    hOldBmp = SelectObject(hdc, hBmp)
+
+    ' Fill canvas background (default pure white #FFFFFF for light-mode preview card)
+    Dim rcBg As RECT
+    rcBg.Left = 0: rcBg.Top = 0: rcBg.Right = imgW: rcBg.Bottom = imgH
+    Dim hCardBr As LongPtr
+    hCardBr = CreateSolidBrush(canvasBgRgb)
+    FillRect hdc, rcBg, hCardBr
+    DeleteObject hCardBr
+
+    DrawSignGraphicOnDC hdc, sDef, customLegend, 8, 8, imgW - 16, imgH - 16, useClearview
+
+    SelectObject hdc, hOldBmp
+    DeleteDC hdc
+
+    Set RenderSignPreviewPicture = MakeStdPictureFromHBitmap(hBmp)
+End Function
+
+Public Function RenderSignCardPicture(ByRef sDef As SignDef, ByVal isSelected As Boolean, _
+                                      ByVal cardW As Long, ByVal cardH As Long) As StdPicture
+    Dim hdc As LongPtr
+    Dim bmi As BITMAPINFOHEADER
+    Dim hBmp As LongPtr, hOldBmp As LongPtr
+    Dim pBits As LongPtr
+
+    hdc = CreateCompatibleDC(0)
+    bmi.biSize = LenB(bmi)
+    bmi.biWidth = cardW
+    bmi.biHeight = -cardH
+    bmi.biPlanes = 1
+    bmi.biBitCount = 32
+    bmi.biCompression = 0
+
+    hBmp = CreateDIBSection(hdc, bmi, 0, pBits, 0, 0)
+    hOldBmp = SelectObject(hdc, hBmp)
+
+    ' Outer grid background (#F1F5F9)
+    Dim rcAll As RECT
+    rcAll.Left = 0: rcAll.Top = 0: rcAll.Right = cardW: rcAll.Bottom = cardH
+    Dim hOuter As LongPtr
+    hOuter = CreateSolidBrush(RGB(241, 245, 249))
+    FillRect hdc, rcAll, hOuter
+    DeleteObject hOuter
+
+    ' Rounded card box (white, or soft indigo tint #EEF2FF when selected)
+    Dim fillCol As Long, brdCol As Long, brdW As Long
+    If isSelected Then
+        fillCol = RGB(238, 242, 255)
+        brdCol = RGB(79, 70, 229)
+        brdW = 2
+    Else
+        fillCol = RGB(255, 255, 255)
+        brdCol = RGB(226, 232, 240)
+        brdW = 1
+    End If
+
+    Dim hBr As LongPtr, hOldBr As LongPtr
+    Dim hPen As LongPtr, hOldPen As LongPtr
+    hBr = CreateSolidBrush(fillCol)
+    hPen = CreatePen(PS_SOLID, brdW, brdCol)
+    hOldBr = SelectObject(hdc, hBr)
+    hOldPen = SelectObject(hdc, hPen)
+    RoundRect hdc, 1, 1, cardW - 1, cardH - 1, 12, 12
+    SelectObject hdc, hOldBr
+    SelectObject hdc, hOldPen
+    DeleteObject hBr
+    DeleteObject hPen
+
+    ' Top-left standard pill badge (MUTCD blue or VDOT gold)
+    Dim isVdot As Boolean
+    isVdot = (InStr(1, sDef.Standard, "VDOT", vbTextCompare) > 0)
+    Dim pillBg As Long, pillFg As Long, pillTxt As String
+    If isVdot Then
+        pillBg = RGB(254, 243, 199)
+        pillFg = RGB(180, 83, 9)
+        pillTxt = "VDOT"
+    Else
+        pillBg = RGB(219, 234, 254)
+        pillFg = RGB(29, 78, 216)
+        pillTxt = "MUTCD"
+    End If
+
+    hBr = CreateSolidBrush(pillBg)
+    hPen = CreatePen(PS_NULL, 0, 0)
+    hOldBr = SelectObject(hdc, hBr)
+    hOldPen = SelectObject(hdc, hPen)
+    RoundRect hdc, 8, 7, 56, 23, 6, 6
+    SelectObject hdc, hOldBr
+    SelectObject hdc, hOldPen
+    DeleteObject hBr
+    DeleteObject hPen
+
+    DrawCenteredTextBox hdc, pillTxt, 8, 8, 56, 22, pillFg, 10
+
+    ' Top-right subtle star glyph
+    DrawCenteredTextBox hdc, ChrW(&H2606), cardW - 24, 6, cardW - 6, 23, RGB(148, 163, 184), 13
+
+    ' Center sign graphic thumbnail
+    DrawSignGraphicOnDC hdc, sDef, "", 12, 26, cardW - 24, cardH - 64
+
+    ' Bottom bold code
+    DrawCenteredTextBox hdc, sDef.Code, 6, cardH - 36, cardW - 6, cardH - 20, RGB(15, 23, 42), 12
+
+    ' Bottom muted description (truncated nicely)
+    Dim shortName As String
+    shortName = sDef.Name
+    If Len(shortName) > 20 Then shortName = Left$(shortName, 18) & ".."
+    DrawCenteredTextBox hdc, shortName, 6, cardH - 19, cardW - 6, cardH - 5, RGB(100, 116, 139), 10
+
+    SelectObject hdc, hOldBmp
+    DeleteDC hdc
+
+    Set RenderSignCardPicture = MakeStdPictureFromHBitmap(hBmp)
+End Function
+
+Private Sub DrawSignGraphicOnDC(ByVal hdc As LongPtr, ByRef sDef As SignDef, ByVal customLegend As String, _
+                                ByVal boxX As Long, ByVal boxY As Long, ByVal boxW As Long, ByVal boxH As Long, _
+                                Optional ByVal useClearview As Boolean = False)
+    Dim bgCol As Long, fgCol As Long, brdCol As Long
+    bgCol = HexToRGBLong(sDef.BgColor)
+    fgCol = HexToRGBLong(sDef.FgColor)
+    brdCol = HexToRGBLong(sDef.BorderColor)
+
+    Dim pad As Double
+    pad = 4#
+    Dim availW As Double, availH As Double
+    availW = boxW - 2# * pad
+    availH = boxH - 2# * pad
+    If availW < 10# Or availH < 10# Then Exit Sub
+
+    Dim aspect As Double
+    If sDef.HeightIn > 0# Then
+        aspect = sDef.WidthIn / sDef.HeightIn
+    Else
+        aspect = 1#
+    End If
+    If aspect < 0.35 Then aspect = 0.35
+    If aspect > 3.2 Then aspect = 3.2
+
+    Dim sw As Double, sh As Double
+    If availW / availH > aspect Then
+        sh = availH
+        sw = sh * aspect
+    Else
+        sw = availW
+        sh = sw / aspect
+    End If
+
+    Dim cx As Double, cy As Double
+    cx = boxX + boxW * 0.5
+    cy = boxY + boxH * 0.5
+    Dim x1 As Long, y1 As Long, x2 As Long, y2 As Long
+    x1 = CLng(cx - sw * 0.5): y1 = CLng(cy - sh * 0.5)
+    x2 = CLng(cx + sw * 0.5): y2 = CLng(cy + sh * 0.5)
+
+    Dim shp As String
+    shp = LCase$(Trim$(sDef.Shape))
+
+    Dim pts() As POINTAPI
+    Dim ins As Double
+    ins = IIf(sw < sh, sw, sh) * 0.065
+
+    Select Case shp
+        Case "octagon"
+            Dim c As Double
+            c = sw * 0.2929
+            ReDim pts(0 To 7)
+            pts(0).x = CLng(x1 + c): pts(0).y = y1
+            pts(1).x = CLng(x2 - c): pts(1).y = y1
+            pts(2).x = x2:           pts(2).y = CLng(y1 + c)
+            pts(3).x = x2:           pts(3).y = CLng(y2 - c)
+            pts(4).x = CLng(x2 - c): pts(4).y = y2
+            pts(5).x = CLng(x1 + c): pts(5).y = y2
+            pts(6).x = x1:           pts(6).y = CLng(y2 - c)
+            pts(7).x = x1:           pts(7).y = CLng(y1 + c)
+            DrawFilledPoly hdc, pts, 8, bgCol, brdCol, 2
+
+            Dim ci As Double: ci = (sw - 2 * ins) * 0.2929
+            pts(0).x = CLng(x1 + ins + ci): pts(0).y = CLng(y1 + ins)
+            pts(1).x = CLng(x2 - ins - ci): pts(1).y = CLng(y1 + ins)
+            pts(2).x = CLng(x2 - ins):      pts(2).y = CLng(y1 + ins + ci)
+            pts(3).x = CLng(x2 - ins):      pts(3).y = CLng(y2 - ins - ci)
+            pts(4).x = CLng(x2 - ins - ci): pts(4).y = CLng(y2 - ins)
+            pts(5).x = CLng(x1 + ins + ci): pts(5).y = CLng(y2 - ins)
+            pts(6).x = CLng(x1 + ins):      pts(6).y = CLng(y2 - ins - ci)
+            pts(7).x = CLng(x1 + ins):      pts(7).y = CLng(y1 + ins + ci)
+            DrawFilledPoly hdc, pts, 8, -1, brdCol, 2
+
+        Case "diamond"
+            ReDim pts(0 To 3)
+            pts(0).x = CLng(cx): pts(0).y = y1
+            pts(1).x = x2:       pts(1).y = CLng(cy)
+            pts(2).x = CLng(cx): pts(2).y = y2
+            pts(3).x = x1:       pts(3).y = CLng(cy)
+            DrawFilledPoly hdc, pts, 4, bgCol, brdCol, 2
+
+            pts(0).x = CLng(cx):        pts(0).y = CLng(y1 + ins)
+            pts(1).x = CLng(x2 - ins):  pts(1).y = CLng(cy)
+            pts(2).x = CLng(cx):        pts(2).y = CLng(y2 - ins)
+            pts(3).x = CLng(x1 + ins):  pts(3).y = CLng(cy)
+            DrawFilledPoly hdc, pts, 4, -1, brdCol, 2
+
+        Case "yield"
+            ReDim pts(0 To 2)
+            pts(0).x = x1:       pts(0).y = y1
+            pts(1).x = x2:       pts(1).y = y1
+            pts(2).x = CLng(cx): pts(2).y = y2
+            DrawFilledPoly hdc, pts, 3, RGB(193, 18, 31), RGB(255, 255, 255), 2
+
+            Dim yi As Double: yi = sw * 0.16
+            pts(0).x = CLng(x1 + yi): pts(0).y = CLng(y1 + yi * 0.72)
+            pts(1).x = CLng(x2 - yi): pts(1).y = CLng(y1 + yi * 0.72)
+            pts(2).x = CLng(cx):      pts(2).y = CLng(y2 - yi * 1.15)
+            DrawFilledPoly hdc, pts, 3, RGB(255, 255, 255), -1, 0
+
+        Case "pentagon"
+            ReDim pts(0 To 4)
+            pts(0).x = CLng(cx):       pts(0).y = y1
+            pts(1).x = x2:             pts(1).y = CLng(y1 + sh * 0.42)
+            pts(2).x = CLng(x2 - sw * 0.1): pts(2).y = y2
+            pts(3).x = CLng(x1 + sw * 0.1): pts(3).y = y2
+            pts(4).x = x1:             pts(4).y = CLng(y1 + sh * 0.42)
+            DrawFilledPoly hdc, pts, 5, bgCol, brdCol, 2
+
+            pts(0).x = CLng(cx):            pts(0).y = CLng(y1 + ins)
+            pts(1).x = CLng(x2 - ins):      pts(1).y = CLng(y1 + sh * 0.42 + ins * 0.4)
+            pts(2).x = CLng(x2 - sw * 0.1 - ins * 0.8): pts(2).y = CLng(y2 - ins)
+            pts(3).x = CLng(x1 + sw * 0.1 + ins * 0.8): pts(3).y = CLng(y2 - ins)
+            pts(4).x = CLng(x1 + ins):      pts(4).y = CLng(y1 + sh * 0.42 + ins * 0.4)
+            DrawFilledPoly hdc, pts, 5, -1, brdCol, 2
+
+        Case "pennant"
+            ReDim pts(0 To 2)
+            pts(0).x = x1: pts(0).y = y1
+            pts(1).x = x2: pts(1).y = CLng(cy)
+            pts(2).x = x1: pts(2).y = y2
+            DrawFilledPoly hdc, pts, 3, bgCol, brdCol, 2
+
+            pts(0).x = CLng(x1 + ins):        pts(0).y = CLng(y1 + ins * 1.45)
+            pts(1).x = CLng(x2 - ins * 2.4):  pts(1).y = CLng(cy)
+            pts(2).x = CLng(x1 + ins):        pts(2).y = CLng(y2 - ins * 1.45)
+            DrawFilledPoly hdc, pts, 3, -1, brdCol, 2
+
+        Case "circle"
+            DrawFilledCircle hdc, CLng(cx), CLng(cy), CLng(sw * 0.49), bgCol, brdCol, 2
+            DrawFilledCircle hdc, CLng(cx), CLng(cy), CLng(sw * 0.43), -1, brdCol, 2
+
+        Case "crossbuck"
+            DrawCrossbuckPreview hdc, cx, cy, IIf(sw < sh, sw, sh), bgCol, fgCol, brdCol
+
+        Case "shield"
+            ReDim pts(0 To 6)
+            pts(0).x = x1:              pts(0).y = CLng(y1 + sh * 0.1)
+            pts(1).x = CLng(cx):        pts(1).y = y1
+            pts(2).x = x2:              pts(2).y = CLng(y1 + sh * 0.1)
+            pts(3).x = CLng(x2 - sw * 0.04): pts(3).y = CLng(y1 + sh * 0.65)
+            pts(4).x = CLng(cx):        pts(4).y = y2
+            pts(5).x = CLng(x1 + sw * 0.04): pts(5).y = CLng(y1 + sh * 0.65)
+            pts(6).x = x1:              pts(6).y = CLng(y1 + sh * 0.1)
+            DrawFilledPoly hdc, pts, 6, bgCol, brdCol, 2
+            If InStr(1, sDef.Code, "M1-1", vbTextCompare) > 0 Then
+                Dim cr(0 To 3) As POINTAPI
+                cr(0).x = CLng(x1 + 3): cr(0).y = CLng(y1 + 3)
+                cr(1).x = CLng(x2 - 3): cr(1).y = CLng(y1 + 3)
+                cr(2).x = CLng(x2 - 3): cr(2).y = CLng(y1 + sh * 0.28)
+                cr(3).x = CLng(x1 + 3): cr(3).y = CLng(y1 + sh * 0.28)
+                DrawFilledPoly hdc, cr, 4, RGB(193, 18, 31), -1, 0
+            End If
+
+        Case "marker_striped"
+            DrawRectGdi hdc, cx, cy, sw, sh, bgCol
+            Dim mIdx As Long, mY As Double, mSlope As Double
+            mSlope = IIf(InStr(1, sDef.Code, "OM3-R", vbTextCompare) > 0, -1#, 1#)
+            For mIdx = -2 To 2
+                mY = cy + CDbl(mIdx) * sh * 0.20
+                DrawThickLine hdc, CLng(x1 + 3), CLng(mY + mSlope * sh * 0.08), CLng(x2 - 3), CLng(mY - mSlope * sh * 0.08), RGB(17, 17, 17), CLng(sh * 0.075)
+            Next mIdx
+            Dim hBrM As LongPtr, hOldBrM As LongPtr, hPenM As LongPtr, hOldPenM As LongPtr
+            hBrM = GetStockObject(NULL_BRUSH)
+            hPenM = CreatePen(PS_SOLID, 2, brdCol)
+            hOldBrM = SelectObject(hdc, hBrM)
+            hOldPenM = SelectObject(hdc, hPenM)
+            RoundRect hdc, x1, y1, x2, y2, 4, 4
+            SelectObject hdc, hOldBrM
+            SelectObject hdc, hOldPenM
+            DeleteObject hPenM
+
+        Case Else
+            ' Rounded rectangle (rect, square, vrect, hrect, trapezoid)
+            Dim hBr As LongPtr, hOldBr As LongPtr
+            Dim hPen As LongPtr, hOldPen As LongPtr
+            Dim rad As Long: rad = CLng(IIf(sw < sh, sw, sh) * 0.14)
+            hBr = CreateSolidBrush(bgCol)
+            hPen = CreatePen(PS_SOLID, 2, brdCol)
+            hOldBr = SelectObject(hdc, hBr)
+            hOldPen = SelectObject(hdc, hPen)
+            RoundRect hdc, x1, y1, x2, y2, rad, rad
+            SelectObject hdc, hOldBr
+            SelectObject hdc, hOldPen
+            DeleteObject hBr
+            DeleteObject hPen
+
+            hBr = GetStockObject(NULL_BRUSH)
+            hPen = CreatePen(PS_SOLID, 2, brdCol)
+            hOldBr = SelectObject(hdc, hBr)
+            hOldPen = SelectObject(hdc, hPen)
+            RoundRect hdc, CLng(x1 + ins), CLng(y1 + ins), CLng(x2 - ins), CLng(y2 - ins), CLng(rad * 0.7), CLng(rad * 0.7)
+            SelectObject hdc, hOldBr
+            SelectObject hdc, hOldPen
+            DeleteObject hPen
+    End Select
+
+    ' Resolve FHWA Standard Alphabet (Series B-F) or ClearviewHwy 5-W (IA-5)
+    Dim serName As String, fFace As String, fWidthR As Double, fWeight As Long, fMixed As Boolean
+    serName = GetFhwaFontSeries(sDef, useClearview)
+    GetFhwaFontRenderSpec serName, fFace, fWidthR, fWeight, fMixed
+
+    ' Resolve legend text first so symbol knows whether to offset
+    Dim legTxt As String
+    If Len(Trim$(customLegend)) > 0 Then
+        legTxt = customLegend
+    Else
+        legTxt = sDef.Legend
+    End If
+    If Len(Trim$(legTxt)) > 0 Then
+        legTxt = FormatLegendForFhwa(legTxt, sDef, useClearview)
+    End If
+    Dim hasLeg As Boolean
+    hasLeg = (Len(Trim$(legTxt)) > 0)
+
+    ' Draw symbol if present
+    Dim hasSym As Boolean
+    hasSym = (Len(Trim$(sDef.Symbol)) > 0 And LCase$(Trim$(sDef.Symbol)) <> "none")
+    If hasSym And shp <> "crossbuck" Then
+        DrawSymbolPreview hdc, sDef.Symbol, cx, cy, sw, sh, bgCol, fgCol, hasLeg
+    End If
+
+    Dim symL As String
+    symL = LCase$(Trim$(sDef.Symbol))
+    Dim skipText As Boolean
+    skipText = (shp = "crossbuck" Or symL = "one_way_left" Or symL = "one_way_right" Or _
+                symL = "do_not_enter" Or symL = "rr" Or symL = "rr_circle")
+
+    If Not skipText And hasLeg Then
+        Dim tPadX As Long, tPadY As Long
+        If shp = "diamond" Then
+            If hasSym And (symL = "bike" Or symL = "bike_lane_control" Or symL = "bike_passing" Or symL = "ev_charging" Or symL = "no_phone" Or symL = "keep_right" Or symL = "truck" Or symL = "arrow_up") Then
+                DrawDiamondTextBox hdc, legTxt, cx, cy, sw, sh, cy + sh * 0.05, cy + sh * 0.34, fgCol, CLng(sh * 0.14), fFace, fWeight, fWidthR
+            ElseIf hasSym And (symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback") Then
+                DrawDiamondTextBox hdc, legTxt, cx, cy, sw, sh, cy - sh * 0.34, cy - sh * 0.04, fgCol, CLng(sh * 0.15), fFace, fWeight, fWidthR
+            Else
+                DrawDiamondTextBox hdc, legTxt, cx, cy, sw, sh, cy - sh * 0.32, cy + sh * 0.32, fgCol, CLng(sh * 0.22), fFace, fWeight, fWidthR
+            End If
+            skipText = True
+        ElseIf shp = "pennant" Then
+            DrawCenteredTextBox hdc, legTxt, CLng(x1 + sw * 0.09), CLng(y1 + sh * 0.28), CLng(x1 + sw * 0.55), CLng(y2 - sh * 0.28), fgCol, CLng(sh * 0.18), fFace, fWeight, fWidthR
+            skipText = True
+        ElseIf shp = "yield" Then
+            tPadX = CLng(sw * 0.27): tPadY = CLng(sh * 0.15)
+            DrawCenteredTextBox hdc, legTxt, x1 + tPadX, y1 + tPadY, x2 - tPadX, CLng(y1 + sh * 0.48), RGB(193, 18, 31), CLng(sh * 0.16), fFace, fWeight, fWidthR
+            skipText = True
+        ElseIf shp = "shield" And InStr(1, sDef.Code, "M1-1", vbTextCompare) > 0 Then
+            DrawCenteredTextBox hdc, "INTERSTATE", x1 + 4, CLng(y1 + sh * 0.06), x2 - 4, CLng(y1 + sh * 0.26), RGB(255, 255, 255), CLng(sh * 0.11), "Arial Narrow", FW_BOLD, 0.66
+            Dim shParts() As String: shParts = Split(legTxt, vbLf)
+            DrawCenteredTextBox hdc, shParts(UBound(shParts)), x1 + 6, CLng(y1 + sh * 0.30), x2 - 6, CLng(y2 - sh * 0.12), RGB(255, 255, 255), CLng(sh * 0.36), fFace, fWeight, fWidthR
+            skipText = True
+        Else
+            tPadX = CLng(sw * 0.12): tPadY = CLng(sh * 0.12)
+        End If
+        If Not skipText Then
+            If hasSym Then
+                If symL = "ev_charging" Or symL = "no_phone" Or symL = "bike" Or symL = "bike_lane_control" Or symL = "bike_passing" Or symL = "keep_right" Or symL = "truck" Or symL = "arrow_up" Then
+                    ' Symbol at top -> legend in bottom band
+                    DrawCenteredTextBox hdc, legTxt, x1 + tPadX, CLng(y2 - sh * 0.38), x2 - tPadX, y2 - tPadY, fgCol, CLng(sh * 0.17), fFace, fWeight, fWidthR
+                ElseIf symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback" Then
+                    ' Symbol at bottom -> legend in top band
+                    DrawCenteredTextBox hdc, legTxt, x1 + tPadX, y1 + tPadY, x2 - tPadX, CLng(y1 + sh * 0.46), fgCol, CLng(sh * 0.20), fFace, fWeight, fWidthR
+                Else
+                    ' Centered legend (no_parking, hm_green, hm_no, low_clearance, us_route, etc.)
+                    DrawCenteredTextBox hdc, legTxt, x1 + tPadX, y1 + tPadY, x2 - tPadX, y2 - tPadY, fgCol, CLng(sh * 0.26), fFace, fWeight, fWidthR
+                End If
+            Else
+                DrawCenteredTextBox hdc, legTxt, x1 + tPadX, y1 + tPadY, x2 - tPadX, y2 - tPadY, fgCol, CLng(sh * 0.28), fFace, fWeight, fWidthR
+            End If
+        End If
+    End If
+End Sub
+
+Private Sub DrawDiamondTextBox(ByVal hdc As LongPtr, ByVal txt As String, _
+                               ByVal cx As Double, ByVal cy As Double, ByVal sw As Double, ByVal sh As Double, _
+                               ByVal yTop As Double, ByVal yBot As Double, ByVal txtCol As Long, ByVal maxPx As Long, _
+                               Optional ByVal fontFace As String = "Arial", _
+                               Optional ByVal fontWeight As Long = FW_BOLD, _
+                               Optional ByVal widthRatio As Double = 0#)
+    If Len(Trim$(txt)) = 0 Then Exit Sub
+    Dim lines() As String, nL As Long, i As Long
+    lines = Split(txt, vbLf)
+    nL = UBound(lines) - LBound(lines) + 1
+    Dim boxH As Double: boxH = yBot - yTop
+    If boxH < 8# Then Exit Sub
+
+    Dim px As Long, fWid As Long, fits As Boolean, totalH As Double, startY As Double, lineY As Double, availW As Double
+    Dim rcMeas As RECT
+    Dim hFont As LongPtr, hOldFont As LongPtr
+    If maxPx < 6 Then maxPx = 6
+    For px = maxPx To 5 Step -1
+        If widthRatio > 0# Then fWid = CLng(px * widthRatio * 0.56) Else fWid = 0
+        hFont = CreateFontW(-px, fWid, 0, 0, fontWeight, 0, 0, 0, 0, 0, 0, 4, 0, StrPtr(fontFace))
+        hOldFont = SelectObject(hdc, hFont)
+        totalH = nL * (px * 1.12)
+        fits = (totalH <= boxH)
+        If fits Then
+            startY = (yTop + yBot - totalH) * 0.5
+            For i = 0 To nL - 1
+                lineY = startY + (i + 0.5) * (px * 1.12)
+                Dim dyEdge As Double
+                dyEdge = Abs(lineY - cy) + px * 0.42
+                availW = sw * (0.80 - 2# * (dyEdge / sh))
+                If availW < 4# Then
+                    fits = False: Exit For
+                End If
+                rcMeas.Left = 0: rcMeas.Top = 0: rcMeas.Right = 0: rcMeas.Bottom = 0
+                DrawTextW hdc, StrPtr(lines(i)), Len(lines(i)), rcMeas, DT_CALCRECT Or DT_SINGLELINE Or DT_NOPREFIX
+                If (rcMeas.Right - rcMeas.Left) > availW Then
+                    fits = False: Exit For
+                End If
+            Next i
+        End If
+        SelectObject hdc, hOldFont
+        DeleteObject hFont
+        If fits Then Exit For
+    Next px
+    If px < 5 Then px = 5
+
+    If widthRatio > 0# Then fWid = CLng(px * widthRatio * 0.56) Else fWid = 0
+    hFont = CreateFontW(-px, fWid, 0, 0, fontWeight, 0, 0, 0, 0, 0, 0, 4, 0, StrPtr(fontFace))
+    hOldFont = SelectObject(hdc, hFont)
+    SetBkMode hdc, TRANSPARENT
+    SetTextColor hdc, txtCol
+    totalH = nL * (px * 1.12)
+    startY = (yTop + yBot - totalH) * 0.5
+    Dim rc As RECT
+    For i = 0 To nL - 1
+        rc.Left = CLng(cx - sw * 0.45): rc.Right = CLng(cx + sw * 0.45)
+        rc.Top = CLng(startY + i * (px * 1.12)): rc.Bottom = CLng(rc.Top + px * 1.25)
+        DrawTextW hdc, StrPtr(lines(i)), Len(lines(i)), rc, DT_CENTER Or DT_VCENTER Or DT_SINGLELINE Or DT_NOPREFIX
+    Next i
+    SelectObject hdc, hOldFont
+    DeleteObject hFont
+End Sub

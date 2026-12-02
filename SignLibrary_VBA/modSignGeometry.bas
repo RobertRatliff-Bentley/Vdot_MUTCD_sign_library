@@ -1,0 +1,1199 @@
+Attribute VB_Name = "modSignGeometry"
+Option Explicit
+
+' =============================================================================
+' MicroStation VBA Sign Geometry & Tag Metadata Builder
+' Matches sign_library.py (MUTCD 11th Ed. + VDOT VWAPM 2026)
+' Created by Robert Ratliff
+' =============================================================================
+
+Public Const SIGN_TAGSET_NAME As String = "SignLibrary"
+Public Const ITEM_LIB_NAME As String = "SignLibrary"
+Public Const ITEM_TYPE_NAME As String = "TrafficSign"
+Private Const PI_VAL As Double = 3.14159265358979
+
+Public Function GetUorsPerInch() As Double
+    ' ActiveModelReference.UORsPerMasterUnit / inches per master unit
+    ' Works cleanly across Feet (12 in/ft), Inches (1 in/in), and Meters (39.37007874 in/m)
+    Dim uName As String
+    uName = LCase$(ActiveModelReference.MasterUnit.Label)
+    If InStr(uName, "m") > 0 And InStr(uName, "mm") = 0 And InStr(uName, "mi") = 0 Then
+        GetUorsPerInch = 0.0254
+    ElseIf InStr(uName, "mm") > 0 Then
+        GetUorsPerInch = 25.4
+    ElseIf InStr(uName, "in") > 0 Or InStr(uName, """") > 0 Then
+        GetUorsPerInch = 1#
+    Else
+        ' Default: US Survey Feet / International Feet (1 inch = 1/12 master unit)
+        GetUorsPerInch = 1# / 12#
+    End If
+End Function
+
+Public Function DgnColorFromHex(ByVal hexCol As String) As Long
+    On Error GoTo Fallback
+    DgnColorFromHex = ActiveModelReference.InternalColorFromRGBColor(HexToRGBLong(hexCol))
+    Exit Function
+Fallback:
+    DgnColorFromHex = 0
+End Function
+
+Private Function RotPt(ByVal lx As Double, ByVal ly As Double, ByVal angRad As Double, ByRef origin As Point3d) As Point3d
+    Dim ca As Double, sa As Double
+    ca = Cos(angRad)
+    sa = Sin(angRad)
+    RotPt.X = origin.X + (lx * ca - ly * sa)
+    RotPt.Y = origin.Y + (lx * sa + ly * ca)
+    RotPt.Z = origin.Z
+End Function
+
+Private Function MakePolyShape(ByRef xs() As Double, ByRef ys() As Double, ByVal nPts As Long, _
+                               ByRef origin As Point3d, ByVal angRad As Double, _
+                               ByVal strokeCol As Long, ByVal fillCol As Long, _
+                               Optional ByVal doFill As Boolean = True, _
+                               Optional ByVal lineWeight As Long = 2) As ShapeElement
+    Dim pts() As Point3d
+    Dim i As Long
+    ReDim pts(0 To nPts - 1)
+    For i = 0 To nPts - 1
+        pts(i) = RotPt(xs(i), ys(i), angRad, origin)
+    Next i
+    Dim shp As ShapeElement
+    Set shp = CreateShapeElement1(Nothing, pts, IIf(doFill, msdFillModeFilled, msdFillModeNotFilled))
+    shp.Color = strokeCol
+    shp.LineWeight = lineWeight
+    If doFill Then
+        shp.FillColor = fillCol
+    End If
+    Set MakePolyShape = shp
+End Function
+
+Private Function MakeRectShape(ByVal cx As Double, ByVal cy As Double, ByVal rw As Double, ByVal rh As Double, _
+                               ByRef origin As Point3d, ByVal angRad As Double, _
+                               ByVal strokeCol As Long, ByVal fillCol As Long, _
+                               Optional ByVal doFill As Boolean = True, _
+                               Optional ByVal lineWeight As Long = 1) As ShapeElement
+    Dim xs(0 To 3) As Double, ys(0 To 3) As Double
+    Dim hw As Double, hh As Double
+    hw = rw / 2#: hh = rh / 2#
+    xs(0) = cx - hw: ys(0) = cy - hh
+    xs(1) = cx + hw: ys(1) = cy - hh
+    xs(2) = cx + hw: ys(2) = cy + hh
+    xs(3) = cx - hw: ys(3) = cy + hh
+    Set MakeRectShape = MakePolyShape(xs, ys, 4, origin, angRad, strokeCol, fillCol, doFill, lineWeight)
+End Function
+
+Private Function MakeCircleShape(ByVal cx As Double, ByVal cy As Double, ByVal r As Double, _
+                                 ByVal segs As Long, ByRef origin As Point3d, ByVal angRad As Double, _
+                                 ByVal strokeCol As Long, ByVal fillCol As Long, _
+                                 Optional ByVal doFill As Boolean = True, _
+                                 Optional ByVal lineWeight As Long = 1) As ShapeElement
+    Dim xs() As Double, ys() As Double
+    Dim i As Long, a As Double
+    ReDim xs(0 To segs - 1): ReDim ys(0 To segs - 1)
+    For i = 0 To segs - 1
+        a = 2# * PI_VAL * CDbl(i) / CDbl(segs)
+        xs(i) = cx + r * Cos(a)
+        ys(i) = cy + r * Sin(a)
+    Next i
+    Set MakeCircleShape = MakePolyShape(xs, ys, segs, origin, angRad, strokeCol, fillCol, doFill, lineWeight)
+End Function
+
+Private Function MakeBarShape(ByVal x1 As Double, ByVal y1 As Double, ByVal x2 As Double, ByVal y2 As Double, _
+                              ByVal thick As Double, ByRef origin As Point3d, ByVal angRad As Double, _
+                              ByVal fillCol As Long) As ShapeElement
+    Dim dx As Double, dy As Double, L As Double, nx As Double, ny As Double
+    dx = x2 - x1: dy = y2 - y1
+    L = Sqr(dx * dx + dy * dy)
+    If L < 0.000001 Then Exit Function
+    nx = -dy / L * (thick / 2#)
+    ny = dx / L * (thick / 2#)
+    Dim xs(0 To 3) As Double, ys(0 To 3) As Double
+    xs(0) = x1 + nx: ys(0) = y1 + ny
+    xs(1) = x2 + nx: ys(1) = y2 + ny
+    xs(2) = x2 - nx: ys(2) = y2 - ny
+    xs(3) = x1 - nx: ys(3) = y1 - ny
+    Set MakeBarShape = MakePolyShape(xs, ys, 4, origin, angRad, fillCol, fillCol, True, 0)
+End Function
+
+Private Sub AppendElem(ByRef arr() As Element, ByRef cnt As Long, ByVal el As Element)
+    If el Is Nothing Then Exit Sub
+    cnt = cnt + 1
+    ReDim Preserve arr(0 To cnt - 1)
+    Set arr(cnt - 1) = el
+End Sub
+
+Private Sub GetShapeVertices(ByVal shpType As String, ByVal w As Double, ByVal h As Double, _
+                             ByVal inset As Double, ByRef xs() As Double, ByRef ys() As Double, ByRef nPts As Long)
+    Dim hw As Double, hh As Double, r As Double, c As Double, s As Double, i As Long, a As Double
+    hw = (w * inset) / 2#
+    hh = (h * inset) / 2#
+    Select Case LCase$(shpType)
+        Case "octagon"
+            r = IIf(hw < hh, hw, hh)
+            c = r * Tan(PI_VAL / 8#)
+            nPts = 8: ReDim xs(0 To 7): ReDim ys(0 To 7)
+            xs(0) = -c: ys(0) = hh:  xs(1) = c: ys(1) = hh
+            xs(2) = r:  ys(2) = c:   xs(3) = r: ys(3) = -c
+            xs(4) = c:  ys(4) = -hh: xs(5) = -c: ys(5) = -hh
+            xs(6) = -r: ys(6) = -c:  xs(7) = -r: ys(7) = c
+        Case "diamond"
+            nPts = 4: ReDim xs(0 To 3): ReDim ys(0 To 3)
+            xs(0) = 0#: ys(0) = hh:  xs(1) = hw: ys(1) = 0#
+            xs(2) = 0#: ys(2) = -hh: xs(3) = -hw: ys(3) = 0#
+        Case "yield"
+            nPts = 3: ReDim xs(0 To 2): ReDim ys(0 To 2)
+            xs(0) = -hw: ys(0) = hh: xs(1) = hw: ys(1) = hh: xs(2) = 0#: ys(2) = -hh
+        Case "pennant"
+            nPts = 3: ReDim xs(0 To 2): ReDim ys(0 To 2)
+            xs(0) = -hw: ys(0) = hh: xs(1) = hw: ys(1) = 0#: xs(2) = -hw: ys(2) = -hh
+        Case "pentagon"
+            nPts = 5: ReDim xs(0 To 4): ReDim ys(0 To 4)
+            xs(0) = 0#: ys(0) = hh: xs(1) = hw: ys(1) = hh * 0.2
+            xs(2) = hw * 0.78: ys(2) = -hh: xs(3) = -hw * 0.78: ys(3) = -hh
+            xs(4) = -hw: ys(4) = hh * 0.2
+        Case "circle"
+            r = IIf(hw < hh, hw, hh)
+            nPts = 28: ReDim xs(0 To 27): ReDim ys(0 To 27)
+            For i = 0 To 27
+                a = 2# * PI_VAL * CDbl(i) / 28#
+                xs(i) = r * Cos(a): ys(i) = r * Sin(a)
+            Next i
+        Case "shield"
+            nPts = 8: ReDim xs(0 To 7): ReDim ys(0 To 7)
+            xs(0) = -hw * 0.8:  ys(0) = hh * 0.78
+            xs(1) = 0#:         ys(1) = hh
+            xs(2) = hw * 0.8:   ys(2) = hh * 0.78
+            xs(3) = hw * 0.95:  ys(3) = hh * 0.1
+            xs(4) = hw * 0.65:  ys(4) = -hh * 0.55
+            xs(5) = 0#:         ys(5) = -hh
+            xs(6) = -hw * 0.65: ys(6) = -hh * 0.55
+            xs(7) = -hw * 0.95: ys(7) = hh * 0.1
+        Case "crossbuck"
+            ' Official MUTCD R15-1 12-vertex 90-degree X-Crossbuck
+            Dim L As Double, t As Double, c45 As Double, n As Double
+            s = IIf(w < h, w, h)
+            L = s * IIf(inset >= 0.99, 0.5, 0.482)
+            t = s * IIf(inset >= 0.99, 0.094, 0.078)
+            c45 = Sqr(0.5): n = t * Sqr(2#)
+            nPts = 12: ReDim xs(0 To 11): ReDim ys(0 To 11)
+            xs(0) = L * c45 - t * c45:  ys(0) = L * c45 + t * c45
+            xs(1) = L * c45 + t * c45:  ys(1) = L * c45 - t * c45
+            xs(2) = n:                  ys(2) = 0#
+            xs(3) = L * c45 + t * c45:  ys(3) = -L * c45 + t * c45
+            xs(4) = L * c45 - t * c45:  ys(4) = -L * c45 - t * c45
+            xs(5) = 0#:                 ys(5) = -n
+            xs(6) = -L * c45 + t * c45: ys(6) = -L * c45 - t * c45
+            xs(7) = -L * c45 - t * c45: ys(7) = -L * c45 + t * c45
+            xs(8) = -n:                 ys(8) = 0#
+            xs(9) = -L * c45 - t * c45: ys(9) = L * c45 - t * c45
+            xs(10) = -L * c45 + t * c45: ys(10) = L * c45 + t * c45
+            xs(11) = 0#:                ys(11) = n
+        Case Else
+            nPts = 4: ReDim xs(0 To 3): ReDim ys(0 To 3)
+            xs(0) = -hw: ys(0) = -hh: xs(1) = hw: ys(1) = -hh
+            xs(2) = hw:  ys(2) = hh:  xs(3) = -hw: ys(3) = hh
+    End Select
+End Sub
+
+Private Function MakeArrowShape(ByVal cx As Double, ByVal cy As Double, ByVal aw As Double, ByVal ah As Double, _
+                                ByVal dirName As String, ByRef origin As Point3d, ByVal angRad As Double, _
+                                ByVal fillCol As Long) As ShapeElement
+    Dim xs(0 To 6) As Double, ys(0 To 6) As Double
+    Dim hw As Double, hh As Double, st As Double
+    hw = aw / 2#: hh = ah / 2#
+    Select Case LCase$(dirName)
+        Case "arrow_right"
+            st = hh * 0.34
+            xs(0) = cx - hw: ys(0) = cy - st: xs(1) = cx + hw * 0.15: ys(1) = cy - st
+            xs(2) = cx + hw * 0.15: ys(2) = cy - hh: xs(3) = cx + hw: ys(3) = cy
+            xs(4) = cx + hw * 0.15: ys(4) = cy + hh: xs(5) = cx + hw * 0.15: ys(5) = cy + st
+            xs(6) = cx - hw: ys(6) = cy + st
+        Case "arrow_left"
+            st = hh * 0.34
+            xs(0) = cx + hw: ys(0) = cy - st: xs(1) = cx - hw * 0.15: ys(1) = cy - st
+            xs(2) = cx - hw * 0.15: ys(2) = cy - hh: xs(3) = cx - hw: ys(3) = cy
+            xs(4) = cx - hw * 0.15: ys(4) = cy + hh: xs(5) = cx - hw * 0.15: ys(5) = cy + st
+            xs(6) = cx + hw: ys(6) = cy + st
+        Case "arrow_down"
+            st = hw * 0.34
+            xs(0) = cx - st: ys(0) = cy + hh: xs(1) = cx - st: ys(1) = cy - hh * 0.15
+            xs(2) = cx - hw: ys(2) = cy - hh * 0.15: xs(3) = cx: ys(3) = cy - hh
+            xs(4) = cx + hw: ys(4) = cy - hh * 0.15: xs(5) = cx + st: ys(5) = cy - hh * 0.15
+            xs(6) = cx + st: ys(6) = cy + hh
+        Case Else ' arrow_up
+            st = hw * 0.34
+            xs(0) = cx - st: ys(0) = cy - hh: xs(1) = cx - st: ys(1) = cy + hh * 0.15
+            xs(2) = cx - hw: ys(2) = cy + hh * 0.15: xs(3) = cx: ys(3) = cy + hh
+            xs(4) = cx + hw: ys(4) = cy + hh * 0.15: xs(5) = cx + st: ys(5) = cy + hh * 0.15
+            xs(6) = cx + st: ys(6) = cy - hh
+    End Select
+    Set MakeArrowShape = MakePolyShape(xs, ys, 7, origin, angRad, fillCol, fillCol, True, 0)
+End Function
+
+Private Function ResolveDgnFont(ByVal seriesName As String) As Font
+    Dim candidates As Variant
+    Select Case seriesName
+        Case "ClearviewHwy 5-W"
+            candidates = Array("ClearviewHwy 5-W", "ClearviewHwy 5-W-R", "Bahnschrift SemiBold", "Segoe UI Semibold", "Arial")
+        Case "FHWA Series B"
+            candidates = Array("Highway Gothic Narrow", "Roadgeek 2005 Series B", "FHWA Series B", "Arial Narrow", "Arial")
+        Case "FHWA Series C"
+            candidates = Array("Highway Gothic Condensed", "Roadgeek 2005 Series C", "FHWA Series C", "Arial Narrow", "Arial")
+        Case "FHWA Series E"
+            candidates = Array("Highway Gothic Wide", "Roadgeek 2005 Series E", "FHWA Series E", "Arial")
+        Case "FHWA Series E(M)"
+            candidates = Array("Highway Gothic Expanded", "Roadgeek 2005 Series EM", "FHWA Series E(M)", "Arial")
+        Case "FHWA Series F"
+            candidates = Array("Roadgeek 2005 Series F", "FHWA Series F", "Highway Gothic Wide", "Arial Black", "Arial")
+        Case Else ' FHWA Series D
+            candidates = Array("Highway Gothic", "Roadgeek 2005 Series D", "FHWA Series D", "Arial")
+    End Select
+    Dim i As Long, fnt As Font
+    For i = LBound(candidates) To UBound(candidates)
+        On Error Resume Next
+        Set fnt = Nothing
+        Set fnt = ActiveDesignFile.Fonts(CStr(candidates(i)))
+        On Error GoTo 0
+        If Not fnt Is Nothing Then
+            Set ResolveDgnFont = fnt
+            Exit Function
+        End If
+    Next i
+End Function
+
+Private Function MakeTextElem(ByVal txt As String, ByVal lx As Double, ByVal ly As Double, _
+                              ByRef origin As Point3d, ByVal angRad As Double, _
+                              ByVal txtH As Double, ByVal colIdx As Long, _
+                              Optional ByVal extraRotRad As Double = 0#, _
+                              Optional ByVal seriesName As String = "FHWA Series D") As TextElement
+    Dim pt As Point3d
+    pt = RotPt(lx, ly, angRad, origin)
+    Dim rm As Matrix3d
+    rm = Matrix3dFromAxisAndRotationAngle(2, angRad + extraRotRad)
+    Dim te As TextElement
+    Set te = CreateTextElement1(Nothing, txt, pt, rm)
+
+    Dim winFace As String, widthRatio As Double, gdiWt As Long, isMix As Boolean
+    GetFhwaFontRenderSpec seriesName, winFace, widthRatio, gdiWt, isMix
+
+    ' MicroStation VBA returns a copy from te.TextStyle; must mutate copy and assign back!
+    Dim ts As TextStyle
+    Set ts = te.TextStyle
+    ts.Height = txtH
+    ts.Width = txtH * widthRatio
+    ts.Justification = msdTextJustificationCenterCenter
+    ts.NodeJustification = msdTextJustificationCenterCenter
+    ts.IsBold = (seriesName <> "ClearviewHwy 5-W")
+    Dim fnt As Font
+    Set fnt = ResolveDgnFont(seriesName)
+    If Not fnt Is Nothing Then Set ts.Font = fnt
+    te.TextStyle = ts
+    te.Origin = pt
+    te.Color = colIdx
+    Set MakeTextElem = te
+End Function
+
+Private Sub AddFhwaSilhouette(ByRef elems() As Element, ByRef cnt As Long, _
+                              ByVal symName As String, ByVal sc As Double, ByVal yOff As Double, _
+                              ByRef origin As Point3d, ByVal angRad As Double, _
+                              ByVal fgCol As Long, ByVal bgCol As Long)
+    Dim raw As String
+    raw = GetFhwaSilhouetteData(symName)
+    If Len(raw) = 0 Then Exit Sub
+    Dim polys() As String, pIdx As Long
+    polys = Split(raw, "|")
+    For pIdx = LBound(polys) To UBound(polys)
+        Dim part As String
+        part = polys(pIdx)
+        If Len(part) > 3 Then
+            Dim isHole As Boolean
+            isHole = (Left$(part, 2) = "H:")
+            Dim coords() As String
+            coords = Split(Mid$(part, 3), ";")
+            Dim n As Long
+            n = UBound(coords) - LBound(coords) + 1
+            If n >= 3 Then
+                Dim xs() As Double, ys() As Double, k As Long, xy() As String
+                ReDim xs(0 To n - 1): ReDim ys(0 To n - 1)
+                For k = 0 To n - 1
+                    xy = Split(coords(k), ",")
+                    xs(k) = Val(xy(0)) * sc
+                    ys(k) = yOff + Val(xy(1)) * sc
+                Next k
+                Dim cFill As Long
+                cFill = IIf(isHole, bgCol, fgCol)
+                AppendElem elems, cnt, MakePolyShape(xs, ys, n, origin, angRad, cFill, cFill, True, 0)
+            End If
+        End If
+    Next pIdx
+End Sub
+
+Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
+                              ByRef sDef As SignDef, ByVal w As Double, ByVal h As Double, _
+                              ByRef origin As Point3d, ByVal angRad As Double, _
+                              ByVal fgCol As Long, ByVal bgCol As Long)
+    Dim sym As String
+    sym = LCase$(Trim$(sDef.Symbol))
+    If Len(sym) = 0 Then Exit Sub
+
+    Dim s As Double, colRed As Long, colWhite As Long, colBlack As Long, colGreen As Long, colYellow As Long
+    s = IIf(w < h, w, h)
+    colRed = DgnColorFromHex("#C8102E")
+    colWhite = DgnColorFromHex("#FFFFFF")
+    colBlack = DgnColorFromHex("#111111")
+    colGreen = DgnColorFromHex("#006B54")
+    colYellow = DgnColorFromHex("#FFCD00")
+    Dim hasLeg As Boolean
+    hasLeg = (Len(Trim$(sDef.Legend)) > 0)
+
+    Select Case sym
+        Case "deer", "flagger", "workers", "ped", "pedestrian", "school_ped", "school"
+            Dim sc As Double, yOff As Double, silKey As String
+            silKey = sym
+            If sym = "ped" Then silKey = "pedestrian"
+            If sym = "school_ped" Then silKey = "school"
+            sc = IIf(silKey = "school", s * 0.62, s * 0.68)
+            yOff = IIf(silKey = "school", -s * 0.06, 0#)
+            AddFhwaSilhouette elems, cnt, silKey, sc, yOff, origin, angRad, fgCol, bgCol
+
+        Case "one_way_left", "one_way_right"
+            Dim ax0 As Double, ax1 As Double, sh As Double, hh As Double, hx As Double
+            ax0 = -w * 0.44: ax1 = w * 0.44
+            sh = h * 0.25: hh = h * 0.39
+            Dim ox(0 To 6) As Double, oy(0 To 6) As Double
+            If sym = "one_way_right" Then
+                hx = w * 0.18
+                ox(0) = ax0: oy(0) = -sh: ox(1) = hx: oy(1) = -sh: ox(2) = hx: oy(2) = -hh
+                ox(3) = ax1: oy(3) = 0#:  ox(4) = hx: oy(4) = hh:  ox(5) = hx: oy(5) = sh
+                ox(6) = ax0: oy(6) = sh
+            Else
+                hx = -w * 0.18
+                ox(0) = ax1: oy(0) = -sh: ox(1) = hx: oy(1) = -sh: ox(2) = hx: oy(2) = -hh
+                ox(3) = ax0: oy(3) = 0#:  ox(4) = hx: oy(4) = hh:  ox(5) = hx: oy(5) = sh
+                ox(6) = ax1: oy(6) = sh
+            End If
+            AppendElem elems, cnt, MakePolyShape(ox, oy, 7, origin, angRad, colWhite, colWhite, True, 0)
+
+        Case "do_not_enter"
+            AppendElem elems, cnt, MakeCircleShape(0#, 0#, s * 0.38, 28, origin, angRad, colRed, colRed, True, 0)
+            AppendElem elems, cnt, MakeRectShape(0#, 0#, s * 0.60, s * 0.14, origin, angRad, colWhite, colWhite, True, 0)
+
+        Case "rr"
+            Dim d As Double
+            d = s * 0.31
+            AppendElem elems, cnt, MakeBarShape(-d, -d, d, d, s * 0.085, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(-d, d, d, -d, s * 0.085, origin, angRad, fgCol)
+
+        Case "keep_right"
+            Dim ky As Double
+            ky = IIf(hasLeg, h * 0.18, 0#)
+            AppendElem elems, cnt, MakeRectShape(-w * 0.14, ky, w * 0.10, h * 0.24, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeArrowShape(w * 0.12, ky, w * 0.22, h * 0.28, "arrow_up", origin, angRad, fgCol)
+
+        Case "arrow_right", "arrow_left", "arrow_up", "arrow_down"
+            If hasLeg Then
+                AppendElem elems, cnt, MakeArrowShape(0#, -h * 0.22, w * 0.56, h * 0.28, sym, origin, angRad, fgCol)
+            Else
+                AppendElem elems, cnt, MakeArrowShape(0#, 0#, w * 0.68, h * 0.60, sym, origin, angRad, fgCol)
+            End If
+
+        Case "double_arrow_horiz"
+            Dim dy2 As Double
+            dy2 = IIf(hasLeg, -h * 0.20, 0#)
+            AppendElem elems, cnt, MakeArrowShape(-w * 0.20, dy2, w * 0.36, h * 0.32, "arrow_left", origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeArrowShape(w * 0.20, dy2, w * 0.36, h * 0.32, "arrow_right", origin, angRad, fgCol)
+
+        Case "turn_right", "turn_left"
+            Dim sgnX As Double, ty0 As Double, ty1 As Double, thk As Double
+            sgnX = IIf(InStr(sym, "left") > 0, -1#, 1#)
+            thk = s * 0.085
+            If hasLeg Then
+                ty0 = -h * 0.34: ty1 = -h * 0.10
+                AppendElem elems, cnt, MakeBarShape(-sgnX * w * 0.12, ty0, -sgnX * w * 0.12, ty1, thk, origin, angRad, fgCol)
+                AppendElem elems, cnt, MakeBarShape(-sgnX * w * 0.12, ty1, sgnX * w * 0.12, ty1, thk, origin, angRad, fgCol)
+                AppendElem elems, cnt, MakeArrowShape(sgnX * w * 0.14, ty1, w * 0.18, h * 0.20, IIf(sgnX > 0, "arrow_right", "arrow_left"), origin, angRad, fgCol)
+            Else
+                AppendElem elems, cnt, MakeBarShape(-sgnX * s * 0.12, -s * 0.24, -sgnX * s * 0.12, s * 0.08, thk, origin, angRad, fgCol)
+                AppendElem elems, cnt, MakeBarShape(-sgnX * s * 0.12, s * 0.08, sgnX * s * 0.12, s * 0.08, thk, origin, angRad, fgCol)
+                AppendElem elems, cnt, MakeArrowShape(sgnX * s * 0.14, s * 0.08, s * 0.22, s * 0.22, IIf(sgnX > 0, "arrow_right", "arrow_left"), origin, angRad, fgCol)
+            End If
+
+        Case "curve_right", "curve_left"
+            ' MUTCD W1-2 sweeping 45-degree curve arrow
+            Dim cvS As Double: cvS = IIf(sym = "curve_left", -1#, 1#)
+            AppendElem elems, cnt, MakeBarShape(-cvS * s * 0.10, -s * 0.26, -cvS * s * 0.10, -s * 0.04, s * 0.09, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(-cvS * s * 0.10, -s * 0.04, cvS * s * 0.08, s * 0.14, s * 0.09, origin, angRad, fgCol)
+            Dim cvx(0 To 2) As Double, cvy(0 To 2) As Double
+            cvx(0) = cvS * s * 0.22: cvy(0) = s * 0.24
+            cvx(1) = cvS * s * 0.01: cvy(1) = s * 0.22
+            cvx(2) = cvS * s * 0.16: cvy(2) = s * 0.05
+            AppendElem elems, cnt, MakePolyShape(cvx, cvy, 3, origin, angRad, fgCol, fgCol, True, 0)
+
+        Case "roundabout"
+            ' MUTCD W2-6 3 counter-clockwise circular arrows
+            Dim rr As Double, bDeg As Long, a1 As Double, a2 As Double, aMid As Double
+            rr = s * 0.20
+            For bDeg = 20 To 260 Step 120
+                a1 = bDeg * PI_VAL / 180#
+                aMid = (bDeg + 42) * PI_VAL / 180#
+                a2 = (bDeg + 82) * PI_VAL / 180#
+                AppendElem elems, cnt, MakeBarShape(rr * Cos(a1), rr * Sin(a1), rr * Cos(aMid), rr * Sin(aMid), s * 0.055, origin, angRad, fgCol)
+                AppendElem elems, cnt, MakeBarShape(rr * Cos(aMid), rr * Sin(aMid), rr * Cos(a2), rr * Sin(a2), s * 0.055, origin, angRad, fgCol)
+                Dim rTipA As Double: rTipA = (bDeg + 96) * PI_VAL / 180#
+                Dim rBaseA As Double: rBaseA = (bDeg + 72) * PI_VAL / 180#
+                Dim rax(0 To 2) As Double, ray(0 To 2) As Double
+                rax(0) = rr * Cos(rTipA): ray(0) = rr * Sin(rTipA)
+                rax(1) = (rr * 1.38) * Cos(rBaseA): ray(1) = (rr * 1.38) * Sin(rBaseA)
+                rax(2) = (rr * 0.62) * Cos(rBaseA): ray(2) = (rr * 0.62) * Sin(rBaseA)
+                AppendElem elems, cnt, MakePolyShape(rax, ray, 3, origin, angRad, fgCol, fgCol, True, 0)
+            Next bDeg
+
+        Case "truck"
+            If UCase$(sDef.Code) = "W7-1" Then
+                Dim wx(0 To 2) As Double, wy(0 To 2) As Double
+                wx(0) = -s * 0.28: wy(0) = -s * 0.18
+                wx(1) = s * 0.28:  wy(1) = -s * 0.18
+                wx(2) = -s * 0.28: wy(2) = s * 0.04
+                AppendElem elems, cnt, MakePolyShape(wx, wy, 3, origin, angRad, fgCol, fgCol, True, 0)
+            End If
+            AppendElem elems, cnt, MakeRectShape(-s * 0.05, s * 0.06, s * 0.26, s * 0.14, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeRectShape(s * 0.14, s * 0.03, s * 0.11, s * 0.10, origin, angRad, fgCol, fgCol, True, 0)
+
+        Case "interstate"
+            Dim ix(0 To 3) As Double, iy(0 To 3) As Double
+            ix(0) = -w * 0.43: iy(0) = h * 0.42: ix(1) = w * 0.43: iy(1) = h * 0.42
+            ix(2) = w * 0.45:  iy(2) = h * 0.22: ix(3) = -w * 0.45: iy(3) = h * 0.22
+            AppendElem elems, cnt, MakePolyShape(ix, iy, 4, origin, angRad, colWhite, colRed, True, 1)
+
+        Case "first_aid"
+            AppendElem elems, cnt, MakeRectShape(0#, 0#, s * 0.20, s * 0.64, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeRectShape(0#, 0#, s * 0.64, s * 0.20, origin, angRad, fgCol, fgCol, True, 0)
+
+        Case "tent"
+            Dim tx(0 To 2) As Double, ty(0 To 2) As Double
+            tx(0) = 0#: ty(0) = s * 0.30: tx(1) = s * 0.36: ty(1) = -s * 0.28: tx(2) = -s * 0.36: ty(2) = -s * 0.28
+            AppendElem elems, cnt, MakePolyShape(tx, ty, 3, origin, angRad, fgCol, fgCol, True, 0)
+            tx(0) = 0#: ty(0) = -s * 0.02: tx(1) = s * 0.12: ty(1) = -s * 0.28: tx(2) = -s * 0.12: ty(2) = -s * 0.28
+            AppendElem elems, cnt, MakePolyShape(tx, ty, 3, origin, angRad, bgCol, bgCol, True, 0)
+
+        Case "picnic"
+            AppendElem elems, cnt, MakeBarShape(-s * 0.28, s * 0.12, s * 0.28, s * 0.12, s * 0.07, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(-s * 0.34, -s * 0.06, s * 0.34, -s * 0.06, s * 0.07, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(-s * 0.16, s * 0.12, -s * 0.28, -s * 0.26, s * 0.07, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(s * 0.16, s * 0.12, s * 0.28, -s * 0.26, s * 0.07, origin, angRad, fgCol)
+
+        Case "low_clearance"
+            AppendElem elems, cnt, MakeArrowShape(0#, s * 0.26, s * 0.22, s * 0.18, "arrow_down", origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeArrowShape(0#, -s * 0.26, s * 0.22, s * 0.18, "arrow_up", origin, angRad, fgCol)
+
+        Case "hm_green", "hm_no", "no_parking", "no_trucks", "no_left", "no_right", "no_u"
+            ' Draw black underlying symbol FIRST so red prohibition circle & slash overlay cleanly
+            If sym = "no_left" Or sym = "no_right" Then
+                Dim nDir As Double: nDir = IIf(sym = "no_left", -1#, 1#)
+                AppendElem elems, cnt, MakeBarShape(-nDir * s * 0.06, -s * 0.22, -nDir * s * 0.06, s * 0.06, s * 0.07, origin, angRad, colBlack)
+                AppendElem elems, cnt, MakeArrowShape(nDir * s * 0.08, s * 0.06, s * 0.30, s * 0.22, IIf(nDir > 0, "arrow_right", "arrow_left"), origin, angRad, colBlack)
+            ElseIf sym = "no_u" Then
+                AppendElem elems, cnt, MakeBarShape(s * 0.11, -s * 0.20, s * 0.11, s * 0.12, s * 0.07, origin, angRad, colBlack)
+                AppendElem elems, cnt, MakeBarShape(s * 0.11, s * 0.12, -s * 0.11, s * 0.12, s * 0.07, origin, angRad, colBlack)
+                AppendElem elems, cnt, MakeArrowShape(-s * 0.11, -s * 0.04, s * 0.18, s * 0.32, "arrow_down", origin, angRad, colBlack)
+            ElseIf sym = "no_trucks" Then
+                AppendElem elems, cnt, MakeRectShape(-s * 0.07, s * 0.03, s * 0.26, s * 0.16, origin, angRad, colBlack, colBlack, True, 0)
+                AppendElem elems, cnt, MakeRectShape(s * 0.13, 0#, s * 0.11, s * 0.11, origin, angRad, colBlack, colBlack, True, 0)
+                AppendElem elems, cnt, MakeCircleShape(-s * 0.13, -s * 0.08, s * 0.045, 12, origin, angRad, colBlack, colBlack, True, 0)
+                AppendElem elems, cnt, MakeCircleShape(s * 0.12, -s * 0.08, s * 0.045, 12, origin, angRad, colBlack, colBlack, True, 0)
+            End If
+            Dim rc As Long
+            rc = IIf(sym = "hm_green", colGreen, colRed)
+            AppendElem elems, cnt, MakeCircleShape(0#, 0#, s * 0.36, 28, origin, angRad, rc, rc, False, 4)
+            If sym <> "hm_green" Then
+                Dim rd As Double
+                rd = s * 0.25
+                AppendElem elems, cnt, MakeBarShape(-rd, rd, rd, -rd, s * 0.075, origin, angRad, colRed)
+            End If
+
+        Case "om_dots_yellow", "om_dots_red", "om_dots_v"
+            Dim dc As Long
+            dc = IIf(sym = "om_dots_red", colRed, colYellow)
+            If sym = "om_dots_v" Then
+                AppendElem elems, cnt, MakeCircleShape(0#, h * 0.28, w * 0.22, 12, origin, angRad, colBlack, dc, True, 1)
+                AppendElem elems, cnt, MakeCircleShape(0#, 0#, w * 0.22, 12, origin, angRad, colBlack, dc, True, 1)
+                AppendElem elems, cnt, MakeCircleShape(0#, -h * 0.28, w * 0.22, 12, origin, angRad, colBlack, dc, True, 1)
+            Else
+                Dim dr As Double, stp As Double, gx As Long, gy As Long
+                dr = s * 0.075: stp = s * 0.18
+                For gx = -1 To 1
+                    For gy = -1 To 1
+                        If Abs(gx) + Abs(gy) <= 1 Then
+                            AppendElem elems, cnt, MakeCircleShape(gx * stp, gy * stp, dr, 12, origin, angRad, colBlack, dc, True, 1)
+                        End If
+                    Next gy
+                Next gx
+            End If
+
+        Case "pm_yield"
+            Dim yx(0 To 2) As Double, yy(0 To 2) As Double, oxp As Double, k3 As Long
+            For k3 = -1 To 1
+                oxp = k3 * w * 0.28
+                yx(0) = oxp - w * 0.10: yy(0) = h * 0.26
+                yx(1) = oxp + w * 0.10: yy(1) = h * 0.26
+                yx(2) = oxp:            yy(2) = -h * 0.28
+                AppendElem elems, cnt, MakePolyShape(yx, yy, 3, origin, angRad, fgCol, fgCol, True, 0)
+            Next k3
+
+        Case "pm_hump"
+            Dim oyh As Double, kh As Long
+            For kh = -1 To 1 Step 2
+                oyh = kh * h * 0.16
+                AppendElem elems, cnt, MakeBarShape(-w * 0.28, oyh - h * 0.14, 0#, oyh + h * 0.14, s * 0.08, origin, angRad, fgCol)
+                AppendElem elems, cnt, MakeBarShape(0#, oyh + h * 0.14, w * 0.28, oyh - h * 0.14, s * 0.08, origin, angRad, fgCol)
+            Next kh
+
+        Case "ev_charging"
+            ' MUTCD 11th Ed. EV Charging Pump + Plug + Lightning Bolt in upper zone
+            Dim evY As Double
+            evY = IIf(Len(Trim$(sDef.Legend)) > 0, h * 0.14, 0#)
+            Dim evS As Double: evS = s * 0.56
+            ' Station body
+            AppendElem elems, cnt, MakeRectShape(-evS * 0.12, evY, evS * 0.44, evS * 0.62, origin, angRad, fgCol, fgCol, True, 0)
+            ' Base plinth
+            AppendElem elems, cnt, MakeRectShape(-evS * 0.12, evY - evS * 0.34, evS * 0.56, evS * 0.10, origin, angRad, fgCol, fgCol, True, 0)
+            ' Display screen cutout
+            AppendElem elems, cnt, MakeRectShape(-evS * 0.12, evY + evS * 0.16, evS * 0.28, evS * 0.18, origin, angRad, bgCol, bgCol, True, 0)
+            ' Lightning bolt inside body
+            AppendElem elems, cnt, MakeBarShape(-evS * 0.08, evY + evS * 0.02, -evS * 0.18, evY - evS * 0.09, evS * 0.07, origin, angRad, bgCol)
+            AppendElem elems, cnt, MakeBarShape(-evS * 0.18, evY - evS * 0.09, -evS * 0.06, evY - evS * 0.09, evS * 0.07, origin, angRad, bgCol)
+            AppendElem elems, cnt, MakeBarShape(-evS * 0.06, evY - evS * 0.09, -evS * 0.16, evY - evS * 0.22, evS * 0.07, origin, angRad, bgCol)
+            ' Charging cable + plug on right
+            AppendElem elems, cnt, MakeBarShape(evS * 0.10, evY - evS * 0.05, evS * 0.28, evY - evS * 0.18, evS * 0.06, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(evS * 0.28, evY - evS * 0.18, evS * 0.32, evY + evS * 0.08, evS * 0.06, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeRectShape(evS * 0.32, evY + evS * 0.16, evS * 0.14, evS * 0.14, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeBarShape(evS * 0.29, evY + evS * 0.23, evS * 0.29, evY + evS * 0.31, evS * 0.035, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(evS * 0.35, evY + evS * 0.23, evS * 0.35, evY + evS * 0.31, evS * 0.035, origin, angRad, fgCol)
+
+        Case "no_phone"
+            ' MUTCD 11th Ed. R16-15/R16-15a Handheld Phone inside Red Prohibition Circle-Slash
+            Dim npY As Double: npY = h * 0.16
+            Dim npR As Double: npR = s * 0.26
+            ' Phone body & screen
+            AppendElem elems, cnt, MakeRectShape(0#, npY, npR * 0.72, npR * 1.18, origin, angRad, colBlack, colBlack, True, 0)
+            AppendElem elems, cnt, MakeRectShape(0#, npY + npR * 0.06, npR * 0.54, npR * 0.80, origin, angRad, colWhite, colWhite, True, 0)
+            ' Red prohibition ring + slash
+            AppendElem elems, cnt, MakeCircleShape(0#, npY, npR, 28, origin, angRad, colRed, colRed, False, 4)
+            AppendElem elems, cnt, MakeBarShape(-npR * 0.72, npY + npR * 0.72, npR * 0.72, npY - npR * 0.72, npR * 0.20, origin, angRad, colRed)
+
+        Case "bike", "bike_lane_control", "bike_passing"
+            Dim bkY As Double: bkY = IIf(Len(Trim$(sDef.Legend)) > 0, h * 0.12, 0#)
+            Dim bkS As Double: bkS = IIf(Len(Trim$(sDef.Legend)) > 0, s * 0.44, s * 0.52)
+            ' Two wheels
+            AppendElem elems, cnt, MakeCircleShape(-bkS * 0.32, bkY - bkS * 0.14, bkS * 0.20, 18, origin, angRad, fgCol, fgCol, False, 3)
+            AppendElem elems, cnt, MakeCircleShape(bkS * 0.32, bkY - bkS * 0.14, bkS * 0.20, 18, origin, angRad, fgCol, fgCol, False, 3)
+            ' Frame triangle & fork
+            AppendElem elems, cnt, MakeBarShape(-bkS * 0.32, bkY - bkS * 0.14, -bkS * 0.04, bkY - bkS * 0.14, bkS * 0.055, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(-bkS * 0.32, bkY - bkS * 0.14, -bkS * 0.12, bkY + bkS * 0.14, bkS * 0.055, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(-bkS * 0.12, bkY + bkS * 0.14, bkS * 0.18, bkY + bkS * 0.14, bkS * 0.055, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(-bkS * 0.04, bkY - bkS * 0.14, bkS * 0.18, bkY + bkS * 0.14, bkS * 0.055, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(bkS * 0.14, bkY + bkS * 0.26, bkS * 0.32, bkY - bkS * 0.14, bkS * 0.055, origin, angRad, fgCol)
+            ' Seat & handlebar
+            AppendElem elems, cnt, MakeBarShape(-bkS * 0.20, bkY + bkS * 0.22, -bkS * 0.04, bkY + bkS * 0.22, bkS * 0.06, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(bkS * 0.10, bkY + bkS * 0.26, bkS * 0.24, bkY + bkS * 0.26, bkS * 0.06, origin, angRad, fgCol)
+            If sym = "bike_passing" Then
+                AppendElem elems, cnt, MakeArrowShape(-bkS * 0.38, bkY + bkS * 0.34, bkS * 0.40, bkS * 0.16, "arrow_left", origin, angRad, fgCol)
+                AppendElem elems, cnt, MakeArrowShape(bkS * 0.38, bkY + bkS * 0.34, bkS * 0.40, bkS * 0.16, "arrow_right", origin, angRad, fgCol)
+            ElseIf sym = "bike_lane_control" Then
+                AppendElem elems, cnt, MakeArrowShape(0#, bkY + bkS * 0.36, bkS * 0.22, bkS * 0.24, "arrow_up", origin, angRad, fgCol)
+            End If
+
+        Case "stop_ahead"
+            ' W3-1 Red Octagon + Black Up Arrow
+            Dim saX() As Double, saY() As Double, saN As Long
+            GetShapeVertices "octagon", s * 0.34, s * 0.34, 1#, saX, saY, saN
+            Dim saOrig As Point3d
+            saOrig = RotPt(0#, -s * 0.10, angRad, origin)
+            AppendElem elems, cnt, MakePolyShape(saX, saY, saN, saOrig, angRad, colWhite, colRed, True, 2)
+            AppendElem elems, cnt, MakeArrowShape(0#, s * 0.24, s * 0.18, s * 0.24, "arrow_up", origin, angRad, colBlack)
+
+        Case "yield_ahead"
+            ' W3-2 Red/White Yield Triangle + Black Up Arrow
+            Dim yaX() As Double, yaY() As Double, yaN As Long
+            Dim yaOrig As Point3d
+            yaOrig = RotPt(0#, -s * 0.10, angRad, origin)
+            GetShapeVertices "yield", s * 0.36, s * 0.32, 1#, yaX, yaY, yaN
+            AppendElem elems, cnt, MakePolyShape(yaX, yaY, yaN, yaOrig, angRad, colRed, colRed, True, 1)
+            GetShapeVertices "yield", s * 0.22, s * 0.19, 1#, yaX, yaY, yaN
+            AppendElem elems, cnt, MakePolyShape(yaX, yaY, yaN, yaOrig, angRad, colWhite, colWhite, True, 1)
+            AppendElem elems, cnt, MakeArrowShape(0#, s * 0.24, s * 0.18, s * 0.24, "arrow_up", origin, angRad, colBlack)
+
+        Case "signal"
+            ' W3-3 Black Housing + Red/Yellow/Green Traffic Signal Lights
+            AppendElem elems, cnt, MakeRectShape(0#, 0#, s * 0.26, s * 0.58, origin, angRad, colBlack, colBlack, True, 0)
+            AppendElem elems, cnt, MakeCircleShape(0#, s * 0.17, s * 0.075, 16, origin, angRad, colRed, colRed, True, 0)
+            AppendElem elems, cnt, MakeCircleShape(0#, 0#, s * 0.075, 16, origin, angRad, colYellow, colYellow, True, 0)
+            AppendElem elems, cnt, MakeCircleShape(0#, -s * 0.17, s * 0.075, 16, origin, angRad, colGreen, colGreen, True, 0)
+
+        Case "cross_road"
+            AppendElem elems, cnt, MakeBarShape(0#, -s * 0.32, 0#, s * 0.32, s * 0.11, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(-s * 0.32, 0#, s * 0.32, 0#, s * 0.11, origin, angRad, fgCol)
+
+        Case "side_road"
+            AppendElem elems, cnt, MakeBarShape(-s * 0.06, -s * 0.24, -s * 0.06, s * 0.24, s * 0.095, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(-s * 0.06, 0#, s * 0.23, 0#, s * 0.095, origin, angRad, fgCol)
+
+        Case "side_road_acute"
+            AppendElem elems, cnt, MakeBarShape(-s * 0.07, -s * 0.24, -s * 0.07, s * 0.24, s * 0.095, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(-s * 0.07, -s * 0.04, s * 0.17, s * 0.15, s * 0.095, origin, angRad, fgCol)
+
+        Case "t_intersection"
+            AppendElem elems, cnt, MakeBarShape(-s * 0.32, s * 0.14, s * 0.32, s * 0.14, s * 0.11, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(0#, -s * 0.30, 0#, s * 0.14, s * 0.11, origin, angRad, fgCol)
+
+        Case "y_intersection"
+            AppendElem elems, cnt, MakeBarShape(0#, -s * 0.32, 0#, -s * 0.02, s * 0.11, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(0#, -s * 0.02, -s * 0.24, s * 0.26, s * 0.10, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(0#, -s * 0.02, s * 0.24, s * 0.26, s * 0.10, origin, angRad, fgCol)
+
+        Case "reverse_curve_left", "reverse_curve_right"
+            Dim rcDir As Double: rcDir = IIf(sym = "reverse_curve_right", 1#, -1#)
+            AppendElem elems, cnt, MakeBarShape(-rcDir * s * 0.12, -s * 0.30, -rcDir * s * 0.12, -s * 0.06, s * 0.09, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(-rcDir * s * 0.12, -s * 0.06, rcDir * s * 0.12, s * 0.08, s * 0.09, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeArrowShape(rcDir * s * 0.12, s * 0.20, s * 0.22, s * 0.26, "arrow_up", origin, angRad, fgCol)
+
+        Case "chevron"
+            Dim chx(0 To 5) As Double, chy(0 To 5) As Double
+            chx(0) = -w * 0.28: chy(0) = h * 0.38
+            chx(1) = w * 0.02:  chy(1) = h * 0.38
+            chx(2) = w * 0.32:  chy(2) = 0#
+            chx(3) = w * 0.02:  chy(3) = -h * 0.38
+            chx(4) = -w * 0.28: chy(4) = -h * 0.38
+            chx(5) = w * 0.02:  chy(5) = 0#
+            AppendElem elems, cnt, MakePolyShape(chx, chy, 6, origin, angRad, fgCol, fgCol, True, 0)
+
+        Case "double_arrow"
+            AppendElem elems, cnt, MakeBarShape(0#, s * 0.22, -s * 0.24, -s * 0.18, s * 0.09, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(0#, s * 0.22, s * 0.24, -s * 0.18, s * 0.09, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeArrowShape(-s * 0.24, -s * 0.20, s * 0.18, s * 0.18, "arrow_down", origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeArrowShape(s * 0.24, -s * 0.20, s * 0.18, s * 0.18, "arrow_down", origin, angRad, fgCol)
+
+        Case "merge_right"
+            ' MUTCD W4-1: main vertical up arrow + entering right ramp joining shaft
+            AppendElem elems, cnt, MakeArrowShape(-s * 0.06, 0#, s * 0.18, s * 0.48, "arrow_up", origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(s * 0.16, -s * 0.17, -s * 0.05, s * 0.04, s * 0.068, origin, angRad, fgCol)
+
+        Case "added_lane"
+            ' MUTCD W4-3: left up arrow + center dividing line (solid/dashed) + right entering up arrow
+            AppendElem elems, cnt, MakeArrowShape(-s * 0.12, 0#, s * 0.15, s * 0.46, "arrow_up", origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(0#, -s * 0.21, 0#, -s * 0.03, s * 0.028, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeRectShape(0#, s * 0.05, s * 0.028, s * 0.06, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeRectShape(0#, s * 0.15, s * 0.028, s * 0.06, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeBarShape(s * 0.18, -s * 0.16, s * 0.11, -s * 0.03, s * 0.058, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeArrowShape(s * 0.11, s * 0.08, s * 0.14, s * 0.30, "arrow_up", origin, angRad, fgCol)
+
+        Case "lane_ends"
+            ' MUTCD W4-2: left straight line + right tapering line + 3 vertical center lane dashes
+            AppendElem elems, cnt, MakeBarShape(-s * 0.13, -s * 0.21, -s * 0.13, s * 0.21, s * 0.062, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(s * 0.14, -s * 0.21, s * 0.14, -s * 0.03, s * 0.062, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(s * 0.14, -s * 0.03, s * 0.05, s * 0.08, s * 0.062, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(s * 0.05, s * 0.08, s * 0.05, s * 0.21, s * 0.062, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeRectShape(s * 0.005, -s * 0.17, s * 0.032, s * 0.052, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeRectShape(s * 0.005, -s * 0.09, s * 0.032, s * 0.052, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeRectShape(s * 0.005, -s * 0.01, s * 0.032, s * 0.052, origin, angRad, fgCol, fgCol, True, 0)
+
+        Case "dual_merge_center"
+            ' Official MUTCD 11th Ed. W4-8 (Section 2C.48, Figure 2C-11): Single-Lane Transition
+            ' Symmetric left & right lane-edge lines tapering 45 deg inward + 3 vertical center lane dashes
+            Dim lx8(0 To 7) As Double, ly8(0 To 7) As Double
+            Dim rx8(0 To 7) As Double, ry8(0 To 7) As Double
+            ' Left lane edge polygon (exact FHWA MUTCD_W4-8.svg proportions)
+            lx8(0) = -s * 0.21: ly8(0) = -s * 0.22
+            lx8(1) = -s * 0.13: ly8(1) = -s * 0.22
+            lx8(2) = -s * 0.13: ly8(2) = s * 0.02
+            lx8(3) = -s * 0.05: ly8(3) = s * 0.10
+            lx8(4) = -s * 0.05: ly8(4) = s * 0.26
+            lx8(5) = -s * 0.13: ly8(5) = s * 0.26
+            lx8(6) = -s * 0.13: ly8(6) = s * 0.13
+            lx8(7) = -s * 0.21: ly8(7) = s * 0.05
+            AppendElem elems, cnt, MakePolyShape(lx8, ly8, 8, origin, angRad, fgCol, fgCol, True, 0)
+            ' Right lane edge polygon (mirror of left)
+            Dim k8 As Long
+            For k8 = 0 To 7
+                rx8(k8) = -lx8(k8): ry8(k8) = ly8(k8)
+            Next k8
+            AppendElem elems, cnt, MakePolyShape(rx8, ry8, 8, origin, angRad, fgCol, fgCol, True, 0)
+            ' 3 centered vertical dashed lane-divider dashes in lower two-lane section
+            AppendElem elems, cnt, MakeRectShape(0#, -s * 0.19, s * 0.036, s * 0.06, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeRectShape(0#, -s * 0.10, s * 0.036, s * 0.06, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeRectShape(0#, -s * 0.01, s * 0.036, s * 0.06, origin, angRad, fgCol, fgCol, True, 0)
+
+        Case "divided_hwy", "divided_hwy_ends"
+            Dim islY As Double: islY = IIf(sym = "divided_hwy", s * 0.13, -s * 0.13)
+            AppendElem elems, cnt, MakeRectShape(0#, islY, s * 0.10, s * 0.16, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeCircleShape(0#, islY + IIf(sym = "divided_hwy", -s * 0.08, s * 0.08), s * 0.05, 14, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeArrowShape(-s * 0.15, 0#, s * 0.13, s * 0.42, "arrow_down", origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeArrowShape(s * 0.15, 0#, s * 0.13, s * 0.42, "arrow_up", origin, angRad, fgCol)
+
+        Case "two_way"
+            AppendElem elems, cnt, MakeArrowShape(-s * 0.14, 0#, s * 0.15, s * 0.46, "arrow_down", origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeArrowShape(s * 0.14, 0#, s * 0.15, s * 0.46, "arrow_up", origin, angRad, fgCol)
+
+        Case "two_way_3lane", "two_way_3lane_r"
+            AppendElem elems, cnt, MakeArrowShape(-s * 0.16, 0#, s * 0.12, s * 0.34, "arrow_down", origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeArrowShape(0#, 0#, s * 0.12, s * 0.46, IIf(sym = "two_way_3lane_r", "arrow_up", "arrow_down"), origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeArrowShape(s * 0.16, 0#, s * 0.12, s * 0.34, "arrow_up", origin, angRad, fgCol)
+
+        Case "arrow_diag_up", "arrow_diag_down"
+            Dim dyS As Double: dyS = IIf(sym = "arrow_diag_up", 1#, -1#)
+            Dim ayOff As Double: ayOff = IIf(Len(Trim$(sDef.Legend)) > 0, -h * 0.14, 0#)
+            AppendElem elems, cnt, MakeBarShape(-s * 0.20, ayOff - dyS * s * 0.16, s * 0.18, ayOff + dyS * s * 0.16, s * 0.09, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeArrowShape(s * 0.16, ayOff + dyS * s * 0.14, s * 0.22, s * 0.22, IIf(dyS > 0, "arrow_right", "arrow_down"), origin, angRad, fgCol)
+
+        Case "lane_left", "lane_right"
+            Dim lrDir As Double: lrDir = IIf(sym = "lane_right", 1#, -1#)
+            AppendElem elems, cnt, MakeArrowShape(-lrDir * w * 0.14, 0#, w * 0.28, h * 0.72, "arrow_up", origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeArrowShape(lrDir * w * 0.18, h * 0.12, w * 0.34, h * 0.24, IIf(lrDir > 0, "arrow_right", "arrow_left"), origin, angRad, fgCol)
+
+        Case "speed_feedback"
+            ' MUTCD 11th Ed. W13-20 Electronic LED Display Box
+            AppendElem elems, cnt, MakeRectShape(0#, -h * 0.14, w * 0.68, h * 0.36, origin, angRad, colBlack, colBlack, True, 0)
+            AppendElem elems, cnt, MakeTextElem("35", 0#, -h * 0.14, origin, angRad, h * 0.22, colYellow)
+
+        Case "truck_green"
+            AppendElem elems, cnt, MakeCircleShape(0#, 0#, s * 0.36, 28, origin, angRad, colGreen, colGreen, False, 4)
+            AppendElem elems, cnt, MakeRectShape(-s * 0.08, s * 0.02, s * 0.28, s * 0.16, origin, angRad, colBlack, colBlack, True, 0)
+            AppendElem elems, cnt, MakeRectShape(s * 0.14, -s * 0.01, s * 0.12, s * 0.12, origin, angRad, colBlack, colBlack, True, 0)
+            AppendElem elems, cnt, MakeCircleShape(-s * 0.14, -s * 0.09, s * 0.05, 12, origin, angRad, colBlack, colBlack, True, 0)
+            AppendElem elems, cnt, MakeCircleShape(s * 0.12, -s * 0.09, s * 0.05, 12, origin, angRad, colBlack, colBlack, True, 0)
+
+        Case "us_route"
+            ' M1-4 US Route Shield top bar accent
+            AppendElem elems, cnt, MakeBarShape(-w * 0.36, h * 0.22, w * 0.36, h * 0.22, h * 0.04, origin, angRad, fgCol)
+
+        Case "wheelchair"
+            AppendElem elems, cnt, MakeCircleShape(-s * 0.06, -s * 0.12, s * 0.18, 18, origin, angRad, fgCol, fgCol, False, 3)
+            AppendElem elems, cnt, MakeCircleShape(-s * 0.06, s * 0.24, s * 0.07, 12, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeBarShape(-s * 0.06, s * 0.16, -s * 0.06, -s * 0.02, s * 0.07, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(-s * 0.06, -s * 0.02, s * 0.16, -s * 0.02, s * 0.07, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(s * 0.16, -s * 0.02, s * 0.22, -s * 0.24, s * 0.07, origin, angRad, fgCol)
+
+        Case "restroom"
+            ' Male & Female figures + divider
+            AppendElem elems, cnt, MakeBarShape(0#, -s * 0.30, 0#, s * 0.30, s * 0.04, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeCircleShape(-s * 0.18, s * 0.22, s * 0.06, 12, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeRectShape(-s * 0.18, 0#, s * 0.12, s * 0.26, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeCircleShape(s * 0.18, s * 0.22, s * 0.06, 12, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeRectShape(s * 0.18, -s * 0.02, s * 0.16, s * 0.24, origin, angRad, fgCol, fgCol, True, 0)
+
+        Case "airplane"
+            AppendElem elems, cnt, MakeBarShape(-s * 0.30, 0#, s * 0.30, 0#, s * 0.09, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(-s * 0.02, -s * 0.30, s * 0.06, s * 0.30, s * 0.10, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(-s * 0.24, -s * 0.14, -s * 0.20, s * 0.14, s * 0.07, origin, angRad, fgCol)
+
+        Case "anchor"
+            AppendElem elems, cnt, MakeCircleShape(0#, s * 0.24, s * 0.07, 12, origin, angRad, fgCol, fgCol, False, 2)
+            AppendElem elems, cnt, MakeBarShape(0#, s * 0.17, 0#, -s * 0.26, s * 0.07, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(-s * 0.16, s * 0.10, s * 0.16, s * 0.10, s * 0.06, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(-s * 0.24, -s * 0.10, 0#, -s * 0.26, s * 0.07, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(s * 0.24, -s * 0.10, 0#, -s * 0.26, s * 0.07, origin, angRad, fgCol)
+
+        Case "fish"
+            Dim fx(0 To 5) As Double, fy(0 To 5) As Double
+            fx(0) = s * 0.28:  fy(0) = 0#
+            fx(1) = s * 0.04:  fy(1) = s * 0.16
+            fx(2) = -s * 0.16: fy(2) = s * 0.04
+            fx(3) = -s * 0.30: fy(3) = s * 0.16
+            fx(4) = -s * 0.30: fy(4) = -s * 0.16
+            fx(5) = -s * 0.16: fy(5) = -s * 0.04
+            AppendElem elems, cnt, MakePolyShape(fx, fy, 6, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeCircleShape(s * 0.14, s * 0.04, s * 0.03, 10, origin, angRad, bgCol, bgCol, True, 0)
+    End Select
+End Sub
+
+Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
+                              Optional ByVal scaleFactor As Double = 1#, _
+                              Optional ByVal rotationDeg As Double = 0#, _
+                              Optional ByVal customLegend As String = "", _
+                              Optional ByVal useClearview As Boolean = False) As CellElement
+    Dim prevAnnot As Boolean
+    prevAnnot = ActiveSettings.AnnotationScaleEnabled
+    ActiveSettings.AnnotationScaleEnabled = False
+
+    Dim uPerIn As Double
+    uPerIn = GetUorsPerInch()
+    If scaleFactor < 0.05 Then scaleFactor = 0.05
+
+    Dim w As Double, h As Double, angRad As Double
+    w = sDef.WidthIn * uPerIn * scaleFactor
+    h = sDef.HeightIn * uPerIn * scaleFactor
+    angRad = rotationDeg * PI_VAL / 180#
+
+    Dim bgCol As Long, fgCol As Long, brdCol As Long, colBlack As Long, colWhite As Long
+    bgCol = DgnColorFromHex(sDef.BgColor)
+    fgCol = DgnColorFromHex(sDef.FgColor)
+    brdCol = DgnColorFromHex(sDef.BorderColor)
+    colBlack = DgnColorFromHex("#111111")
+    colWhite = DgnColorFromHex("#FFFFFF")
+
+    Dim elems() As Element
+    Dim cnt As Long
+    cnt = 0
+
+    ' 1. Outer filled plate
+    Dim xs() As Double, ys() As Double, nPts As Long
+    GetShapeVertices sDef.Shape, w, h, 1#, xs, ys, nPts
+    AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, brdCol, bgCol, True, 2)
+
+    ' 2. Inner MUTCD border (Yield uses solid white inner triangle; M1-1 gets red crown)
+    If LCase$(sDef.Shape) = "yield" Then
+        GetShapeVertices "yield", w, h, 0.74, xs, ys, nPts
+        AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, colWhite, colWhite, True, 1)
+    Else
+        GetShapeVertices sDef.Shape, w, h, 0.90, xs, ys, nPts
+        AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, brdCol, bgCol, False, 2)
+    End If
+
+    If LCase$(sDef.Shape) = "shield" And InStr(1, sDef.Code, "M1-1", vbTextCompare) > 0 Then
+        Dim colRedCrown As Long
+        colRedCrown = DgnColorFromHex("#C1121F")
+        AppendElem elems, cnt, MakeRectShape(0#, h * 0.34, w * 0.78, h * 0.22, origin, angRad, colRedCrown, colRedCrown, True, 0)
+    End If
+
+    If LCase$(sDef.Shape) = "marker_striped" Then
+        Dim stIdx As Long, stY As Double, stSlope As Double
+        stSlope = IIf(InStr(1, sDef.Code, "OM3-R", vbTextCompare) > 0, -1#, 1#)
+        For stIdx = -2 To 2
+            stY = CDbl(stIdx) * h * 0.20
+            AppendElem elems, cnt, MakeBarShape(-w * 0.44, stY - stSlope * h * 0.08, w * 0.44, stY + stSlope * h * 0.08, h * 0.075, origin, angRad, colBlack)
+        Next stIdx
+    End If
+
+    ' 3. Vector Symbol
+    AddSymbolElements elems, cnt, sDef, w, h, origin, angRad, fgCol, bgCol
+
+    ' 4. Legend Text (FHWA Standard Alphabets Series B-F / ClearviewHwy 5-W IA-5)
+    Dim serName As String, sWinFace As String, sWidthR As Double, sGdiWt As Long, sMixed As Boolean
+    serName = GetFhwaFontSeries(sDef, useClearview)
+    GetFhwaFontRenderSpec serName, sWinFace, sWidthR, sGdiWt, sMixed
+
+    Dim leg As String
+    leg = IIf(Len(Trim$(customLegend)) > 0, customLegend, sDef.Legend)
+    If Len(Trim$(leg)) > 0 Then leg = FormatLegendForFhwa(leg, sDef, useClearview)
+    Dim sym As String
+    sym = LCase$(Trim$(sDef.Symbol))
+    Dim sMin As Double
+    sMin = IIf(w < h, w, h)
+
+    If LCase$(sDef.Shape) = "crossbuck" Then
+        Dim cbH As Double, cbOff As Double
+        cbH = sMin * 0.11: cbOff = sMin * 0.21
+        AppendElem elems, cnt, MakeTextElem("RAIL", -cbOff, cbOff, origin, angRad, cbH, fgCol, -PI_VAL / 4#, serName)
+        AppendElem elems, cnt, MakeTextElem("ROAD", cbOff, -cbOff, origin, angRad, cbH, fgCol, -PI_VAL / 4#, serName)
+        AppendElem elems, cnt, MakeTextElem("CROSSING", 0#, 0#, origin, angRad, cbH, fgCol, PI_VAL / 4#, serName)
+    ElseIf Len(Trim$(leg)) > 0 Then
+        If sym = "do_not_enter" Then
+            AppendElem elems, cnt, MakeTextElem("DO NOT", 0#, sMin * 0.185, origin, angRad, sMin * 0.115, colWhite, 0#, serName)
+            AppendElem elems, cnt, MakeTextElem("ENTER", 0#, -sMin * 0.185, origin, angRad, sMin * 0.115, colWhite, 0#, serName)
+        ElseIf sym = "rr" Then
+            AppendElem elems, cnt, MakeTextElem("R", -sMin * 0.26, 0#, origin, angRad, sMin * 0.22, fgCol, 0#, serName)
+            AppendElem elems, cnt, MakeTextElem("R", sMin * 0.26, 0#, origin, angRad, sMin * 0.22, fgCol, 0#, serName)
+        ElseIf LCase$(sDef.Shape) = "shield" And InStr(1, sDef.Code, "M1-1", vbTextCompare) > 0 Then
+            Dim shLns() As String
+            shLns = Split(leg, vbLf)
+            AppendElem elems, cnt, MakeTextElem("INTERSTATE", 0#, h * 0.34, origin, angRad, sMin * 0.085, colWhite, 0#, "FHWA Series C")
+            If UBound(shLns) >= 1 Then
+                AppendElem elems, cnt, MakeTextElem(shLns(UBound(shLns)), 0#, -h * 0.08, origin, angRad, sMin * 0.34, colWhite, 0#, serName)
+            Else
+                AppendElem elems, cnt, MakeTextElem(leg, 0#, -h * 0.08, origin, angRad, sMin * 0.34, colWhite, 0#, serName)
+            End If
+        ElseIf sym = "one_way_left" Or sym = "one_way_right" Then
+            Dim owX As Double
+            owX = IIf(sym = "one_way_left", w * 0.12, -w * 0.12)
+            AppendElem elems, cnt, MakeTextElem(Replace$(leg, vbLf, " "), owX, 0#, origin, angRad, h * 0.30, colBlack, 0#, serName)
+        Else
+            Dim lns() As String, nL As Long, idx As Long
+            lns = Split(leg, vbLf)
+            nL = UBound(lns) - LBound(lns) + 1
+            Dim maxChars As Long
+            maxChars = 1
+            For idx = 0 To nL - 1
+                If Len(lns(idx)) > maxChars Then maxChars = Len(lns(idx))
+            Next idx
+            Dim zoneH As Double, yCenter As Double, xOff As Double, widthFrac As Double
+            xOff = 0#
+            widthFrac = IIf(LCase$(sDef.Shape) = "diamond", 0.56, 0.78)
+            If LCase$(sDef.Shape) = "yield" Then
+                zoneH = h * 0.24: yCenter = h * 0.14: widthFrac = 0.44
+            ElseIf LCase$(sDef.Shape) = "pennant" Then
+                zoneH = h * 0.46: yCenter = 0#: xOff = -w * 0.14: widthFrac = 0.46
+            ElseIf Len(sym) > 0 And sym <> "interstate" And sym <> "us_route" And sym <> "no_parking" And sym <> "hm_green" And sym <> "hm_no" And sym <> "low_clearance" Then
+                If sym = "keep_right" Or sym = "ev_charging" Or sym = "no_phone" Or sym = "bike" Or sym = "bike_lane_control" Or sym = "bike_passing" Then
+                    zoneH = h * IIf(LCase$(sDef.Shape) = "diamond", 0.26, 0.34)
+                    yCenter = -h * IIf(LCase$(sDef.Shape) = "diamond", 0.18, 0.24)
+                ElseIf sym = "speed_feedback" Then
+                    zoneH = h * 0.28: yCenter = h * 0.26
+                Else
+                    zoneH = h * 0.42: yCenter = h * 0.20
+                End If
+            Else
+                zoneH = h * IIf(LCase$(sDef.Shape) = "diamond", 0.54, 0.72)
+                yCenter = 0#
+            End If
+            Dim th As Double, thW As Double
+            th = (zoneH / CDbl(nL)) * 0.72
+            thW = (w * widthFrac) / (CDbl(maxChars) * sWidthR)
+            If thW < th Then th = thW
+            ' On diamonds, enforce true inscribed horizontal width for every line y_i
+            If LCase$(sDef.Shape) = "diamond" Then
+                Dim iter As Long
+                For iter = 1 To 6
+                    Dim dStep As Double, dStart As Double, dOk As Boolean
+                    dStep = th * 1.24
+                    dStart = yCenter + ((CDbl(nL) - 1#) * dStep) / 2#
+                    dOk = True
+                    For idx = 0 To nL - 1
+                        Dim lyLine As Double, maxWLine As Double, needWLine As Double
+                        lyLine = dStart - idx * dStep
+                        maxWLine = w * (0.78 - 2# * ((Abs(lyLine) + th * 0.45) / h))
+                        needWLine = CDbl(Len(lns(idx))) * th * sWidthR
+                        If maxWLine <= 0# Or needWLine > maxWLine Then
+                            th = th * 0.85
+                            dOk = False
+                            Exit For
+                        End If
+                    Next idx
+                    If dOk Then Exit For
+                Next iter
+            End If
+            If th < sMin * 0.045 Then th = sMin * 0.045
+            Dim stepY As Double, startY As Double
+            stepY = th * 1.24
+            startY = yCenter + ((CDbl(nL) - 1#) * stepY) / 2#
+            For idx = 0 To nL - 1
+                AppendElem elems, cnt, MakeTextElem(lns(idx), xOff, startY - idx * stepY, origin, angRad, th, fgCol, 0#, serName)
+            Next idx
+        End If
+    End If
+
+    Dim safeCode As String
+    safeCode = Replace$(Replace$(sDef.Code, " ", "_"), "/", "_")
+    Set BuildSignCell = CreateCellElement1("SIGN_" & safeCode, elems, origin, False)
+    ActiveSettings.AnnotationScaleEnabled = prevAnnot
+End Function
+
+Public Function EnsureSignItemType() As ItemType
+    ' Create or upgrade the SignLibrary -> TrafficSign ItemType definition in the active DGN
+    ' Matches sign_library.py _ensure_item_type_library() 1:1 (22 properties)
+    On Error GoTo ErrHandler
+    Dim libs As ItemTypeLibraries
+    Set libs = ActiveDesignFile.ItemTypeLibraries
+
+    Dim lib As ItemTypeLibrary
+    Dim dirty As Boolean
+    dirty = False
+
+    Set lib = libs.FindByName(ITEM_LIB_NAME)
+    If lib Is Nothing Then
+        Set lib = libs.CreateLib(ITEM_LIB_NAME, False)
+        dirty = True
+    End If
+    If lib Is Nothing Then Exit Function
+
+    Dim it As ItemType
+    Set it = lib.GetItemTypeByName(ITEM_TYPE_NAME)
+    If it Is Nothing Then
+        Set it = lib.AddItemType(ITEM_TYPE_NAME, False)
+        dirty = True
+    End If
+    If it Is Nothing Then Exit Function
+
+    Dim propSpecs As Variant
+    propSpecs = Array( _
+        Array("Code", ItemPropertyTypeString), _
+        Array("Description", ItemPropertyTypeString), _
+        Array("Standard", ItemPropertyTypeString), _
+        Array("Edition", ItemPropertyTypeString), _
+        Array("Category", ItemPropertyTypeString), _
+        Array("Size", ItemPropertyTypeString), _
+        Array("WidthIn", ItemPropertyTypeDouble), _
+        Array("HeightIn", ItemPropertyTypeDouble), _
+        Array("Shape", ItemPropertyTypeString), _
+        Array("LegendText", ItemPropertyTypeString), _
+        Array("FontSeries", ItemPropertyTypeString), _
+        Array("Section", ItemPropertyTypeString), _
+        Array("CustomName", ItemPropertyTypeString), _
+        Array("ShowInManifest", ItemPropertyTypeBoolean), _
+        Array("ShowInLegend", ItemPropertyTypeBoolean), _
+        Array("Scale", ItemPropertyTypeDouble), _
+        Array("SheetScale", ItemPropertyTypeString), _
+        Array("RotationDeg", ItemPropertyTypeDouble), _
+        Array("SheetingType", ItemPropertyTypeString), _
+        Array("MountType", ItemPropertyTypeString), _
+        Array("SignStatus", ItemPropertyTypeString), _
+        Array("Notes", ItemPropertyTypeString) _
+    )
+
+    Dim i As Long, pName As String, pType As ItemTypePropertyType
+    Dim existingProp As ItemTypeProperty, newProp As ItemTypeProperty
+    For i = LBound(propSpecs) To UBound(propSpecs)
+        pName = CStr(propSpecs(i)(0))
+        pType = CLng(propSpecs(i)(1))
+        Set existingProp = it.GetPropertyByName(pName)
+        If existingProp Is Nothing Then
+            Set newProp = it.AddProperty(pName, pType, False)
+            If Not newProp Is Nothing Then dirty = True
+        End If
+    Next i
+
+    If dirty Then
+        lib.Write
+    End If
+
+    Set EnsureSignItemType = it
+    Exit Function
+ErrHandler:
+    Set EnsureSignItemType = Nothing
+End Function
+
+Public Function AttachSignItemTypeData(ByVal hostElem As Element, ByRef sDef As SignDef, _
+                                       ByVal customLegend As String, ByVal customName As String, _
+                                       ByVal showInManifest As Boolean, ByVal showInLegend As Boolean, _
+                                       ByVal sheeting As String, ByVal mountType As String, _
+                                       ByVal signStatus As String, ByVal scaleFactor As Double, _
+                                       ByVal sheetScale As String, ByVal rotDeg As Double, _
+                                       ByVal notes As String, Optional ByVal useClearview As Boolean = False, _
+                                       Optional ByVal codeOverride As String = "", _
+                                       Optional ByVal descOverride As String = "") As Boolean
+    ' Attach SignLibrary -> TrafficSign ItemType properties to a placed DGN sign cell
+    On Error GoTo ErrHandler
+    If hostElem Is Nothing Then Exit Function
+
+    Dim it As ItemType
+    Set it = EnsureSignItemType()
+    If it Is Nothing Then Exit Function
+
+    Dim propHdl As ItemTypePropertyHandler
+    Set propHdl = it.AttachItem(hostElem)
+    If propHdl Is Nothing Then
+        Set propHdl = it.FindItem(hostElem)
+    End If
+    If propHdl Is Nothing Then Exit Function
+
+    Dim effCode As String, effDesc As String, effEdition As String
+    Dim effLegend As String, effCustomName As String, effSheetScale As String
+    Dim fontLabel As String
+
+    effCode = Trim$(codeOverride)
+    If Len(effCode) = 0 Then effCode = sDef.Code
+    effDesc = Trim$(descOverride)
+    If Len(effDesc) = 0 Then effDesc = sDef.Name
+    effEdition = Trim$(sDef.Edition)
+    If Len(effEdition) = 0 Then
+        If InStr(1, sDef.Standard, "VDOT", vbTextCompare) > 0 Then
+            effEdition = "VDOT VWAPM 2026"
+        Else
+            effEdition = "MUTCD 11th Ed."
+        End If
+    End If
+
+    fontLabel = GetFhwaFontSeries(sDef, useClearview)
+    effLegend = Trim$(customLegend)
+    If Len(effLegend) = 0 Then effLegend = Trim$(sDef.Legend)
+    If Len(effLegend) = 0 Then effLegend = effCode
+    effLegend = Replace$(FormatLegendForFhwa(effLegend, sDef, useClearview), vbLf, " / ")
+    effLegend = Replace$(effLegend, vbCr, "")
+
+    effCustomName = Trim$(customName)
+    If Len(effCustomName) = 0 Then effCustomName = effCode
+    effSheetScale = Trim$(sheetScale)
+    If Len(effSheetScale) = 0 Then effSheetScale = "1:1 (Full Size)"
+
+    On Error Resume Next
+    propHdl.SetPropertyValue "Code", effCode
+    propHdl.SetPropertyValue "Description", effDesc
+    propHdl.SetPropertyValue "Standard", sDef.Standard
+    propHdl.SetPropertyValue "Edition", effEdition
+    propHdl.SetPropertyValue "Category", sDef.Category
+    propHdl.SetPropertyValue "Size", CStr(sDef.WidthIn) & ChrW$(&H22) & " x " & CStr(sDef.HeightIn) & ChrW$(&H22)
+    propHdl.SetPropertyValue "WidthIn", CDbl(sDef.WidthIn)
+    propHdl.SetPropertyValue "HeightIn", CDbl(sDef.HeightIn)
+    propHdl.SetPropertyValue "Shape", sDef.Shape
+    propHdl.SetPropertyValue "LegendText", effLegend
+    propHdl.SetPropertyValue "FontSeries", fontLabel
+    propHdl.SetPropertyValue "Section", sDef.Section
+    propHdl.SetPropertyValue "CustomName", effCustomName
+    propHdl.SetPropertyValue "ShowInManifest", CBool(showInManifest)
+    propHdl.SetPropertyValue "ShowInLegend", CBool(showInLegend)
+    propHdl.SetPropertyValue "Scale", CDbl(scaleFactor)
+    propHdl.SetPropertyValue "SheetScale", effSheetScale
+    propHdl.SetPropertyValue "RotationDeg", CDbl(rotDeg)
+    propHdl.SetPropertyValue "SheetingType", sheeting
+    propHdl.SetPropertyValue "MountType", mountType
+    propHdl.SetPropertyValue "SignStatus", signStatus
+    propHdl.SetPropertyValue "Notes", notes
+    On Error GoTo 0
+
+    AttachSignItemTypeData = True
+    Exit Function
+ErrHandler:
+    AttachSignItemTypeData = False
+End Function
+
+Public Sub EnsureSignTagSet()
+    Dim ts As TagSet
+    On Error Resume Next
+    Set ts = ActiveDesignFile.TagSets(SIGN_TAGSET_NAME)
+    On Error GoTo 0
+    If Not ts Is Nothing Then Exit Sub
+
+    Set ts = ActiveDesignFile.TagSets.Add(SIGN_TAGSET_NAME)
+    Dim names As Variant, i As Long
+    names = Array("Code", "Description", "Standard", "Category", "Size", _
+                  "CustomName", "ShowInManifest", "SheetingType", "MountType", _
+                  "SignStatus", "Scale", "RotationDeg", "Notes")
+    For i = LBound(names) To UBound(names)
+        Dim td As TagDefinition
+        Set td = ts.TagDefinitions.Add(CStr(names(i)), msdTagTypeCharacter)
+        td.IsHidden = True
+    Next i
+End Sub
+
+Public Sub AttachSignTagData(ByVal hostElem As Element, ByRef sDef As SignDef, _
+                             ByVal customName As String, ByVal showInManifest As Boolean, _
+                             ByVal sheeting As String, ByVal mountType As String, _
+                             ByVal signStatus As String, ByVal scaleFactor As Double, _
+                             ByVal rotDeg As Double, ByVal notes As String)
+    On Error Resume Next
+    EnsureSignTagSet
+    Dim ts As TagSet
+    Set ts = ActiveDesignFile.TagSets(SIGN_TAGSET_NAME)
+    If ts Is Nothing Then Exit Sub
+
+    Dim pt As Point3d
+    pt = hostElem.Range.Low
+    Dim rm As Matrix3d
+    rm = Matrix3dIdentity
+
+    Dim pairs As Variant
+    pairs = Array( _
+        Array("Code", sDef.Code), _
+        Array("Description", sDef.Name), _
+        Array("Standard", sDef.Standard), _
+        Array("Category", sDef.Category), _
+        Array("Size", CStr(sDef.WidthIn) & " x " & CStr(sDef.HeightIn)), _
+        Array("CustomName", IIf(Len(Trim$(customName)) > 0, customName, sDef.Code)), _
+        Array("ShowInManifest", IIf(showInManifest, "True", "False")), _
+        Array("SheetingType", sheeting), _
+        Array("MountType", mountType), _
+        Array("SignStatus", signStatus), _
+        Array("Scale", Format$(scaleFactor, "0.00")), _
+        Array("RotationDeg", Format$(rotDeg, "0.0")), _
+        Array("Notes", notes) _
+    )
+    Dim i As Long, tagEl As TagElement
+    For i = LBound(pairs) To UBound(pairs)
+        Set tagEl = hostElem.AddTag(ts.TagDefinitions(CStr(pairs(i)(0))))
+        If Not tagEl Is Nothing Then
+            tagEl.Value = CStr(pairs(i)(1))
+            tagEl.IsHidden = True
+            tagEl.Rewrite
+        End If
+    Next i
+    On Error GoTo 0
+End Sub
