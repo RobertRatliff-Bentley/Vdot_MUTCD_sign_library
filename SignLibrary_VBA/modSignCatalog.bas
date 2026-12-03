@@ -847,6 +847,176 @@ Public Function GetCategoriesList() As Variant
     GetCategoriesList = Array("All", "Regulatory", "Warning", "Temporary Traffic Control", "School Area", "Guide & Services", "Recreational", "Markers & Emergency", "Pavement Markings", "VDOT Regulatory", "VDOT Warning / TTC", "VDOT Guide & Detour", "Virginia Interstate", "US Routes in Virginia")
 End Function
 
+Public Sub GetMutcdSignSizes(ByRef s As SignDef, _
+                             ByRef convW As Double, ByRef convH As Double, _
+                             ByRef minW As Double, ByRef minH As Double, _
+                             ByRef overW As Double, ByRef overH As Double, _
+                             Optional ByRef tableRef As String = "")
+    ' MUTCD 11th Edition Sign Size Reference (Conventional Road / Minimum / Oversized)
+    ' Tables 2B-1, 2C-1, 2D-1, 2H-1, 2I-1, 2M-1, 2N-1, 6G-1, 7B-1, 8B-1, 9B-1, Ch. 3B
+    convW = s.WidthIn
+    convH = s.HeightIn
+    minW = convW: minH = convH
+    overW = convW: overH = convH
+    tableRef = "MUTCD"
+
+    Select Case UCase$(Trim$(s.Code))
+        ' --- Table 2B-1: Regulatory Signs and Plaques ---
+        Case "R1-1":      minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R1-2":      minW = 30: minH = 30: overW = 60: overH = 60: tableRef = "Table 2B-1": Exit Sub
+        Case "R1-3P":     minW = 18: minH = 6:  overW = 30: overH = 12: tableRef = "Table 2B-1": Exit Sub
+        Case "R1-7", "R1-8": minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 6G-1": Exit Sub
+        Case "R2-1 (25)", "R2-1 (35)": minW = 18: minH = 24: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
+        Case "R2-1 (45)", "R2-1 (55)": minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
+        Case "R2-1 (65)": minW = 36: minH = 48: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
+        Case "R2-6P", "R2-6AP": minW = 24: minH = 18: overW = 60: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R2-10", "R2-11": minW = 24: minH = 30: overW = 48: overH = 64: tableRef = "Table 2B-1": Exit Sub
+        Case "R2-12":     minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "Table 6G-1": Exit Sub
+        Case "R3-1", "R3-2", "R3-4": minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R3-5L", "R3-5R": minW = 30: minH = 36: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R3-7L", "R3-7R": minW = 30: minH = 30: overW = 36: overH = 36: tableRef = "Table 2B-1": Exit Sub
+        Case "R3-7BP":    minW = 18: minH = 9:  overW = 30: overH = 15: tableRef = "Table 2B-1": Exit Sub
+        Case "R3-8XA":    minW = 30: minH = 24: overW = 48: overH = 36: tableRef = "Table 2B-1": Exit Sub
+        Case "R3-33A":    minW = 36: minH = 30: overW = 60: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R3-44B":    minW = 78: minH = 48: overW = 120: overH = 72: tableRef = "Table 2B-1": Exit Sub
+        Case "R3-51", "R3-51D", "R3-51E": minW = 36: minH = 48: overW = 60: overH = 72: tableRef = "Table 2B-1": Exit Sub
+        Case "R3-51AP":   minW = 36: minH = 12: overW = 60: overH = 18: tableRef = "Table 2B-1": Exit Sub
+        Case "R3-51BP", "R3-51CP": minW = 36: minH = 18: overW = 60: overH = 24: tableRef = "Table 2B-1": Exit Sub
+        Case "R3-52":     minW = 36: minH = 36: overW = 60: overH = 60: tableRef = "Table 2B-1": Exit Sub
+        Case "R3-52A":    minW = 48: minH = 36: overW = 72: overH = 60: tableRef = "Table 2B-1": Exit Sub
+        Case "R4-1", "R4-2", "R4-7", "R4-9": minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
+        Case "R4-19":     minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R4-20", "R4-21": minW = 18: minH = 24: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R5-1":      minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R5-1A":     minW = 30: minH = 18: overW = 42: overH = 30: tableRef = "Table 2B-1": Exit Sub
+        Case "R5-2":      minW = 24: minH = 24: overW = 36: overH = 36: tableRef = "Table 2B-1": Exit Sub
+        Case "R5-2B", "R5-12": minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R6-1L", "R6-1R": minW = 36: minH = 12: overW = 54: overH = 18: tableRef = "Table 2B-1": Exit Sub
+        Case "R6-2":      minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
+        Case "R7-1", "R7-111", "R7-111A", "R7-111B": minW = 12: minH = 18: overW = 18: overH = 24: tableRef = "Table 2B-1": Exit Sub
+        Case "R7-112P":   minW = 12: minH = 9:  overW = 18: overH = 12: tableRef = "Table 2B-1": Exit Sub
+        Case "R8-3":      minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R8-4", "R8-7": minW = 24: minH = 18: overW = 48: overH = 36: tableRef = "Table 2B-1": Exit Sub
+        Case "R8-5", "R8-6": minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R8-8":      minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "Table 8B-1": Exit Sub
+        Case "R8-9":      minW = 24: minH = 24: overW = 36: overH = 36: tableRef = "Table 8B-1": Exit Sub
+        Case "R9-8":      minW = 24: minH = 12: overW = 48: overH = 24: tableRef = "Table 6G-1": Exit Sub
+        Case "R9-9", "R9-10", "R9-11A", "R9-12": minW = 24: minH = 12: overW = 36: overH = 18: tableRef = "Table 6G-1": Exit Sub
+        Case "R9-11":     minW = 24: minH = 18: overW = 36: overH = 24: tableRef = "Table 6G-1": Exit Sub
+        Case "R9-20":     minW = 24: minH = 24: overW = 36: overH = 36: tableRef = "Table 9B-1": Exit Sub
+        Case "R9-21":     minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 9B-1": Exit Sub
+        Case "R10-6", "R10-7", "R10-10L", "R10-10R", "R10-11", "R10-11A", "R10-12", "R10-12B", "R10-14B", "R10-23A":
+            minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R10-13":    minW = 36: minH = 24: overW = 48: overH = 36: tableRef = "Table 2B-1": Exit Sub
+        Case "R10-14":    minW = 24: minH = 36: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
+        Case "R10-14A":   minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R10-15L", "R10-15R": minW = 24: minH = 24: overW = 36: overH = 36: tableRef = "Table 2B-1": Exit Sub
+        Case "R10-17A":   minW = 30: minH = 36: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
+        Case "R10-18":    minW = 24: minH = 18: overW = 48: overH = 30: tableRef = "Table 2B-1": Exit Sub
+        Case "R10-19P":   minW = 24: minH = 12: overW = 36: overH = 24: tableRef = "Table 2B-1": Exit Sub
+        Case "R11-2":     minW = 36: minH = 24: overW = 60: overH = 36: tableRef = "Table 2B-1": Exit Sub
+        Case "R11-3A", "R11-3B", "R11-4": minW = 48: minH = 24: overW = 72: overH = 36: tableRef = "Table 2B-1": Exit Sub
+        Case "R12-1":     minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
+        Case "R12-2":     minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R12-3", "R12-5": minW = 24: minH = 36: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R12-4":     minW = 30: minH = 24: overW = 48: overH = 36: tableRef = "Table 2B-1": Exit Sub
+        Case "R13-1":     minW = 48: minH = 36: overW = 96: overH = 60: tableRef = "Table 2B-1": Exit Sub
+        Case "R14-1":     minW = 24: minH = 18: overW = 36: overH = 24: tableRef = "Table 2B-1": Exit Sub
+        Case "R14-2", "R14-3", "R14-4", "R14-5": minW = 24: minH = 24: overW = 36: overH = 36: tableRef = "Table 2B-1": Exit Sub
+        Case "R15-1":     minW = 48: minH = 48: overW = 48: overH = 48: tableRef = "Table 8B-1": Exit Sub
+        Case "R15-2":     minW = 27: minH = 18: overW = 27: overH = 18: tableRef = "Table 8B-1": Exit Sub
+        Case "R15-3P":    minW = 24: minH = 12: overW = 36: overH = 18: tableRef = "Table 8B-1": Exit Sub
+        Case "R15-4A", "R15-4B", "R15-4C", "R15-6A": minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 8B-1": Exit Sub
+        Case "R15-8":     minW = 36: minH = 18: overW = 48: overH = 24: tableRef = "Table 8B-1": Exit Sub
+        Case "R16-4":     minW = 24: minH = 18: overW = 48: overH = 36: tableRef = "Table 2B-1": Exit Sub
+        Case "R16-5", "R16-6": minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R16-7", "R16-8", "R16-9", "R16-10", "R16-11": minW = 36: minH = 18: overW = 60: overH = 30: tableRef = "Table 2B-1": Exit Sub
+        Case "R16-15", "R16-15A": minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
+        ' --- Table 2C-1 / 6G-1 Rectangular Warning & TTC ---
+        Case "W1-6", "W1-7": minW = 36: minH = 18: overW = 60: overH = 30: tableRef = "Table 2C-1": Exit Sub
+        Case "W1-8":      minW = 12: minH = 18: overW = 36: overH = 48: tableRef = "Table 2C-1": Exit Sub
+        Case "W13-1P":    minW = 18: minH = 18: overW = 30: overH = 30: tableRef = "Table 2C-1": Exit Sub
+        Case "W13-20AP (MUTCD)": minW = 18: minH = 18: overW = 36: overH = 36: tableRef = "Table 2C-1": Exit Sub
+        Case "G20-1", "G20-4": minW = 36: minH = 18: overW = 48: overH = 24: tableRef = "Table 6G-1": Exit Sub
+        Case "G20-5AP":   minW = 24: minH = 18: overW = 48: overH = 36: tableRef = "Table 6G-1": Exit Sub
+        Case "M4-8P":     minW = 24: minH = 12: overW = 30: overH = 15: tableRef = "Table 6G-1": Exit Sub
+        Case "M4-8A":     minW = 24: minH = 18: overW = 36: overH = 24: tableRef = "Table 6G-1": Exit Sub
+        Case "M4-9L", "M4-9R": minW = 30: minH = 24: overW = 48: overH = 36: tableRef = "Table 6G-1": Exit Sub
+        Case "M4-10L", "M4-10R": minW = 36: minH = 12: overW = 60: overH = 24: tableRef = "Table 6G-1": Exit Sub
+        ' --- Table 7B-1: School Area ---
+        Case "S1-1", "S3-1", "S4-5": minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "Table 7B-1": Exit Sub
+        Case "S4-3P":     minW = 24: minH = 8:  overW = 36: overH = 12: tableRef = "Table 7B-1": Exit Sub
+        Case "S5-1":      minW = 24: minH = 48: overW = 36: overH = 72: tableRef = "Table 7B-1": Exit Sub
+        Case "S5-2":      minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 7B-1": Exit Sub
+        Case "W16-7P", "W16-9P": minW = 24: minH = 12: overW = 36: overH = 18: tableRef = "Table 7B-1": Exit Sub
+        ' --- Table 2D-1 / 2I-1 / 9B-1: Guide & Services ---
+        Case "D1-1":      minW = 48: minH = 12: overW = 96: overH = 24: tableRef = "Table 2D-1": Exit Sub
+        Case "D3-1":      minW = 24: minH = 6:  overW = 48: overH = 12: tableRef = "Table 2D-1": Exit Sub
+        Case "D4-1A", "D4-1B": minW = 24: minH = 18: overW = 36: overH = 30: tableRef = "Table 2D-1": Exit Sub
+        Case "D5-1":      minW = 36: minH = 24: overW = 60: overH = 48: tableRef = "Table 2I-1": Exit Sub
+        Case "D8-1":      minW = 60: minH = 48: overW = 96: overH = 72: tableRef = "Table 2D-1": Exit Sub
+        Case "D9-2", "D9-7", "D9-8", "D9-9", "D9-11B", "I-2", "I-5": minW = 24: minH = 24: overW = 30: overH = 30: tableRef = "Table 2I-1": Exit Sub
+        Case "D9-11BP":   minW = 24: minH = 12: overW = 30: overH = 15: tableRef = "Table 2I-1": Exit Sub
+        Case "D10-1":     minW = 10: minH = 18: overW = 12: overH = 24: tableRef = "Table 2H-1": Exit Sub
+        Case "D11-1C":    minW = 18: minH = 12: overW = 36: overH = 24: tableRef = "Table 9B-1": Exit Sub
+        Case "D11-1BP":   minW = 18: minH = 6:  overW = 36: overH = 9:  tableRef = "Table 9B-1": Exit Sub
+        Case "D11-10A", "D11-10C", "D11-10E": minW = 24: minH = 12: overW = 48: overH = 24: tableRef = "Table 9B-1": Exit Sub
+        Case "D11-10B", "D11-10D", "D11-10F", "D11-20": minW = 24: minH = 18: overW = 48: overH = 30: tableRef = "Table 9B-1": Exit Sub
+        Case "M1-1", "M1-4", "M1-5": minW = 24: minH = 24: overW = 36: overH = 36: tableRef = "Table 2D-1": Exit Sub
+        Case "M2-1":      minW = 21: minH = 15: overW = 30: overH = 21: tableRef = "Table 2D-1": Exit Sub
+        Case "M3-1", "M3-2", "M3-3", "M3-4": minW = 24: minH = 12: overW = 36: overH = 18: tableRef = "Table 2D-1": Exit Sub
+        Case "I-2 (FUTURE)": minW = 36: minH = 24: overW = 72: overH = 48: tableRef = "Table 2D-1": Exit Sub
+        Case "I2-5":      minW = 48: minH = 24: overW = 96: overH = 48: tableRef = "Table 2H-1": Exit Sub
+        ' --- Object Markers & Emergency ---
+        Case "OM1-1", "OM1-2", "OM1-3", "OM4-1", "OM4-2", "OM4-3": minW = 18: minH = 18: overW = 24: overH = 24: tableRef = "Sec. 2C.63": Exit Sub
+        Case "OM2-1V", "OM2-2V": minW = 6: minH = 12: overW = 9: overH = 18: tableRef = "Sec. 2C.63": Exit Sub
+        Case "OM3-L", "OM3-C", "OM3-R": minW = 12: minH = 36: overW = 18: overH = 48: tableRef = "Sec. 2C.63": Exit Sub
+        Case "EM-1", "EM-1A": minW = 18: minH = 18: overW = 36: overH = 36: tableRef = "Table 2N-1": Exit Sub
+        Case "EM-2", "EM-3", "EM-6A", "EM-6B", "EM-6C", "EM-6D", "EM-7A", "EM-7B", "EM-7C", "EM-7D":
+            minW = 24: minH = 18: overW = 36: overH = 30: tableRef = "Table 2N-1": Exit Sub
+        Case "EM-4", "EM-5": minW = 18: minH = 24: overW = 30: overH = 36: tableRef = "Table 2N-1": Exit Sub
+    End Select
+
+    ' Category-level MUTCD 11th Ed. rules
+    Select Case s.Category
+        Case "Recreational"
+            minW = 18: minH = 18: overW = 30: overH = 30: tableRef = "Table 2M-1": Exit Sub
+        Case "Virginia Interstate", "US Routes in Virginia"
+            If convW >= 30# Then
+                minW = 30: minH = 24: overW = 45: overH = 36
+            Else
+                minW = 24: minH = 24: overW = 36: overH = 36
+            End If
+            tableRef = "Table 2D-1": Exit Sub
+        Case "Pavement Markings"
+            minW = Round((convW * 0.75) / 2#) * 2#: If minW < 12# Then minW = 12#
+            minH = Round((convH * 0.75) / 2#) * 2#: If minH < 12# Then minH = 12#
+            overW = Round((convW * 1.25) / 2#) * 2#
+            overH = Round((convH * 1.25) / 2#) * 2#
+            tableRef = "Ch. 3B": Exit Sub
+        Case "Warning"
+            tableRef = "Table 2C-1"
+            If convW = 36# And convH = 36# Then
+                minW = 30: minH = 30: overW = 48: overH = 48: Exit Sub
+            End If
+        Case "Temporary Traffic Control"
+            tableRef = "Table 6G-1"
+            If convW = 48# And convH = 48# Then
+                minW = 36: minH = 36: overW = 60: overH = 60: Exit Sub
+            End If
+        Case Else
+            tableRef = "VDOT VWAPM / MUTCD"
+    End Select
+
+    ' Aspect-ratio-safe MUTCD 6-inch step fallback
+    minW = CLng((convW * 0.75) \ 6) * 6: If minW < 12# Then minW = convW
+    minH = CLng((convH * 0.75) \ 6) * 6: If minH < 12# Then minH = convH
+    If minW > convW Then minW = convW
+    If minH > convH Then minH = convH
+    overW = CLng(((convW * 4#) / 3# + 5.9) \ 6) * 6: If overW < convW Then overW = convW
+    overH = CLng(((convH * 4#) / 3# + 5.9) \ 6) * 6: If overH < convH Then overH = convH
+End Sub
+
 Public Function GetStandardsList() As Variant
     GetStandardsList = Array("All Standards", "MUTCD", "MUTCD 11th Ed. (New)", "VDOT VWAPM")
 End Function

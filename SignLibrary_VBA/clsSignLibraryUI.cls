@@ -81,9 +81,13 @@ Private WithEvents btnRot270 As MSForms.CommandButton
 Private WithEvents btnTedProposed As MSForms.CommandButton
 Private WithEvents btnTedExisting As MSForms.CommandButton
 Private WithEvents btnTedApply As MSForms.CommandButton
+Private WithEvents btnSizeConv As MSForms.CommandButton
+Private WithEvents btnSizeMin As MSForms.CommandButton
+Private WithEvents btnSizeOver As MSForms.CommandButton
 Private WithEvents btnPlaceSign As MSForms.CommandButton
 Private mTedLevelToken As String
 Private mTedSignStatus As String
+Private mMutcdSizeClass As String
 
 Private Const LEGEND_PLACEHOLDER As String = "Optional text override (use \n for lines)"
 
@@ -202,7 +206,7 @@ Private Sub BuildLayout()
     With mForm
         .Caption = "VDOT / MUTCD 11th Ed. Traffic Sign Library (MicroStation VBA)"
         .Width = 810
-        .Height = 730
+        .Height = 768
         .BackColor = BG_APP
     End With
 
@@ -289,7 +293,7 @@ Private Sub BuildLayout()
     Dim fraRightOuter As MSForms.Frame
     Set fraRightOuter = mForm.Controls.Add("Forms.Frame.1", "fraRightOuter", True)
     With fraRightOuter
-        .Left = 500: .Top = 74: .Width = 296: .Height = 612
+        .Left = 500: .Top = 74: .Width = 296: .Height = 648
         .BackColor = BG_APP
         .Caption = ""
         .BorderStyle = fmBorderStyleSingle
@@ -314,7 +318,7 @@ Private Sub BuildLayout()
     ' === TAB 1: PROPERTIES ===
     Set fraTabProps = fraRightOuter.Controls.Add("Forms.Frame.1", "fraTabProps", True)
     With fraTabProps
-        .Left = 2: .Top = 29: .Width = 290: .Height = 580
+        .Left = 2: .Top = 29: .Width = 290: .Height = 616
         .BackColor = BG_APP
         .Caption = ""
         .BorderStyle = fmBorderStyleNone
@@ -433,13 +437,20 @@ Private Sub BuildLayout()
     Set btnTedExisting = AddBtn(fraTabProps, "btnTedExisting", "Existing (TRAF_EX_DES_SI)", 148, 504, 136, 19, BG_WHITE, FG_DARK, 7.5)
     Set btnTedApply = AddBtn(fraTabProps, "btnTedApply", "Put Selected on TED Level (TRAF_GN_DES_SI)", 8, 526, 276, 19, BG_WHITE, FG_DARK, 7.5)
 
+    ' MUTCD SIGN SIZE (Conventional Road / Minimum / Oversized)
+    mMutcdSizeClass = "Conventional Road"
+    AddLbl fraTabProps, "lblSecMutcdSize", "MUTCD SIGN SIZE", 8, 549, 220, 11, FG_SUBTLE, 7.5, True
+    Set btnSizeConv = AddBtn(fraTabProps, "btnSizeConv", "Conv. 36x36", 8, 562, 90, 21, ACCENT_INDIGO, BG_WHITE, 7.5)
+    Set btnSizeMin = AddBtn(fraTabProps, "btnSizeMin", "Min 30x30", 101, 562, 90, 21, BG_WHITE, FG_DARK, 7.5)
+    Set btnSizeOver = AddBtn(fraTabProps, "btnSizeOver", "Over 48x48", 194, 562, 90, 21, BG_WHITE, FG_DARK, 7.5)
+
     ' Primary Action Button
-    Set btnPlaceSign = AddBtn(fraTabProps, "btnPlaceSign", "Place Sign in DGN (Click in View)", 8, 549, 276, 27, ACCENT_INDIGO, BG_WHITE, 9)
+    Set btnPlaceSign = AddBtn(fraTabProps, "btnPlaceSign", "Place Sign in DGN (Click in View)", 8, 587, 276, 26, ACCENT_INDIGO, BG_WHITE, 9)
 
     ' === TAB 2: MANIFEST ===
     Set fraTabManifest = fraRightOuter.Controls.Add("Forms.Frame.1", "fraTabManifest", True)
     With fraTabManifest
-        .Left = 2: .Top = 29: .Width = 290: .Height = 580
+        .Left = 2: .Top = 29: .Width = 290: .Height = 616
         .BackColor = BG_APP
         .Caption = ""
         .BorderStyle = fmBorderStyleNone
@@ -449,7 +460,7 @@ Private Sub BuildLayout()
     Set lblManifestTotal = AddLbl(fraTabManifest, "lblManifestTotal", "Total Signs: 0 (0 types)", 8, 26, 274, 14, FG_MUTED, 8.5)
     Set lstManifest = fraTabManifest.Controls.Add("Forms.ListBox.1", "lstManifest", True)
     With lstManifest
-        .Left = 8: .Top = 46: .Width = 274: .Height = 454
+        .Left = 8: .Top = 46: .Width = 274: .Height = 490
         .BackColor = BG_WHITE
         .ForeColor = FG_DARK
         .BorderStyle = fmBorderStyleSingle
@@ -457,12 +468,12 @@ Private Sub BuildLayout()
         .Font.Name = "Consolas"
         .Font.Size = 8.5
     End With
-    Set btnRefreshManifest = AddBtn(fraTabManifest, "btnRefreshManifest", "Refresh", 8, 508, 133, 28, &HE2E8F0, FG_DARK, 9)
-    Set btnClearManifest = AddBtn(fraTabManifest, "btnClearManifest", "Clear", 149, 508, 133, 28, ACCENT_RED, BG_WHITE, 9)
-    Set btnPlaceTable = AddBtn(fraTabManifest, "btnPlaceTable", "Place Manifest Table (Cursor)", 8, 544, 274, 30, ACCENT_GREEN, BG_WHITE, 9)
+    Set btnRefreshManifest = AddBtn(fraTabManifest, "btnRefreshManifest", "Refresh", 8, 544, 133, 28, &HE2E8F0, FG_DARK, 9)
+    Set btnClearManifest = AddBtn(fraTabManifest, "btnClearManifest", "Clear", 149, 544, 133, 28, ACCENT_RED, BG_WHITE, 9)
+    Set btnPlaceTable = AddBtn(fraTabManifest, "btnPlaceTable", "Place Manifest Table (Cursor)", 8, 580, 274, 30, ACCENT_GREEN, BG_WHITE, 9)
 
     ' --- Bottom Status Bar ---
-    Set lblStatusBar = AddLbl(mForm, "lblStatusBar", "Selected: R1-1 - Stop (MUTCD, 36"" x 36"")", 10, 690, 786, 16, FG_SUBTLE, 8.5)
+    Set lblStatusBar = AddLbl(mForm, "lblStatusBar", "Selected: R1-1 - Stop (MUTCD, 36"" x 36"")", 10, 726, 786, 16, FG_SUBTLE, 8.5)
 End Sub
 
 Private Sub SwitchTab(ByVal tabName As String)
@@ -642,21 +653,76 @@ Private Function GetEffectiveCustomLegend() As String
     End If
 End Function
 
-Private Function GetSizesSummary(ByRef s As SignDef) As String
-    Dim wConv As Long, hConv As Long, wFwy As Long, hFwy As Long, wMin As Long, hMin As Long
-    wConv = CLng(s.WidthIn): hConv = CLng(s.HeightIn)
-    If s.Code = "R1-1" Then
-        GetSizesSummary = "Conv: 36"" x 36"" | Fwy: 48 x 48"" | Min: 30 x 30"""
-        Exit Function
-    End If
-    wFwy = CLng(((wConv * 4#) / 3# + 5.9) \ 6) * 6
-    hFwy = CLng(((hConv * 4#) / 3# + 5.9) \ 6) * 6
-    wMin = CLng((wConv * 0.75) \ 6) * 6
-    hMin = CLng((hConv * 0.75) \ 6) * 6
-    If wMin < 12 Then wMin = wConv
-    If hMin < 12 Then hMin = hConv
-    GetSizesSummary = "Conv: " & CStr(wConv) & """ x " & CStr(hConv) & """ | Fwy: " & CStr(wFwy) & """ x " & CStr(hFwy) & """ | Min: " & CStr(wMin) & """ x " & CStr(hMin) & """"
+Private Function GetEffectiveSignDef(ByVal catIdx As Long) As SignDef
+    Dim s As SignDef
+    s = gCatalog(catIdx)
+    Dim cw As Double, ch As Double, mnW As Double, mnH As Double, ovW As Double, ovH As Double
+    Dim tRef As String
+    GetMutcdSignSizes s, cw, ch, mnW, mnH, ovW, ovH, tRef
+    Select Case mMutcdSizeClass
+        Case "Minimum"
+            s.WidthIn = mnW: s.HeightIn = mnH
+        Case "Oversized"
+            s.WidthIn = ovW: s.HeightIn = ovH
+        Case Else
+            s.WidthIn = cw: s.HeightIn = ch
+    End Select
+    GetEffectiveSignDef = s
 End Function
+
+Private Function GetSizesSummary(ByRef s As SignDef) As String
+    Dim cw As Double, ch As Double, mnW As Double, mnH As Double, ovW As Double, ovH As Double
+    Dim tRef As String
+    GetMutcdSignSizes s, cw, ch, mnW, mnH, ovW, ovH, tRef
+    GetSizesSummary = "Conv: " & CStr(CLng(cw)) & """x" & CStr(CLng(ch)) & """ | Min: " & _
+                      CStr(CLng(mnW)) & """x" & CStr(CLng(mnH)) & """ | Over: " & _
+                      CStr(CLng(ovW)) & """x" & CStr(CLng(ovH)) & """"
+End Function
+
+Private Sub RefreshMutcdSizeButtons()
+    If mSelectedSignIdx < 1 Or mSelectedSignIdx > gCatalogCount Then Exit Sub
+    Dim s As SignDef
+    s = gCatalog(mSelectedSignIdx)
+    Dim cw As Double, ch As Double, mnW As Double, mnH As Double, ovW As Double, ovH As Double
+    Dim tRef As String
+    GetMutcdSignSizes s, cw, ch, mnW, mnH, ovW, ovH, tRef
+    btnSizeConv.Caption = "Conv. " & CStr(CLng(cw)) & "x" & CStr(CLng(ch))
+    btnSizeMin.Caption = "Min " & CStr(CLng(mnW)) & "x" & CStr(CLng(mnH))
+    btnSizeOver.Caption = "Over " & CStr(CLng(ovW)) & "x" & CStr(CLng(ovH))
+
+    btnSizeConv.BackColor = IIf(mMutcdSizeClass = "Conventional Road", ACCENT_INDIGO, BG_WHITE)
+    btnSizeConv.ForeColor = IIf(mMutcdSizeClass = "Conventional Road", BG_WHITE, FG_DARK)
+    btnSizeMin.BackColor = IIf(mMutcdSizeClass = "Minimum", ACCENT_INDIGO, BG_WHITE)
+    btnSizeMin.ForeColor = IIf(mMutcdSizeClass = "Minimum", BG_WHITE, FG_DARK)
+    btnSizeOver.BackColor = IIf(mMutcdSizeClass = "Oversized", ACCENT_INDIGO, BG_WHITE)
+    btnSizeOver.ForeColor = IIf(mMutcdSizeClass = "Oversized", BG_WHITE, FG_DARK)
+End Sub
+
+Private Sub SelectMutcdSize(ByVal sizeClass As String)
+    mMutcdSizeClass = sizeClass
+    RefreshMutcdSizeButtons
+    UpdateModelDimsLabel
+    If mSelectedSignIdx >= 1 And mSelectedSignIdx <= gCatalogCount Then
+        Dim eff As SignDef
+        eff = GetEffectiveSignDef(mSelectedSignIdx)
+        Dim cw As Double, ch As Double, mnW As Double, mnH As Double, ovW As Double, ovH As Double
+        Dim tRef As String
+        GetMutcdSignSizes gCatalog(mSelectedSignIdx), cw, ch, mnW, mnH, ovW, ovH, tRef
+        lblStatusBar.Caption = "MUTCD Size: " & sizeClass & " - " & CStr(CLng(eff.WidthIn)) & """ x " & CStr(CLng(eff.HeightIn)) & """ (" & eff.Code & ", MUTCD " & tRef & ")"
+    End If
+End Sub
+
+Private Sub btnSizeConv_Click()
+    SelectMutcdSize "Conventional Road"
+End Sub
+
+Private Sub btnSizeMin_Click()
+    SelectMutcdSize "Minimum"
+End Sub
+
+Private Sub btnSizeOver_Click()
+    SelectMutcdSize "Oversized"
+End Sub
 
 Private Function GetFontDescription(ByRef s As SignDef) As String
     GetFontDescription = GetFhwaFontMeta(s, CBool(chkClearview.Value))
@@ -665,7 +731,7 @@ End Function
 Private Sub UpdateModelDimsLabel()
     If mSelectedSignIdx < 1 Or mSelectedSignIdx > gCatalogCount Then Exit Sub
     Dim s As SignDef
-    s = gCatalog(mSelectedSignIdx)
+    s = GetEffectiveSignDef(mSelectedSignIdx)
     Dim sc As Double
     sc = Val(txtScale.Text)
     If sc <= 0# Then sc = 1#
@@ -704,13 +770,16 @@ Private Sub SelectSignByCatalogIndex(ByVal catIdx As Long, Optional ByVal redraw
     mInitializing = False
 
     UpdateLivePreview
+    RefreshMutcdSizeButtons
     lblPreviewTitle.Caption = s.Code & " " & ChrW(8212) & " " & s.Name
     lblPreviewSub.Caption = s.Standard & " " & ChrW(8226) & " " & s.Category
     lblPreviewSizes.Caption = GetSizesSummary(s)
     lblPreviewFont.Caption = GetFontDescription(s)
     lblPreviewRef.Caption = "Ref: " & s.Section
     UpdateModelDimsLabel
-    lblStatusBar.Caption = "Selected: " & s.Code & " - " & s.Name & " (" & s.Standard & ", " & CStr(s.WidthIn) & """ x " & CStr(s.HeightIn) & """)"
+    Dim effS As SignDef
+    effS = GetEffectiveSignDef(catIdx)
+    lblStatusBar.Caption = "Selected: " & s.Code & " - " & s.Name & " (" & mMutcdSizeClass & ", " & CStr(CLng(effS.WidthIn)) & """ x " & CStr(CLng(effS.HeightIn)) & """)"
 
     If redrawGrid Then RenderVisibleGridCards
 End Sub
@@ -967,7 +1036,7 @@ Private Sub btnPlaceSign_Click()
     rot = Val(txtRotation.Text)
 
     Dim sDef As SignDef
-    sDef = gCatalog(mSelectedSignIdx)
+    sDef = GetEffectiveSignDef(mSelectedSignIdx)
     Dim effLegend As String
     effLegend = GetEffectiveCustomLegend()
     If Len(effLegend) > 0 Then

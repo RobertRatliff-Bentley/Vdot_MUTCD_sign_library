@@ -385,10 +385,11 @@ class SignDefinition:
     keywords: str = ""
     accent_color: str = ""  # Optional secondary color (e.g., red header bar or red slash)
     edition: str = ""       # Optional edition tag (e.g., "11th Ed. New")
+    size_class: str = "Conventional Road"
 
     @property
     def size_label(self) -> str:
-        return f'{int(self.width_in)}" x {int(self.height_in)}"'
+        return f'{int(round(self.width_in))}" x {int(round(self.height_in))}"'
 
     def matches(self, query: str) -> bool:
         if not query:
@@ -405,6 +406,338 @@ class SignDefinition:
             self.edition,
         ]).lower()
         return all(tok in haystack for tok in q.split())
+
+
+# =============================================================================
+# MUTCD 11th Edition Sign Size Reference (Conventional Road / Minimum / Oversized)
+# References: MUTCD Tables 2B-1, 2C-1, 2D-1, 2I-1, 2M-1, 2N-1, 6G-1, 7B-1, 8B-1
+# Format: code -> ((min_w, min_h), (oversized_w, oversized_h), mutcd_table_ref)
+# =============================================================================
+MUTCD_SIZE_CLASS_CONV = "Conventional Road"
+MUTCD_SIZE_CLASS_MIN  = "Minimum"
+MUTCD_SIZE_CLASS_OVER = "Oversized"
+
+MUTCD_SIGN_SIZES: Dict[str, Tuple[Tuple[float, float], Tuple[float, float], str]] = {
+    # --- Table 2B-1: Regulatory Signs and Plaques ---
+    "R1-1":      ((30, 30), (48, 48), "Table 2B-1"),
+    "R1-2":      ((30, 30), (60, 60), "Table 2B-1"),
+    "R1-3P":     ((18, 6),  (30, 12), "Table 2B-1"),
+    "R1-7":      ((24, 30), (36, 48), "Table 6G-1"),
+    "R1-8":      ((24, 30), (36, 48), "Table 6G-1"),
+    "R2-1 (25)": ((18, 24), (48, 60), "Table 2B-1"),
+    "R2-1 (35)": ((18, 24), (48, 60), "Table 2B-1"),
+    "R2-1 (45)": ((24, 30), (48, 60), "Table 2B-1"),
+    "R2-1 (55)": ((24, 30), (48, 60), "Table 2B-1"),
+    "R2-1 (65)": ((36, 48), (48, 60), "Table 2B-1"),
+    "R2-6P":     ((24, 18), (60, 48), "Table 2B-1"),
+    "R2-6aP":    ((24, 18), (60, 48), "Table 2B-1"),
+    "R2-10":     ((24, 30), (48, 64), "Table 2B-1"),
+    "R2-11":     ((24, 30), (48, 64), "Table 2B-1"),
+    "R2-12":     ((24, 30), (48, 60), "Table 6G-1"),
+    "R3-1":      ((24, 24), (48, 48), "Table 2B-1"),
+    "R3-2":      ((24, 24), (48, 48), "Table 2B-1"),
+    "R3-4":      ((24, 24), (48, 48), "Table 2B-1"),
+    "R3-5L":     ((30, 36), (36, 48), "Table 2B-1"),
+    "R3-5R":     ((30, 36), (36, 48), "Table 2B-1"),
+    "R3-7L":     ((30, 30), (36, 36), "Table 2B-1"),
+    "R3-7R":     ((30, 30), (36, 36), "Table 2B-1"),
+    "R3-7bP":    ((18, 9),  (30, 15), "Table 2B-1"),
+    "R3-8xa":    ((30, 24), (48, 36), "Table 2B-1"),
+    "R3-33a":    ((36, 30), (60, 48), "Table 2B-1"),
+    "R3-44b":    ((78, 48), (120, 72), "Table 2B-1"),
+    "R3-51":     ((36, 48), (60, 72), "Table 2B-1"),
+    "R3-51aP":   ((36, 12), (60, 18), "Table 2B-1"),
+    "R3-51bP":   ((36, 18), (60, 24), "Table 2B-1"),
+    "R3-51cP":   ((36, 18), (60, 24), "Table 2B-1"),
+    "R3-51d":    ((36, 48), (60, 72), "Table 2B-1"),
+    "R3-51e":    ((36, 48), (60, 72), "Table 2B-1"),
+    "R3-52":     ((36, 36), (60, 60), "Table 2B-1"),
+    "R3-52a":    ((48, 36), (72, 60), "Table 2B-1"),
+    "R4-1":      ((24, 30), (48, 60), "Table 2B-1"),
+    "R4-2":      ((24, 30), (48, 60), "Table 2B-1"),
+    "R4-7":      ((24, 30), (48, 60), "Table 2B-1"),
+    "R4-9":      ((24, 30), (48, 60), "Table 2B-1"),
+    "R4-19":     ((24, 30), (36, 48), "Table 2B-1"),
+    "R4-20":     ((18, 24), (36, 48), "Table 2B-1"),
+    "R4-21":     ((18, 24), (36, 48), "Table 2B-1"),
+    "R5-1":      ((30, 30), (48, 48), "Table 2B-1"),
+    "R5-1a":     ((30, 18), (42, 30), "Table 2B-1"),
+    "R5-2":      ((24, 24), (36, 36), "Table 2B-1"),
+    "R5-2b":     ((24, 30), (36, 48), "Table 2B-1"),
+    "R5-12":     ((24, 30), (36, 48), "Table 2B-1"),
+    "R6-1L":     ((36, 12), (54, 18), "Table 2B-1"),
+    "R6-1R":     ((36, 12), (54, 18), "Table 2B-1"),
+    "R6-2":      ((24, 30), (48, 60), "Table 2B-1"),
+    "R7-1":      ((12, 18), (18, 24), "Table 2B-1"),
+    "R7-111":    ((12, 18), (18, 24), "Table 2B-1"),
+    "R7-111a":   ((12, 18), (18, 24), "Table 2B-1"),
+    "R7-111b":   ((12, 18), (18, 24), "Table 2B-1"),
+    "R7-112P":   ((12, 9),  (18, 12), "Table 2B-1"),
+    "R8-3":      ((24, 24), (48, 48), "Table 2B-1"),
+    "R8-4":      ((24, 18), (48, 36), "Table 2B-1"),
+    "R8-5":      ((24, 30), (36, 48), "Table 2B-1"),
+    "R8-6":      ((24, 30), (36, 48), "Table 2B-1"),
+    "R8-7":      ((24, 18), (48, 36), "Table 2B-1"),
+    "R8-8":      ((24, 30), (48, 60), "Table 8B-1"),
+    "R8-9":      ((24, 24), (36, 36), "Table 8B-1"),
+    "R9-8":      ((24, 12), (48, 24), "Table 6G-1"),
+    "R9-9":      ((24, 12), (36, 18), "Table 6G-1"),
+    "R9-10":     ((24, 12), (36, 18), "Table 6G-1"),
+    "R9-11":     ((24, 18), (36, 24), "Table 6G-1"),
+    "R9-11a":    ((24, 12), (36, 18), "Table 6G-1"),
+    "R9-12":     ((24, 12), (36, 18), "Table 6G-1"),
+    "R9-20":     ((24, 24), (36, 36), "Table 9B-1"),
+    "R9-21":     ((24, 30), (36, 48), "Table 9B-1"),
+    "R10-6":     ((24, 30), (36, 48), "Table 2B-1"),
+    "R10-7":     ((24, 30), (36, 48), "Table 2B-1"),
+    "R10-10L":   ((24, 30), (36, 48), "Table 2B-1"),
+    "R10-10R":   ((24, 30), (36, 48), "Table 2B-1"),
+    "R10-11":    ((24, 30), (36, 48), "Table 2B-1"),
+    "R10-11a":   ((24, 30), (36, 48), "Table 2B-1"),
+    "R10-12":    ((24, 30), (36, 48), "Table 2B-1"),
+    "R10-12b":   ((24, 30), (36, 48), "Table 2B-1"),
+    "R10-13":    ((36, 24), (48, 36), "Table 2B-1"),
+    "R10-14":    ((24, 36), (48, 60), "Table 2B-1"),
+    "R10-14a":   ((24, 24), (48, 48), "Table 2B-1"),
+    "R10-14b":   ((24, 30), (36, 48), "Table 2B-1"),
+    "R10-15L":   ((24, 24), (36, 36), "Table 2B-1"),
+    "R10-15R":   ((24, 24), (36, 36), "Table 2B-1"),
+    "R10-17a":   ((30, 36), (48, 60), "Table 2B-1"),
+    "R10-18":    ((24, 18), (48, 30), "Table 2B-1"),
+    "R10-19P":   ((24, 12), (36, 24), "Table 2B-1"),
+    "R10-23a":   ((24, 30), (36, 48), "Table 2B-1"),
+    "R11-2":     ((36, 24), (60, 36), "Table 2B-1"),
+    "R11-3a":    ((48, 24), (72, 36), "Table 2B-1"),
+    "R11-3b":    ((48, 24), (72, 36), "Table 2B-1"),
+    "R11-4":     ((48, 24), (72, 36), "Table 2B-1"),
+    "R12-1":     ((24, 30), (48, 60), "Table 2B-1"),
+    "R12-2":     ((24, 30), (36, 48), "Table 2B-1"),
+    "R12-3":     ((24, 36), (36, 48), "Table 2B-1"),
+    "R12-4":     ((30, 24), (48, 36), "Table 2B-1"),
+    "R12-5":     ((24, 36), (36, 48), "Table 2B-1"),
+    "R13-1":     ((48, 36), (96, 60), "Table 2B-1"),
+    "R14-1":     ((24, 18), (36, 24), "Table 2B-1"),
+    "R14-2":     ((24, 24), (36, 36), "Table 2B-1"),
+    "R14-3":     ((24, 24), (36, 36), "Table 2B-1"),
+    "R14-4":     ((24, 24), (36, 36), "Table 2B-1"),
+    "R14-5":     ((24, 24), (36, 36), "Table 2B-1"),
+    "R15-1":     ((48, 48), (48, 48), "Table 8B-1"),
+    "R15-2":     ((27, 18), (27, 18), "Table 8B-1"),
+    "R15-3P":    ((24, 12), (36, 18), "Table 8B-1"),
+    "R15-4a":    ((24, 30), (36, 48), "Table 8B-1"),
+    "R15-4b":    ((24, 30), (36, 48), "Table 8B-1"),
+    "R15-4c":    ((24, 30), (36, 48), "Table 8B-1"),
+    "R15-6a":    ((24, 30), (36, 48), "Table 8B-1"),
+    "R15-8":     ((36, 18), (48, 24), "Table 8B-1"),
+    "R16-4":     ((24, 18), (48, 36), "Table 2B-1"),
+    "R16-5":     ((24, 30), (36, 48), "Table 2B-1"),
+    "R16-6":     ((24, 30), (36, 48), "Table 2B-1"),
+    "R16-7":     ((36, 18), (60, 30), "Table 2B-1"),
+    "R16-8":     ((36, 18), (60, 30), "Table 2B-1"),
+    "R16-9":     ((36, 18), (60, 30), "Table 2B-1"),
+    "R16-10":    ((36, 18), (60, 30), "Table 2B-1"),
+    "R16-11":    ((36, 18), (60, 30), "Table 2B-1"),
+    "R16-15":    ((24, 30), (48, 60), "Table 2B-1"),
+    "R16-15a":   ((24, 30), (48, 60), "Table 2B-1"),
+    # --- Table 2C-1 / 6G-1 Rectangular Warning & TTC Signs / Plaques ---
+    "W1-6":      ((36, 18), (60, 30), "Table 2C-1"),
+    "W1-7":      ((36, 18), (60, 30), "Table 2C-1"),
+    "W1-8":      ((12, 18), (36, 48), "Table 2C-1"),
+    "W13-1P":    ((18, 18), (30, 30), "Table 2C-1"),
+    "W13-20aP (MUTCD)": ((18, 18), (36, 36), "Table 2C-1"),
+    "G20-1":     ((36, 18), (48, 24), "Table 6G-1"),
+    "G20-4":     ((36, 18), (48, 24), "Table 6G-1"),
+    "G20-5aP":   ((24, 18), (48, 36), "Table 6G-1"),
+    "M4-8P":     ((24, 12), (30, 15), "Table 6G-1"),
+    "M4-8a":     ((24, 18), (36, 24), "Table 6G-1"),
+    "M4-9L":     ((30, 24), (48, 36), "Table 6G-1"),
+    "M4-9R":     ((30, 24), (48, 36), "Table 6G-1"),
+    "M4-10L":    ((36, 12), (60, 24), "Table 6G-1"),
+    "M4-10R":    ((36, 12), (60, 24), "Table 6G-1"),
+    # --- Table 7B-1: School Area Signs and Plaques ---
+    "S1-1":      ((30, 30), (48, 48), "Table 7B-1"),
+    "S3-1":      ((30, 30), (48, 48), "Table 7B-1"),
+    "S4-3P":     ((24, 8),  (36, 12), "Table 7B-1"),
+    "S4-5":      ((30, 30), (48, 48), "Table 7B-1"),
+    "S5-1":      ((24, 48), (36, 72), "Table 7B-1"),
+    "S5-2":      ((24, 30), (36, 48), "Table 7B-1"),
+    "W16-7P":    ((24, 12), (36, 18), "Table 7B-1"),
+    "W16-9P":    ((24, 12), (36, 18), "Table 7B-1"),
+    # --- Table 2D-1 / 2I-1: Guide & Motorist Services ---
+    "D1-1":      ((48, 12), (96, 24), "Table 2D-1"),
+    "D3-1":      ((24, 6),  (48, 12), "Table 2D-1"),
+    "D4-1a":     ((24, 18), (36, 30), "Table 2D-1"),
+    "D4-1b":     ((24, 18), (36, 30), "Table 2D-1"),
+    "D5-1":      ((36, 24), (60, 48), "Table 2I-1"),
+    "D8-1":      ((60, 48), (96, 72), "Table 2D-1"),
+    "D9-2":      ((24, 24), (30, 30), "Table 2I-1"),
+    "D9-7":      ((24, 24), (30, 30), "Table 2I-1"),
+    "D9-8":      ((24, 24), (30, 30), "Table 2I-1"),
+    "D9-9":      ((24, 24), (30, 30), "Table 2I-1"),
+    "D9-11b":    ((24, 24), (30, 30), "Table 2I-1"),
+    "D9-11bP":   ((24, 12), (30, 15), "Table 2I-1"),
+    "D10-1":     ((10, 18), (12, 24), "Table 2H-1"),
+    "D11-1c":    ((18, 12), (36, 24), "Table 9B-1"),
+    "D11-1bP":   ((18, 6),  (36, 9),  "Table 9B-1"),
+    "D11-10a":   ((24, 12), (48, 24), "Table 9B-1"),
+    "D11-10b":   ((24, 18), (48, 30), "Table 9B-1"),
+    "D11-10c":   ((24, 12), (48, 24), "Table 9B-1"),
+    "D11-10d":   ((24, 18), (48, 30), "Table 9B-1"),
+    "D11-10e":   ((24, 12), (48, 24), "Table 9B-1"),
+    "D11-10f":   ((24, 18), (48, 30), "Table 9B-1"),
+    "D11-20":    ((24, 18), (48, 30), "Table 9B-1"),
+    "M1-1":      ((24, 24), (36, 36), "Table 2D-1"),
+    "M1-4":      ((24, 24), (36, 36), "Table 2D-1"),
+    "M1-5":      ((24, 24), (36, 36), "Table 2D-1"),
+    "M2-1":      ((21, 15), (30, 21), "Table 2D-1"),
+    "M3-1":      ((24, 12), (36, 18), "Table 2D-1"),
+    "M3-2":      ((24, 12), (36, 18), "Table 2D-1"),
+    "M3-3":      ((24, 12), (36, 18), "Table 2D-1"),
+    "M3-4":      ((24, 12), (36, 18), "Table 2D-1"),
+    "I-2":       ((24, 24), (30, 30), "Table 2I-1"),
+    "I-5":       ((24, 24), (30, 30), "Table 2I-1"),
+    "I-2 (Future)": ((36, 24), (72, 48), "Table 2D-1"),
+    "I2-5":      ((48, 24), (96, 48), "Table 2H-1"),
+    # --- Tables 2C-1 & 2N-1: Object Markers & Emergency Management ---
+    "OM1-1":     ((18, 18), (24, 24), "Sec. 2C.63"),
+    "OM1-2":     ((18, 18), (24, 24), "Sec. 2C.63"),
+    "OM1-3":     ((18, 18), (24, 24), "Sec. 2C.63"),
+    "OM2-1V":    ((6, 12),  (9, 18),  "Sec. 2C.63"),
+    "OM2-2V":    ((6, 12),  (9, 18),  "Sec. 2C.63"),
+    "OM3-L":     ((12, 36), (18, 48), "Sec. 2C.63"),
+    "OM3-C":     ((12, 36), (18, 48), "Sec. 2C.63"),
+    "OM3-R":     ((12, 36), (18, 48), "Sec. 2C.63"),
+    "OM4-1":     ((18, 18), (24, 24), "Sec. 2C.66"),
+    "OM4-2":     ((18, 18), (24, 24), "Sec. 2C.66"),
+    "OM4-3":     ((18, 18), (24, 24), "Sec. 2C.66"),
+    "EM-1":      ((18, 18), (36, 36), "Table 2N-1"),
+    "EM-1a":     ((18, 18), (36, 36), "Table 2N-1"),
+    "EM-2":      ((24, 18), (36, 30), "Table 2N-1"),
+    "EM-3":      ((24, 18), (36, 30), "Table 2N-1"),
+    "EM-4":      ((18, 24), (30, 36), "Table 2N-1"),
+    "EM-5":      ((18, 24), (30, 36), "Table 2N-1"),
+    "EM-6a":     ((24, 18), (36, 30), "Table 2N-1"),
+    "EM-6b":     ((24, 18), (36, 30), "Table 2N-1"),
+    "EM-6c":     ((24, 18), (36, 30), "Table 2N-1"),
+    "EM-6d":     ((24, 18), (36, 30), "Table 2N-1"),
+    "EM-7a":     ((24, 18), (36, 30), "Table 2N-1"),
+    "EM-7b":     ((24, 18), (36, 30), "Table 2N-1"),
+    "EM-7c":     ((24, 18), (36, 30), "Table 2N-1"),
+    "EM-7d":     ((24, 18), (36, 30), "Table 2N-1"),
+}
+
+
+def _parse_wh_str(txt: str) -> Optional[Tuple[float, float]]:
+    if not txt:
+        return None
+    parts = [p.strip() for p in txt.lower().replace('"', '').replace("'", "").split("x")]
+    if len(parts) == 2:
+        try:
+            return (float(parts[0]), float(parts[1]))
+        except ValueError:
+            return None
+    return None
+
+
+def get_mutcd_sign_sizes(sign: "SignDefinition") -> Dict[str, Tuple[float, float]]:
+    """Return MUTCD 11th Ed. (width_in, height_in) for Conventional Road, Minimum, and Oversized."""
+    cw, ch = float(sign.width_in), float(sign.height_in)
+    conv = (cw, ch)
+
+    if sign.code in MUTCD_SIGN_SIZES:
+        mn, ov, _ = MUTCD_SIGN_SIZES[sign.code]
+        return {
+            MUTCD_SIZE_CLASS_CONV: conv,
+            MUTCD_SIZE_CLASS_MIN: (float(mn[0]), float(mn[1])),
+            MUTCD_SIZE_CLASS_OVER: (float(ov[0]), float(ov[1])),
+        }
+
+    # Recreational & Cultural Interest signs (MUTCD Table 2M-1)
+    if sign.category == "Recreational":
+        return {
+            MUTCD_SIZE_CLASS_CONV: conv,
+            MUTCD_SIZE_CLASS_MIN: (18.0, 18.0),
+            MUTCD_SIZE_CLASS_OVER: (30.0, 30.0),
+        }
+
+    # Virginia Interstate & US Route shields (MUTCD Table 2D-1 / Sec. 2D.11)
+    if sign.category in ("Virginia Interstate", "US Routes in Virginia"):
+        if cw >= 30.0:
+            return {
+                MUTCD_SIZE_CLASS_CONV: conv,
+                MUTCD_SIZE_CLASS_MIN: (30.0, 24.0),
+                MUTCD_SIZE_CLASS_OVER: (45.0, 36.0),
+            }
+        return {
+            MUTCD_SIZE_CLASS_CONV: conv,
+            MUTCD_SIZE_CLASS_MIN: (24.0, 24.0),
+            MUTCD_SIZE_CLASS_OVER: (36.0, 36.0),
+        }
+
+    # Pavement Markings (MUTCD Chapter 3B)
+    if sign.category == "Pavement Markings":
+        mn_w = max(12.0, round((cw * 0.75) / 2.0) * 2.0)
+        mn_h = max(12.0, round((ch * 0.75) / 2.0) * 2.0)
+        ov_w = round((cw * 1.25) / 2.0) * 2.0
+        ov_h = round((ch * 1.25) / 2.0) * 2.0
+        return {
+            MUTCD_SIZE_CLASS_CONV: conv,
+            MUTCD_SIZE_CLASS_MIN: (mn_w, mn_h),
+            MUTCD_SIZE_CLASS_OVER: (ov_w, ov_h),
+        }
+
+    # Use explicit catalog min_size / freeway_size if valid (<= conv for min, >= conv for oversized)
+    mn = _parse_wh_str(sign.min_size)
+    if mn is None or mn[0] > cw or mn[1] > ch:
+        mn_w = max(12.0, int((cw * 0.75) // 6) * 6)
+        mn_h = max(12.0, int((ch * 0.75) // 6) * 6)
+        mn = (float(min(cw, mn_w)), float(min(ch, mn_h)))
+
+    ov = _parse_wh_str(sign.freeway_size)
+    if ov is None or ov[0] < cw or ov[1] < ch:
+        ov_w = int(((cw * 4.0) / 3.0 + 5.9) // 6) * 6
+        ov_h = int(((ch * 4.0) / 3.0 + 5.9) // 6) * 6
+        ov = (float(max(cw, ov_w)), float(max(ch, ov_h)))
+    elif ov == conv and sign.category in ("Temporary Traffic Control", "VDOT Warning / TTC") and cw == 48.0 and ch == 48.0:
+        # TTC 48x48 diamond oversized/expressway option is 48x48 standard or 60x60 oversized
+        ov = (60.0, 60.0)
+
+    return {
+        MUTCD_SIZE_CLASS_CONV: conv,
+        MUTCD_SIZE_CLASS_MIN: (float(mn[0]), float(mn[1])),
+        MUTCD_SIZE_CLASS_OVER: (float(ov[0]), float(ov[1])),
+    }
+
+
+def get_mutcd_size_table_ref(sign: "SignDefinition") -> str:
+    if sign.code in MUTCD_SIGN_SIZES:
+        return MUTCD_SIGN_SIZES[sign.code][2]
+    cat = sign.category
+    if cat == "Regulatory":
+        return "Table 2B-1"
+    if cat == "Warning":
+        return "Table 2C-1"
+    if cat == "Temporary Traffic Control":
+        return "Table 6G-1"
+    if cat == "School Area":
+        return "Table 7B-1"
+    if cat in ("Guide & Services", "Virginia Interstate", "US Routes in Virginia"):
+        return "Table 2D-1"
+    if cat == "Recreational":
+        return "Table 2M-1"
+    if cat == "Markers & Emergency":
+        return "Table 2N-1 / 2C"
+    if cat == "Pavement Markings":
+        return "Ch. 3B"
+    return "VDOT VWAPM / MUTCD"
+
+
+def sign_with_mutcd_size(sign: "SignDefinition", size_class: str) -> "SignDefinition":
+    """Return a shallow copy of SignDefinition with MUTCD width_in/height_in for size_class."""
+    sizes = get_mutcd_sign_sizes(sign)
+    w, h = sizes.get(size_class, sizes[MUTCD_SIZE_CLASS_CONV])
+    from dataclasses import replace
+    return replace(sign, width_in=w, height_in=h, size_class=size_class)
 
 
 def _reg(code, name, legend, w=36, h=48, shape="rect", bg=COL_WHITE, fg=COL_BLACK,
@@ -4560,7 +4893,16 @@ if HAS_MICROSTATION:
             custom_legend = state.get("custom_legend", "")
             unit_mode = state.get("unit_mode", "feet")
             use_clearview = bool(state.get("use_clearview", False))
-            key = (sign.code, round(scale, 6), round(rot, 4), custom_legend, unit_mode, use_clearview)
+            key = (
+                sign.code,
+                round(float(sign.width_in), 3),
+                round(float(sign.height_in), 3),
+                round(scale, 6),
+                round(rot, 4),
+                custom_legend,
+                unit_mode,
+                use_clearview,
+            )
             if key != self._cached_key or self._cached_eeh is None:
                 # Build pure in-memory preview cell at origin (no FileLevelCache writes during dynamics)
                 self._cached_eeh = build_sign_cell(
@@ -5813,6 +6155,42 @@ class SignLibraryWindow(QMainWindow):
         form1.addWidget(self.prop_legend, 2, 1)
         pl.addLayout(form1)
 
+        # MUTCD Sign Size (Conventional Road / Minimum / Oversized)
+        sec_sz = QLabel("MUTCD Sign Size")
+        sec_sz.setObjectName("SectionHeader")
+        pl.addWidget(sec_sz)
+
+        self._mutcd_size_class = MUTCD_SIZE_CLASS_CONV
+        sz_row = QHBoxLayout()
+        sz_row.setSpacing(4)
+        self.sz_conv_btn = QPushButton("Conv. Road")
+        self.sz_conv_btn.setCheckable(True)
+        self.sz_conv_btn.setChecked(True)
+        self.sz_conv_btn.setToolTip("MUTCD Conventional Road standard sign size")
+        self.sz_conv_btn.clicked.connect(lambda: self._select_mutcd_size(MUTCD_SIZE_CLASS_CONV))
+
+        self.sz_min_btn = QPushButton("Minimum")
+        self.sz_min_btn.setCheckable(True)
+        self.sz_min_btn.setChecked(False)
+        self.sz_min_btn.setToolTip("MUTCD Minimum sign size (low-speed / constrained roadways)")
+        self.sz_min_btn.clicked.connect(lambda: self._select_mutcd_size(MUTCD_SIZE_CLASS_MIN))
+
+        self.sz_over_btn = QPushButton("Oversized")
+        self.sz_over_btn.setCheckable(True)
+        self.sz_over_btn.setChecked(False)
+        self.sz_over_btn.setToolTip("MUTCD Oversized sign size (high-speed / multi-lane / expressway)")
+        self.sz_over_btn.clicked.connect(lambda: self._select_mutcd_size(MUTCD_SIZE_CLASS_OVER))
+
+        sz_row.addWidget(self.sz_conv_btn)
+        sz_row.addWidget(self.sz_min_btn)
+        sz_row.addWidget(self.sz_over_btn)
+        pl.addLayout(sz_row)
+
+        self.mutcd_size_lbl = QLabel("")
+        self.mutcd_size_lbl.setObjectName("MutedLabel")
+        self.mutcd_size_lbl.setWordWrap(True)
+        pl.addWidget(self.mutcd_size_lbl)
+
         # Manifest / Legend options (matches RapidOnline Manifest section)
         sec2 = QLabel("Manifest & Legend")
         sec2.setObjectName("SectionHeader")
@@ -6123,23 +6501,53 @@ class SignLibraryWindow(QMainWindow):
         self._update_large_preview()
         self._rebuild_grid()
 
+    def _get_effective_sign(self) -> Optional[SignDefinition]:
+        if not self.selected_sign:
+            return None
+        return sign_with_mutcd_size(self.selected_sign, getattr(self, "_mutcd_size_class", MUTCD_SIZE_CLASS_CONV))
+
+    def _select_mutcd_size(self, size_class: str):
+        self._mutcd_size_class = size_class
+        self.sz_conv_btn.setChecked(size_class == MUTCD_SIZE_CLASS_CONV)
+        self.sz_min_btn.setChecked(size_class == MUTCD_SIZE_CLASS_MIN)
+        self.sz_over_btn.setChecked(size_class == MUTCD_SIZE_CLASS_OVER)
+        self._update_large_preview()
+        eff = self._get_effective_sign()
+        if eff:
+            ref = get_mutcd_size_table_ref(self.selected_sign)
+            self.statusBar().showMessage(
+                f"MUTCD Size: {size_class} — {eff.size_label} ({eff.code}, MUTCD {ref})"
+            )
+
     def _update_large_preview(self):
         if not self.selected_sign:
             return
-        s = self.selected_sign
+        base_s = self.selected_sign
+        size_class = getattr(self, "_mutcd_size_class", MUTCD_SIZE_CLASS_CONV)
+        sizes = get_mutcd_sign_sizes(base_s)
+        s = sign_with_mutcd_size(base_s, size_class)
         use_cv = self.chk_clearview.isChecked()
         custom_txt = self.prop_legend.text().replace("\\n", "\n").strip()
         pm = render_sign_pixmap(s, 140, 140, custom_legend=custom_txt, use_clearview=use_cv)
         self.preview_img.setPixmap(pm)
 
+        cw, ch = sizes[MUTCD_SIZE_CLASS_CONV]
+        mw, mh = sizes[MUTCD_SIZE_CLASS_MIN]
+        ow, oh = sizes[MUTCD_SIZE_CLASS_OVER]
+        if hasattr(self, "sz_conv_btn"):
+            self.sz_conv_btn.setText(f'Conv. Road\n{int(round(cw))}"×{int(round(ch))}"')
+            self.sz_min_btn.setText(f'Minimum\n{int(round(mw))}"×{int(round(mh))}"')
+            self.sz_over_btn.setText(f'Oversized\n{int(round(ow))}"×{int(round(oh))}"')
+            ref = get_mutcd_size_table_ref(base_s)
+            self.mutcd_size_lbl.setText(f"Active: {size_class} ({s.size_label}) • MUTCD {ref}")
+
         _, fspec, _, fnote = get_sign_font_spec(s, use_clearview=use_cv)
         parts = [f"<b>{s.code}</b> — {s.name}", f"{s.standard} • {s.category}"]
-        size_bits = [f"Conv: {s.size_label}"]
-        if s.freeway_size and s.freeway_size != "—":
-            size_bits.append(f"Fwy: {s.freeway_size}\"")
-        if s.min_size and s.min_size != "—":
-            size_bits.append(f"Min: {s.min_size}\"")
-        parts.append(" | ".join(size_bits))
+        parts.append(
+            f'Conv: {int(round(cw))}"×{int(round(ch))}" | '
+            f'Min: {int(round(mw))}"×{int(round(mh))}" | '
+            f'Over: {int(round(ow))}"×{int(round(oh))}"'
+        )
         parts.append(f"Font: <b>{fspec['label']}</b> ({fnote})")
         if s.section:
             parts.append(f"Ref: {s.section}")
@@ -6183,7 +6591,7 @@ class SignLibraryWindow(QMainWindow):
     def _update_scale_info(self):
         if not hasattr(self, "scale_info_lbl") or not self.selected_sign:
             return
-        s = self.selected_sign
+        s = self._get_effective_sign()
         sf = self.scale_spin.value()
         mw_ft = (s.width_in / 12.0) * sf
         mh_ft = (s.height_in / 12.0) * sf
@@ -6239,8 +6647,10 @@ class SignLibraryWindow(QMainWindow):
             )
 
     def _get_placement_state(self) -> Dict:
+        eff_sign = self._get_effective_sign()
         return {
-            "sign": self.selected_sign,
+            "sign": eff_sign,
+            "size_class": getattr(self, "_mutcd_size_class", MUTCD_SIZE_CLASS_CONV),
             "code_override": self.prop_code.text().strip(),
             "description": self.prop_desc.text().strip(),
             "custom_legend": self.prop_legend.text().replace("\\n", "\n").strip(),
@@ -6265,16 +6675,17 @@ class SignLibraryWindow(QMainWindow):
         if not HAS_MICROSTATION:
             # Record simulated placement in preview mode so manifest workflow can be tested
             st = self._get_placement_state()
+            eff = st["sign"] or self.selected_sign
             self.session_placed.append({
                 "element_id": len(self.session_placed) + 1,
-                "Code": st["code_override"] or self.selected_sign.code,
-                "Description": st["description"] or self.selected_sign.name,
-                "Standard": self.selected_sign.standard,
-                "Category": self.selected_sign.category,
-                "Size": self.selected_sign.size_label,
+                "Code": st["code_override"] or eff.code,
+                "Description": st["description"] or eff.name,
+                "Standard": eff.standard,
+                "Category": eff.category,
+                "Size": eff.size_label,
                 "ShowInManifest": st["show_in_manifest"],
                 "ShowInLegend": st["show_in_legend"],
-                "CustomName": st["custom_name"] or self.selected_sign.code,
+                "CustomName": st["custom_name"] or eff.code,
             })
             self._refresh_manifest()
             self.statusBar().showMessage(
