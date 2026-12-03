@@ -25,11 +25,21 @@ Public Sub Configure(ByVal tableScale As Double)
 End Sub
 
 Private Sub IPrimitiveCommandEvents_Start()
+    On Error GoTo ErrHandler
     ShowCommand "Place Sign Manifest Table"
     ShowPrompt "Left-click anywhere to place Sign Manifest Table (Right-click to cancel)"
     mPreviewOrigin = Point3dZero
     Set mPreviewTable = BuildManifestTableCell(mPreviewOrigin, mTableScale)
+    If mPreviewTable Is Nothing Then
+        ShowError "No signs found in active model to build Manifest Table."
+        CommandState.StartDefaultCommand
+        Exit Sub
+    End If
     CommandState.StartDynamics
+    Exit Sub
+ErrHandler:
+    ShowError "Failed to prepare Manifest Table: " & Err.Description
+    CommandState.StartDefaultCommand
 End Sub
 
 Private Sub IPrimitiveCommandEvents_Dynamics(Point As Point3d, ByVal View As View, ByVal DrawMode As MsdDrawingMode)
@@ -47,22 +57,13 @@ End Sub
 
 Private Sub IPrimitiveCommandEvents_DataPoint(Point As Point3d, ByVal View As View)
     On Error GoTo ErrHandler
-    If mPreviewTable Is Nothing Then
-        Set mPreviewTable = BuildManifestTableCell(Point, mTableScale)
-        mPreviewOrigin = Point
-    Else
-        Dim delta As Point3d
-        delta = Point3dSubtract(Point, mPreviewOrigin)
-        If delta.X <> 0# Or delta.Y <> 0# Or delta.Z <> 0# Then
-            mPreviewTable.Move delta
-            mPreviewOrigin = Point
-        End If
-    End If
-    If mPreviewTable Is Nothing Then
+    Dim tbl As CellElement
+    Set tbl = BuildManifestTableCell(Point, mTableScale)
+    If tbl Is Nothing Then
         ShowError "No signs found in active model to build Manifest Table."
     Else
-        ActiveModelReference.AddElement mPreviewTable
-        mPreviewTable.Redraw msdDrawingModeNormal
+        ActiveModelReference.AddElement tbl
+        tbl.Redraw msdDrawingModeNormal
         Set mPreviewTable = Nothing
         ShowStatus "Placed Sign Manifest Table."
     End If

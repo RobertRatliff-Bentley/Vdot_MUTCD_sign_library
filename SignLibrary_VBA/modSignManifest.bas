@@ -41,6 +41,7 @@ Public Function ScanActiveModelManifest(ByRef rows() As ManifestRow, ByRef rowCo
     Do While ee.MoveNext
         Dim cell As CellElement
         Set cell = ee.Current.AsCellElement
+        If UCase$(cell.Name) = "SIGN_MANIFEST_TABLE" Then GoTo NextCell
 
         Dim code As String, custName As String, descTxt As String, sizeTxt As String
         Dim showFlag As Boolean, gotFromItem As Boolean
@@ -127,6 +128,7 @@ Public Function ScanActiveModelManifest(ByRef rows() As ManifestRow, ByRef rowCo
             End If
             totalSigns = totalSigns + 1
         End If
+NextCell:
     Loop
 
     ScanActiveModelManifest = totalSigns
@@ -342,6 +344,7 @@ Private Sub AddTableText(ByRef elems() As Element, ByRef cnt As Long, ByRef orig
                          ByVal txtH As Double, ByVal colIdx As Long, _
                          Optional ByVal isBold As Boolean = False, _
                          Optional ByVal isLeftAlign As Boolean = False)
+    If Len(Trim$(txt)) = 0 Then Exit Sub
     Dim pt As Point3d
     pt.X = origin.X + lx: pt.Y = origin.Y + ly: pt.Z = origin.Z
     Dim te As TextElement

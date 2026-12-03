@@ -439,7 +439,7 @@ Private Sub BuildLayout()
     ' === TAB 2: MANIFEST ===
     Set fraTabManifest = fraRightOuter.Controls.Add("Forms.Frame.1", "fraTabManifest", True)
     With fraTabManifest
-        .Left = 2: .Top = 29: .Width = 290: .Height = 524
+        .Left = 2: .Top = 29: .Width = 290: .Height = 580
         .BackColor = BG_APP
         .Caption = ""
         .BorderStyle = fmBorderStyleNone
@@ -449,7 +449,7 @@ Private Sub BuildLayout()
     Set lblManifestTotal = AddLbl(fraTabManifest, "lblManifestTotal", "Total Signs: 0 (0 types)", 8, 26, 274, 14, FG_MUTED, 8.5)
     Set lstManifest = fraTabManifest.Controls.Add("Forms.ListBox.1", "lstManifest", True)
     With lstManifest
-        .Left = 8: .Top = 46: .Width = 274: .Height = 398
+        .Left = 8: .Top = 46: .Width = 274: .Height = 454
         .BackColor = BG_WHITE
         .ForeColor = FG_DARK
         .BorderStyle = fmBorderStyleSingle
@@ -457,9 +457,9 @@ Private Sub BuildLayout()
         .Font.Name = "Consolas"
         .Font.Size = 8.5
     End With
-    Set btnRefreshManifest = AddBtn(fraTabManifest, "btnRefreshManifest", "Refresh", 8, 452, 133, 28, &HE2E8F0, FG_DARK, 9)
-    Set btnClearManifest = AddBtn(fraTabManifest, "btnClearManifest", "Clear", 149, 452, 133, 28, ACCENT_RED, BG_WHITE, 9)
-    Set btnPlaceTable = AddBtn(fraTabManifest, "btnPlaceTable", "Place Manifest Table (Cursor)", 8, 488, 274, 30, ACCENT_GREEN, BG_WHITE, 9)
+    Set btnRefreshManifest = AddBtn(fraTabManifest, "btnRefreshManifest", "Refresh", 8, 508, 133, 28, &HE2E8F0, FG_DARK, 9)
+    Set btnClearManifest = AddBtn(fraTabManifest, "btnClearManifest", "Clear", 149, 508, 133, 28, ACCENT_RED, BG_WHITE, 9)
+    Set btnPlaceTable = AddBtn(fraTabManifest, "btnPlaceTable", "Place Manifest Table (Cursor)", 8, 544, 274, 30, ACCENT_GREEN, BG_WHITE, 9)
 
     ' --- Bottom Status Bar ---
     Set lblStatusBar = AddLbl(mForm, "lblStatusBar", "Selected: R1-1 - Stop (MUTCD, 36"" x 36"")", 10, 690, 786, 16, FG_SUBTLE, 8.5)
@@ -1010,11 +1010,20 @@ Private Sub btnClearManifest_Click()
 End Sub
 
 Private Sub btnPlaceTable_Click()
+    Dim rows() As ManifestRow, rc As Long, tot As Long
+    ScanActiveModelManifest rows, rc, tot
+    If rc = 0 Then
+        lblStatusBar.Caption = "No signs found in active model. Place a sign first."
+        MsgBox "No traffic signs were found in the active model." & vbCrLf & _
+               "Place at least one sign (with 'Show in Manifest' checked) before placing the Manifest Table.", _
+               vbInformation, "Sign Manifest"
+        Exit Sub
+    End If
     Dim sc As Double
     sc = Val(txtScale.Text): If sc <= 0# Then sc = 1#
     Dim tool As clsPlaceManifestTool
     Set tool = New clsPlaceManifestTool
     tool.Configure sc
     CommandState.StartPrimitive tool
-    lblStatusBar.Caption = "Click in MicroStation view to place Sign Manifest Table."
+    lblStatusBar.Caption = "Click in MicroStation view to place Sign Manifest Table (" & CStr(tot) & " sign(s))."
 End Sub

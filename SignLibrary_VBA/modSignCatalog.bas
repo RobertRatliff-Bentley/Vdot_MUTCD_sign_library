@@ -828,11 +828,14 @@ End Sub
 
 Public Function FindSignIndexByCode(ByVal code As String) As Long
     Dim i As Long
-    Dim target As String
+    Dim target As String, targetSp As String
     EnsureCatalogLoaded
     target = UCase$(Trim$(code))
+    targetSp = Replace$(target, "_", " ")
     For i = 1 To gCatalogCount
-        If UCase$(gCatalog(i).Code) = target Then
+        Dim cU As String
+        cU = UCase$(gCatalog(i).Code)
+        If cU = target Or cU = targetSp Or Replace$(cU, " ", "_") = target Then
             FindSignIndexByCode = i
             Exit Function
         End If
