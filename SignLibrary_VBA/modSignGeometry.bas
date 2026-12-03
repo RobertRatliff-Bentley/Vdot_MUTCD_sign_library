@@ -159,15 +159,38 @@ Private Sub GetShapeVertices(ByVal shpType As String, ByVal w As Double, ByVal h
                 xs(i) = r * Cos(a): ys(i) = r * Sin(a)
             Next i
         Case "shield"
-            nPts = 8: ReDim xs(0 To 7): ReDim ys(0 To 7)
-            xs(0) = -hw * 0.8:  ys(0) = hh * 0.78
-            xs(1) = 0#:         ys(1) = hh
-            xs(2) = hw * 0.8:   ys(2) = hh * 0.78
-            xs(3) = hw * 0.95:  ys(3) = hh * 0.1
-            xs(4) = hw * 0.65:  ys(4) = -hh * 0.55
-            xs(5) = 0#:         ys(5) = -hh
-            xs(6) = -hw * 0.65: ys(6) = -hh * 0.55
-            xs(7) = -hw * 0.95: ys(7) = hh * 0.1
+            ' Official MUTCD M1-1 smooth 40-vertex Interstate shield (twin top scallops + curved sides)
+            Dim st As Double, su As Double, si As Long, spIdx As Long
+            nPts = 40: ReDim xs(0 To 39): ReDim ys(0 To 39)
+            spIdx = 0
+            ' Left top scallop: (-0.80,0.96) -> ctrl (-0.40,0.80) -> (0,1.00)
+            For si = 0 To 6
+                st = CDbl(si) / 6#: su = 1# - st
+                xs(spIdx) = (su * su * (-0.8#) + 2# * su * st * (-0.4#) + st * st * 0#) * hw
+                ys(spIdx) = (su * su * 0.96 + 2# * su * st * 0.8# + st * st * 1#) * hh
+                spIdx = spIdx + 1
+            Next si
+            ' Right top scallop: (0,1.00) -> ctrl (0.40,0.80) -> (0.80,0.96)
+            For si = 1 To 6
+                st = CDbl(si) / 6#: su = 1# - st
+                xs(spIdx) = (su * su * 0# + 2# * su * st * 0.4# + st * st * 0.8#) * hw
+                ys(spIdx) = (su * su * 1# + 2# * su * st * 0.8# + st * st * 0.96) * hh
+                spIdx = spIdx + 1
+            Next si
+            ' Right outer curve: (0.80,0.96) -> c1 (1.06,0.32) -> c2 (0.90,-0.56) -> (0,-0.98)
+            For si = 1 To 14
+                st = CDbl(si) / 14#: su = 1# - st
+                xs(spIdx) = (su * su * su * 0.8# + 3# * su * su * st * 1.06 + 3# * su * st * st * 0.9# + st * st * st * 0#) * hw
+                ys(spIdx) = (su * su * su * 0.96 + 3# * su * su * st * 0.32 + 3# * su * st * st * (-0.56) + st * st * st * (-0.98)) * hh
+                spIdx = spIdx + 1
+            Next si
+            ' Left outer curve: (0,-0.98) -> c1 (-0.90,-0.56) -> c2 (-1.06,0.32) -> (-0.80,0.96)
+            For si = 1 To 13
+                st = CDbl(si) / 14#: su = 1# - st
+                xs(spIdx) = (su * su * su * 0# + 3# * su * su * st * (-0.9#) + 3# * su * st * st * (-1.06) + st * st * st * (-0.8#)) * hw
+                ys(spIdx) = (su * su * su * (-0.98) + 3# * su * su * st * (-0.56) + 3# * su * st * st * 0.32 + st * st * st * 0.96) * hh
+                spIdx = spIdx + 1
+            Next si
         Case "crossbuck"
             ' Official MUTCD R15-1 12-vertex 90-degree X-Crossbuck
             Dim L As Double, t As Double, c45 As Double, n As Double
@@ -763,8 +786,7 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             AppendElem elems, cnt, MakeCircleShape(s * 0.12, -s * 0.09, s * 0.05, 12, origin, angRad, colBlack, colBlack, True, 0)
 
         Case "us_route"
-            ' M1-4 US Route Shield top bar accent
-            AppendElem elems, cnt, MakeBarShape(-w * 0.36, h * 0.22, w * 0.36, h * 0.22, h * 0.04, origin, angRad, fgCol)
+            ' Handled directly as MUTCD M1-4 black plate + white classic U.S. shield cutout in CreateSignCellElement
 
         Case "wheelchair"
             AppendElem elems, cnt, MakeCircleShape(-s * 0.06, -s * 0.12, s * 0.18, 18, origin, angRad, fgCol, fgCol, False, 3)
@@ -837,22 +859,126 @@ Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
 
     ' 1. Outer filled plate
     Dim xs() As Double, ys() As Double, nPts As Long
-    GetShapeVertices sDef.Shape, w, h, 1#, xs, ys, nPts
-    AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, brdCol, bgCol, True, 2)
+    If LCase$(sDef.Shape) = "shield" And LCase$(Trim$(sDef.Symbol)) = "us_route" Then
+        ' Cutout U.S. Route shield: white outer margin (1.00) + thick black inner border band (0.935) + white field (0.855)
+        Dim usHw As Double, usHh As Double, usT As Double, usU As Double, usI As Long, usIdx As Long, usK As Long, usLyr As Long
+        Dim usSc As Double, rUsX(0 To 28) As Double, rUsY(0 To 28) As Double
+        Dim usXs(0 To 55) As Double, usYs(0 To 55) As Double
+        For usLyr = 0 To 2
+            If usLyr = 0 Then
+                usSc = 1#
+            ElseIf usLyr = 1 Then
+                usSc = 0.935
+            Else
+                usSc = 0.855
+            End If
+            usHw = w * 0.5 * usSc: usHh = h * 0.5 * usSc
+            rUsX(0) = 0#: rUsY(0) = 1# * usHh: usIdx = 1
+            For usI = 1 To 6
+                usT = CDbl(usI) / 6#: usU = 1# - usT
+                rUsX(usIdx) = (2# * usU * usT * 0.3# + usT * usT * 0.59) * usHw
+                rUsY(usIdx) = (usU * usU * 1# + 2# * usU * usT * 0.78 + usT * usT * 1#) * usHh
+                usIdx = usIdx + 1
+            Next usI
+            For usI = 1 To 3
+                usT = CDbl(usI) / 3#: usU = 1# - usT
+                rUsX(usIdx) = (usU * usU * 0.59 + 2# * usU * usT * 0.795 + usT * usT * 1#) * usHw
+                rUsY(usIdx) = (usU * usU * 1# + 2# * usU * usT * 0.79 + usT * usT * 0.58) * usHh
+                usIdx = usIdx + 1
+            Next usI
+            For usI = 1 To 7
+                usT = CDbl(usI) / 7#: usU = 1# - usT
+                rUsX(usIdx) = (usU * usU * 1# + 2# * usU * usT * 0.72 + usT * usT * 0.93) * usHw
+                rUsY(usIdx) = (usU * usU * 0.58 + 2# * usU * usT * 0.3# + usT * usT * (-0.02)) * usHh
+                usIdx = usIdx + 1
+            Next usI
+            For usI = 1 To 8
+                usT = CDbl(usI) / 8#: usU = 1# - usT
+                rUsX(usIdx) = (usU * usU * usU * 0.93 + 3# * usU * usU * usT * 1.03 + 3# * usU * usT * usT * 0.9# + usT * usT * usT * 0.44) * usHw
+                rUsY(usIdx) = (usU * usU * usU * (-0.02) + 3# * usU * usU * usT * (-0.3#) + 3# * usU * usT * usT * (-0.78) + usT * usT * usT * (-0.84)) * usHh
+                usIdx = usIdx + 1
+            Next usI
+            For usI = 1 To 4
+                usT = CDbl(usI) / 4#: usU = 1# - usT
+                rUsX(usIdx) = (usU * usU * 0.44 + 2# * usU * usT * 0.16) * usHw
+                rUsY(usIdx) = (usU * usU * (-0.84) + 2# * usU * usT * (-0.86) + usT * usT * (-1#)) * usHh
+                usIdx = usIdx + 1
+            Next usI
+            For usK = 0 To 28
+                usXs(usK) = rUsX(usK): usYs(usK) = rUsY(usK)
+            Next usK
+            usIdx = 29
+            For usK = 27 To 1 Step -1
+                usXs(usIdx) = -rUsX(usK): usYs(usIdx) = rUsY(usK)
+                usIdx = usIdx + 1
+            Next usK
+            If usLyr = 0 Then
+                AppendElem elems, cnt, MakePolyShape(usXs, usYs, 56, origin, angRad, colBlack, colWhite, True, 1)
+            ElseIf usLyr = 1 Then
+                AppendElem elems, cnt, MakePolyShape(usXs, usYs, 56, origin, angRad, colBlack, colBlack, True, 0)
+            Else
+                AppendElem elems, cnt, MakePolyShape(usXs, usYs, 56, origin, angRad, colWhite, colWhite, True, 0)
+            End If
+        Next usLyr
+    Else
+        GetShapeVertices sDef.Shape, w, h, 1#, xs, ys, nPts
+        AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, brdCol, bgCol, True, 2)
 
-    ' 2. Inner MUTCD border (Yield uses solid white inner triangle; M1-1 gets red crown)
-    If LCase$(sDef.Shape) = "yield" Then
+        ' 2. Inner MUTCD border (Yield uses solid white inner triangle; M1-1 gets exact-clipped red crown)
+        If LCase$(sDef.Shape) = "yield" Then
         GetShapeVertices "yield", w, h, 0.74, xs, ys, nPts
         AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, colWhite, colWhite, True, 1)
+    ElseIf LCase$(sDef.Shape) = "shield" And (LCase$(sDef.Symbol) = "interstate" Or InStr(1, sDef.Code, "M1-1", vbTextCompare) > 0) Then
+        Dim colRedCrown As Long
+        colRedCrown = DgnColorFromHex("#C8102E")
+        Dim hwIn As Double, hhIn As Double, divY As Double, tLo As Double, tHi As Double, tMid As Double, uMid As Double, yMid As Double
+        hwIn = (w * 0.5) * 0.92: hhIn = (h * 0.5) * 0.92
+        divY = 0.44 * hhIn
+        tLo = 0#: tHi = 0.55
+        Dim bIter As Long
+        For bIter = 1 To 24
+            tMid = 0.5 * (tLo + tHi): uMid = 1# - tMid
+            yMid = (uMid * uMid * uMid * 0.96 + 3# * uMid * uMid * tMid * 0.32 + 3# * uMid * tMid * tMid * (-0.56) + tMid * tMid * tMid * (-0.98)) * hhIn
+            If yMid > divY Then tLo = tMid Else tHi = tMid
+        Next bIter
+        Dim tDiv As Double, uDiv As Double, divX As Double
+        tDiv = 0.5 * (tLo + tHi): uDiv = 1# - tDiv
+        divX = (uDiv * uDiv * uDiv * 0.8# + 3# * uDiv * uDiv * tDiv * 1.06 + 3# * uDiv * tDiv * tDiv * 0.9#) * hwIn
+
+        Dim cxs(0 To 22) As Double, cys(0 To 22) As Double, ci As Long, cIdx As Long, ct As Double, cu As Double
+        cIdx = 0
+        For ci = 0 To 6
+            ct = CDbl(ci) / 6#: cu = 1# - ct
+            cxs(cIdx) = (cu * cu * (-0.8#) + 2# * cu * ct * (-0.4#)) * hwIn
+            cys(cIdx) = (cu * cu * 0.96 + 2# * cu * ct * 0.8# + ct * ct * 1#) * hhIn
+            cIdx = cIdx + 1
+        Next ci
+        For ci = 1 To 6
+            ct = CDbl(ci) / 6#: cu = 1# - ct
+            cxs(cIdx) = (2# * cu * ct * 0.4# + ct * ct * 0.8#) * hwIn
+            cys(cIdx) = (cu * cu * 1# + 2# * cu * ct * 0.8# + ct * ct * 0.96) * hhIn
+            cIdx = cIdx + 1
+        Next ci
+        For ci = 1 To 5
+            ct = tDiv * (CDbl(ci) / 5#): cu = 1# - ct
+            cxs(cIdx) = (cu * cu * cu * 0.8# + 3# * cu * cu * ct * 1.06 + 3# * cu * ct * ct * 0.9#) * hwIn
+            cys(cIdx) = (cu * cu * cu * 0.96 + 3# * cu * cu * ct * 0.32 + 3# * cu * ct * ct * (-0.56) + ct * ct * ct * (-0.98)) * hhIn
+            cIdx = cIdx + 1
+        Next ci
+        For ci = 5 To 1 Step -1
+            ct = tDiv * (CDbl(ci) / 5#): cu = 1# - ct
+            cxs(cIdx) = -((cu * cu * cu * 0.8# + 3# * cu * cu * ct * 1.06 + 3# * cu * ct * ct * 0.9#) * hwIn)
+            cys(cIdx) = (cu * cu * cu * 0.96 + 3# * cu * cu * ct * 0.32 + 3# * cu * ct * ct * (-0.56) + ct * ct * ct * (-0.98)) * hhIn
+            cIdx = cIdx + 1
+        Next ci
+        AppendElem elems, cnt, MakePolyShape(cxs, cys, cIdx, origin, angRad, colRedCrown, colRedCrown, True, 0)
+        AppendElem elems, cnt, MakeBarShape(-divX, divY, divX, divY, h * 0.022, origin, angRad, colWhite)
+        GetShapeVertices "shield", w, h, 0.92, xs, ys, nPts
+        AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, colWhite, bgCol, False, 2)
     Else
         GetShapeVertices sDef.Shape, w, h, 0.90, xs, ys, nPts
         AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, brdCol, bgCol, False, 2)
     End If
-
-    If LCase$(sDef.Shape) = "shield" And InStr(1, sDef.Code, "M1-1", vbTextCompare) > 0 Then
-        Dim colRedCrown As Long
-        colRedCrown = DgnColorFromHex("#C1121F")
-        AppendElem elems, cnt, MakeRectShape(0#, h * 0.34, w * 0.78, h * 0.22, origin, angRad, colRedCrown, colRedCrown, True, 0)
     End If
 
     If LCase$(sDef.Shape) = "marker_striped" Then
@@ -893,15 +1019,20 @@ Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
         ElseIf sym = "rr" Then
             AppendElem elems, cnt, MakeTextElem("R", -sMin * 0.26, 0#, origin, angRad, sMin * 0.22, fgCol, 0#, serName)
             AppendElem elems, cnt, MakeTextElem("R", sMin * 0.26, 0#, origin, angRad, sMin * 0.22, fgCol, 0#, serName)
-        ElseIf LCase$(sDef.Shape) = "shield" And InStr(1, sDef.Code, "M1-1", vbTextCompare) > 0 Then
-            Dim shLns() As String
+        ElseIf LCase$(sDef.Shape) = "shield" And (sym = "interstate" Or InStr(1, sDef.Code, "M1-1", vbTextCompare) > 0) Then
+            Dim shLns() As String, shNum As String, shNumH As Double
             shLns = Split(leg, vbLf)
-            AppendElem elems, cnt, MakeTextElem("INTERSTATE", 0#, h * 0.34, origin, angRad, sMin * 0.085, colWhite, 0#, "FHWA Series C")
-            If UBound(shLns) >= 1 Then
-                AppendElem elems, cnt, MakeTextElem(shLns(UBound(shLns)), 0#, -h * 0.08, origin, angRad, sMin * 0.34, colWhite, 0#, serName)
-            Else
-                AppendElem elems, cnt, MakeTextElem(leg, 0#, -h * 0.08, origin, angRad, sMin * 0.34, colWhite, 0#, serName)
-            End If
+            shNum = IIf(UBound(shLns) >= 1, shLns(UBound(shLns)), leg)
+            shNumH = IIf(Len(Trim$(shNum)) >= 3, sMin * 0.29, sMin * 0.35)
+            AppendElem elems, cnt, MakeTextElem("INTERSTATE", 0#, h * 0.315, origin, angRad, sMin * 0.088, colWhite, 0#, "FHWA Series C")
+            AppendElem elems, cnt, MakeTextElem(shNum, 0#, -h * 0.11, origin, angRad, shNumH, colWhite, 0#, serName)
+        ElseIf LCase$(sDef.Shape) = "shield" And sym = "us_route" Then
+            Dim usLns() As String, usNum As String, usNumH As Double
+            usLns = Split(leg, vbLf)
+            usNum = IIf(UBound(usLns) >= 1, usLns(UBound(usLns)), leg)
+            usNumH = IIf(Len(Trim$(usNum)) >= 3, sMin * 0.31, sMin * 0.37)
+            AppendElem elems, cnt, MakeTextElem("US", 0#, h * 0.25, origin, angRad, sMin * 0.16, colBlack, 0#, "FHWA Series D")
+            AppendElem elems, cnt, MakeTextElem(usNum, 0#, -h * 0.11, origin, angRad, usNumH, colBlack, 0#, serName)
         ElseIf sym = "one_way_left" Or sym = "one_way_right" Then
             Dim owX As Double
             owX = IIf(sym = "one_way_left", w * 0.12, -w * 0.12)

@@ -1225,6 +1225,248 @@ def build_sign_catalog() -> List[SignDefinition]:
         _vdot("M6-1(V)", "Direction Arrow (Plaque)", "",
               "VDOT Guide & Detour", 21, 15, shape="rect", symbol="arrow_right",
               sec="VWAPM 6I.02", fw="30 x 21", mn="—"),
+
+        # --- Virginia Highways: Primary (Mainline) Interstates (6) ---
+        _vdot("I-64", "Interstate 64 (WV Line to Bowers Hill / Chesapeake)", "64",
+              "Virginia Highways", 24, 24, shape="shield", bg=COL_BLUE, fg=COL_WHITE,
+              border=COL_WHITE, accent=COL_RED, symbol="interstate",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="virginia highway interstate mainline east west covington charlottesville richmond hampton roads chesapeake m1-1"),
+        _vdot("I-66", "Interstate 66 (I-81 Middletown to Washington D.C.)", "66",
+              "Virginia Highways", 24, 24, shape="shield", bg=COL_BLUE, fg=COL_WHITE,
+              border=COL_WHITE, accent=COL_RED, symbol="interstate",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="virginia highway interstate mainline east west northern virginia arlington strasburg middletown m1-1"),
+        _vdot("I-77", "Interstate 77 (NC Line to WV Line / Bland County)", "77",
+              "Virginia Highways", 24, 24, shape="shield", bg=COL_BLUE, fg=COL_WHITE,
+              border=COL_WHITE, accent=COL_RED, symbol="interstate",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="virginia highway interstate mainline north south southwest carroll bland wytheville big walker tunnel m1-1"),
+        _vdot("I-81", "Interstate 81 (Bristol TN Line to Frederick WV Line)", "81",
+              "Virginia Highways", 24, 24, shape="shield", bg=COL_BLUE, fg=COL_WHITE,
+              border=COL_WHITE, accent=COL_RED, symbol="interstate",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="virginia highway interstate mainline north south shenandoah valley bristol roanoke staunton harrisonburg winchester m1-1"),
+        _vdot("I-85", "Interstate 85 (NC Line near Bracey to Petersburg)", "85",
+              "Virginia Highways", 24, 24, shape="shield", bg=COL_BLUE, fg=COL_WHITE,
+              border=COL_WHITE, accent=COL_RED, symbol="interstate",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="virginia highway interstate mainline north south southside bracey petersburg richmond m1-1"),
+        _vdot("I-95", "Interstate 95 (NC Line Emporia to Woodrow Wilson Bridge)", "95",
+              "Virginia Highways", 24, 24, shape="shield", bg=COL_BLUE, fg=COL_WHITE,
+              border=COL_WHITE, accent=COL_RED, symbol="interstate",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="virginia highway interstate mainline north south emporia petersburg richmond fredericksburg alexandria northern virginia m1-1"),
+
+        # --- Virginia Highways: Auxiliary (3-Digit Loop & Spur) Interstates (10) ---
+        _vdot("I-195", "Interstate 195 (Downtown Expressway to Bryan Park, Richmond)", "195",
+              "Virginia Highways", 30, 24, shape="shield", bg=COL_BLUE, fg=COL_WHITE,
+              border=COL_WHITE, accent=COL_RED, symbol="interstate",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="virginia highway interstate auxiliary spur richmond downtown expressway bryan park m1-1"),
+        _vdot("I-264", "Interstate 264 (Bowers Hill to Virginia Beach Oceanfront)", "264",
+              "Virginia Highways", 30, 24, shape="shield", bg=COL_BLUE, fg=COL_WHITE,
+              border=COL_WHITE, accent=COL_RED, symbol="interstate",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="virginia highway interstate auxiliary hampton roads chesapeake portsmouth norfolk virginia beach m1-1"),
+        _vdot("I-295", "Interstate 295 (Richmond-Petersburg Eastern Bypass)", "295",
+              "Virginia Highways", 30, 24, shape="shield", bg=COL_BLUE, fg=COL_WHITE,
+              border=COL_WHITE, accent=COL_RED, symbol="interstate",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="virginia highway interstate auxiliary bypass loop richmond petersburg short pump m1-1"),
+        _vdot("I-381", "Interstate 381 (Commonwealth Ave Spur, Bristol)", "381",
+              "Virginia Highways", 30, 24, shape="shield", bg=COL_BLUE, fg=COL_WHITE,
+              border=COL_WHITE, accent=COL_RED, symbol="interstate",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="virginia highway interstate auxiliary spur bristol commonwealth ave m1-1"),
+        _vdot("I-395", "Interstate 395 (Shirley Highway, Springfield to D.C.)", "395",
+              "Virginia Highways", 30, 24, shape="shield", bg=COL_BLUE, fg=COL_WHITE,
+              border=COL_WHITE, accent=COL_RED, symbol="interstate",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="virginia highway interstate auxiliary spur shirley highway northern virginia springfield alexandria arlington m1-1"),
+        _vdot("I-464", "Interstate 464 (Chesapeake to Downtown Norfolk Connector)", "464",
+              "Virginia Highways", 30, 24, shape="shield", bg=COL_BLUE, fg=COL_WHITE,
+              border=COL_WHITE, accent=COL_RED, symbol="interstate",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="virginia highway interstate auxiliary connector hampton roads chesapeake norfolk portsmouth m1-1"),
+        _vdot("I-495", "Interstate 495 (Capital Beltway, Northern Virginia)", "495",
+              "Virginia Highways", 30, 24, shape="shield", bg=COL_BLUE, fg=COL_WHITE,
+              border=COL_WHITE, accent=COL_RED, symbol="interstate",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="virginia highway interstate auxiliary loop capital beltway northern virginia mclean alexandria springfield m1-1"),
+        _vdot("I-564", "Interstate 564 (Naval Station Norfolk Spur)", "564",
+              "Virginia Highways", 30, 24, shape="shield", bg=COL_BLUE, fg=COL_WHITE,
+              border=COL_WHITE, accent=COL_RED, symbol="interstate",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="virginia highway interstate auxiliary spur hampton roads naval station norfolk m1-1"),
+        _vdot("I-581", "Interstate 581 (Downtown Roanoke Spur)", "581",
+              "Virginia Highways", 30, 24, shape="shield", bg=COL_BLUE, fg=COL_WHITE,
+              border=COL_WHITE, accent=COL_RED, symbol="interstate",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="virginia highway interstate auxiliary spur roanoke us 220 elm ave m1-1"),
+        _vdot("I-664", "Interstate 664 (Hampton Roads Beltway / Monitor-Merrimac)", "664",
+              "Virginia Highways", 30, 24, shape="shield", bg=COL_BLUE, fg=COL_WHITE,
+              border=COL_WHITE, accent=COL_RED, symbol="interstate",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="virginia highway interstate auxiliary loop hampton roads beltway chesapeake hampton monitor merrimac m1-1"),
+
+        # =====================================================================
+        # US ROUTES IN VIRGINIA — Primary (1- & 2-Digit) U.S. Routes (17)
+        # =====================================================================
+        _vdot("US 1", "U.S. Route 1 (NC Line Palmer Springs to D.C. 14th St Bridge)", "1",
+              "US Routes in Virginia", 24, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="us route virginia primary north south south hill petersburg richmond fredericksburg alexandria arlington m1-4"),
+        _vdot("US 11", "U.S. Route 11 (Bristol to WV Line / Shenandoah Valley)", "11",
+              "US Routes in Virginia", 24, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="us route virginia primary north south bristol roanoke lexington staunton winchester shenandoah valley m1-4"),
+        _vdot("US 11E", "U.S. Route 11E (Bristol TN Line / Commonwealth Ave)", "11E",
+              "US Routes in Virginia", 30, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="us route virginia primary east split bristol commonwealth ave m1-4"),
+        _vdot("US 11W", "U.S. Route 11W (Bristol TN Line / Euclid Ave)", "11W",
+              "US Routes in Virginia", 30, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="us route virginia primary west split bristol euclid ave m1-4"),
+        _vdot("US 13", "U.S. Route 13 (NC Line Suffolk to MD Line Eastern Shore)", "13",
+              "US Routes in Virginia", 24, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="us route virginia primary north south suffolk hampton roads chesapeake bay bridge tunnel eastern shore m1-4"),
+        _vdot("US 15", "U.S. Route 15 (NC Line Clarksville to MD Point of Rocks)", "15",
+              "US Routes in Virginia", 24, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="us route virginia primary north south piedmont clarksville farmville culpeper warrenton leesburg m1-4"),
+        _vdot("US 17", "U.S. Route 17 (NC Line Chesapeake to Winchester)", "17",
+              "US Routes in Virginia", 24, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="us route virginia primary north south chesapeake hampton roads gloucester tappahannock fredericksburg warrenton winchester m1-4"),
+        _vdot("US 19", "U.S. Route 19 (Bristol TN Line to Bluefield WV Line)", "19",
+              "US Routes in Virginia", 24, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="us route virginia primary north south southwest bristol abingdon lebanon tazewell bluefield m1-4"),
+        _vdot("US 21", "U.S. Route 21 (NC Line Grayson County to Wytheville)", "21",
+              "US Routes in Virginia", 24, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="us route virginia primary north south blue ridge grayson independence speedwell wytheville m1-4"),
+        _vdot("US 23", "U.S. Route 23 (Weber City TN Line to Pound Gap KY Line)", "23",
+              "US Routes in Virginia", 24, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="us route virginia primary north south southwest weber city gate city duffield norton wise pound m1-4"),
+        _vdot("US 29", "U.S. Route 29 (NC Line Danville to D.C. Key Bridge)", "29",
+              "US Routes in Virginia", 24, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="us route virginia primary north south piedmont danville lynchburg charlottesville culpeper warrenton northern virginia rosslyn m1-4"),
+        _vdot("US 33", "U.S. Route 33 (WV Line Shenandoah Mtn to Richmond)", "33",
+              "US Routes in Virginia", 24, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="us route virginia primary east west harrisonburg swift run gap skyline drive stanardsville louisa richmond m1-4"),
+        _vdot("US 48", "U.S. Route 48 (Corridor H: WV Line to I-81 Strasburg)", "48",
+              "US Routes in Virginia", 24, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="us route virginia primary east west corridor h strasburg shenandoah valley m1-4"),
+        _vdot("US 50", "U.S. Route 50 (WV Line Gore to D.C. Roosevelt Bridge)", "50",
+              "US Routes in Virginia", 24, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="us route virginia primary east west gore winchester middleburg fairfax falls church arlington m1-4"),
+        _vdot("US 52", "U.S. Route 52 (NC Line Cana to WV East River Mtn)", "52",
+              "US Routes in Virginia", 24, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="us route virginia primary north south cana hillsville wytheville bland bluefield m1-4"),
+        _vdot("US 58", "U.S. Route 58 (Cumberland Gap to Virginia Beach)", "58",
+              "US Routes in Virginia", 24, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="us route virginia primary east west longest highway cumberland gap bristol galax martinsville danville south hill emporia suffolk norfolk virginia beach m1-4"),
+        _vdot("US 60", "U.S. Route 60 (WV Line Callaghan to Virginia Beach)", "60",
+              "US Routes in Virginia", 24, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="36 x 36", mn="24 x 24",
+              kw="us route virginia primary east west covington lexington amherst richmond williamsburg newport news norfolk rudee inlet m1-4"),
+
+        # =====================================================================
+        # US ROUTES IN VIRGINIA — Auxiliary (3-Digit) U.S. Routes (13)
+        # =====================================================================
+        _vdot("US 211", "U.S. Route 211 (New Market to Warrenton / Luray)", "211",
+              "US Routes in Virginia", 30, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="us route virginia auxiliary new market massanutten thornton gap shenandoah luray sperryville warrenton m1-4"),
+        _vdot("US 219", "U.S. Route 219 (Rich Creek to WV Line / Giles County)", "219",
+              "US Routes in Virginia", 30, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="us route virginia auxiliary rich creek giles county new river peterstown m1-4"),
+        _vdot("US 220", "U.S. Route 220 (NC Line Ridgeway to WV Line Monterey)", "220",
+              "US Routes in Virginia", 30, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="us route virginia auxiliary ridgeway martinsville roanoke clifton forge warm springs monterey highland m1-4"),
+        _vdot("US 221", "U.S. Route 221 (NC Line Independence to Lynchburg)", "221",
+              "US Routes in Virginia", 30, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="us route virginia auxiliary independence hillsville floyd roanoke bedford lynchburg m1-4"),
+        _vdot("US 250", "U.S. Route 250 (WV Line Monterey Mtn to Richmond)", "250",
+              "US Routes in Virginia", 30, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="us route virginia auxiliary monterey staunton waynesboro rockfish gap charlottesville richmond m1-4"),
+        _vdot("US 258", "U.S. Route 258 (NC Line Franklin to Fort Monroe Hampton)", "258",
+              "US Routes in Virginia", 30, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="us route virginia auxiliary franklin smithfield james river bridge newport news hampton fort monroe m1-4"),
+        _vdot("US 301", "U.S. Route 301 (NC Line Emporia to MD Nice Bridge)", "301",
+              "US Routes in Virginia", 30, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="us route virginia auxiliary emporia petersburg richmond bowling green dahlgren m1-4"),
+        _vdot("US 340", "U.S. Route 340 (Greenville to WV Line / Page Valley)", "340",
+              "US Routes in Virginia", 30, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="us route virginia auxiliary greenville waynesboro luray front royal berryville page valley harpers ferry m1-4"),
+        _vdot("US 360", "U.S. Route 360 (Danville to Reedville / Northern Neck)", "360",
+              "US Routes in Virginia", 30, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="us route virginia auxiliary danville south boston burkeville richmond mechanicsville tappahannock reedville northern neck m1-4"),
+        _vdot("US 421", "U.S. Route 421 (Bristol TN Line to Pennington Gap KY)", "421",
+              "US Routes in Virginia", 30, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="us route virginia auxiliary southwest bristol gate city weber city duffield pennington gap st charles m1-4"),
+        _vdot("US 460", "U.S. Route 460 (KY/WV Line to Norfolk)", "460",
+              "US Routes in Virginia", 30, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="us route virginia auxiliary breaks park bluefield glen lyn blacksburg roanoke lynchburg farmville petersburg suffolk norfolk m1-4"),
+        _vdot("US 501", "U.S. Route 501 (NC Line South Boston to Buena Vista)", "501",
+              "US Routes in Virginia", 30, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="us route virginia auxiliary south boston brookneal lynchburg glasgow james river buena vista m1-4"),
+        _vdot("US 522", "U.S. Route 522 (Powhatan to WV Line Cross Junction)", "522",
+              "US Routes in Virginia", 30, 24, shape="shield", bg=COL_WHITE, fg=COL_BLACK,
+              border=COL_BLACK, symbol="us_route",
+              sec="MUTCD 2D.11 / VDOT", fw="45 x 36", mn="30 x 24",
+              kw="us route virginia auxiliary powhatan goochland culpeper front royal winchester cross junction m1-4"),
     ]
     return signs
 
@@ -1242,6 +1484,8 @@ CATEGORIES_ORDER = [
     "VDOT Regulatory",
     "VDOT Warning / TTC",
     "VDOT Guide & Detour",
+    "Virginia Highways",
+    "US Routes in Virginia",
 ]
 
 STANDARDS_ORDER = [
@@ -1313,13 +1557,29 @@ def _make_pennant(rect: QRectF) -> QPolygonF:
     ])
 
 
-def _make_shield(rect: QRectF) -> QPainterPath:
+def _make_us_shield(rect: QRectF, inset_scale: float = 1.0) -> QPainterPath:
+    """Cutout U.S. Route shield matching reference: twin top scallops, 45° upper bevels, concave waist, broad belly, ogee point."""
     path = QPainterPath()
     x, y, w, h = rect.x(), rect.y(), rect.width(), rect.height()
-    path.moveTo(x + w * 0.10, y + h * 0.12)
-    path.quadTo(x + w * 0.50, y, x + w * 0.90, y + h * 0.12)
-    path.cubicTo(x + w * 1.0, y + h * 0.55, x + w * 0.78, y + h * 0.85, x + w * 0.50, y + h * 0.98)
-    path.cubicTo(x + w * 0.22, y + h * 0.85, x, y + h * 0.55, x + w * 0.10, y + h * 0.12)
+    cx, cy = x + w * 0.5, y + h * 0.5
+    hw, hh = w * 0.5 * inset_scale, h * 0.5 * inset_scale
+    pts = _us_shield_vertices_local(hw, hh)
+    path.moveTo(cx + pts[0][0], cy - pts[0][1])
+    for px, py in pts[1:]:
+        path.lineTo(cx + px, cy - py)
+    path.closeSubpath()
+    return path
+
+
+def _make_shield(rect: QRectF) -> QPainterPath:
+    """Official MUTCD M1-1 Interstate shield silhouette with top twin scallops and smooth curved sides."""
+    path = QPainterPath()
+    x, y, w, h = rect.x(), rect.y(), rect.width(), rect.height()
+    path.moveTo(x + w * 0.10, y + h * 0.02)
+    path.quadTo(x + w * 0.30, y + h * 0.10, x + w * 0.50, y + h * 0.00)
+    path.quadTo(x + w * 0.70, y + h * 0.10, x + w * 0.90, y + h * 0.02)
+    path.cubicTo(x + w * 1.03, y + h * 0.34, x + w * 0.95, y + h * 0.78, x + w * 0.50, y + h * 0.99)
+    path.cubicTo(x + w * 0.05, y + h * 0.78, x - w * 0.03, y + h * 0.34, x + w * 0.10, y + h * 0.02)
     path.closeSubpath()
     return path
 
@@ -2304,21 +2564,52 @@ def render_sign_pixmap(
         inner = QRectF(rect.left() + sw * 0.06, rect.top() + sh * 0.28, sw * 0.62, sh * 0.44)
 
     elif sign.shape == "shield":
-        path = _make_shield(rect)
-        p.setPen(QPen(border, stroke_w))
-        p.setBrush(QBrush(bg))
-        p.drawPath(path)
-        if sign.accent_color:
-            p.save()
-            p.setClipPath(path)
+        if sign.symbol == "us_route":
+            # Cutout U.S. Route shield: white outer margin + thick black inner border band + "US" header + numeral
+            outer_path = _make_us_shield(rect, 1.0)
+            p.setPen(QPen(QColor("#222222"), 1.0))
+            p.setBrush(QBrush(QColor(COL_WHITE)))
+            p.drawPath(outer_path)
+            blk_path = _make_us_shield(rect, 0.935)
             p.setPen(Qt.NoPen)
-            p.setBrush(QBrush(QColor(sign.accent_color)))
-            p.drawRect(QRectF(rect.left(), rect.top(), sw, sh * 0.28))
-            p.restore()
+            p.setBrush(QBrush(QColor("#111111")))
+            p.drawPath(blk_path)
+            in_path = _make_us_shield(rect, 0.855)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(QColor(COL_WHITE)))
+            p.drawPath(in_path)
+            # Bold black "US" header in upper shield zone
+            p.setPen(QPen(QColor("#111111")))
+            f_us = QFont("Arial", 10, QFont.Bold)
+            f_us.setPixelSize(max(7, int(sh * 0.19)))
+            p.setFont(f_us)
+            p.drawText(QRectF(rect.left() + sw * 0.22, rect.top() + sh * 0.14, sw * 0.56, sh * 0.24), Qt.AlignCenter, "US")
+            inner = QRectF(rect.left() + sw * 0.16, rect.top() + sh * 0.36, sw * 0.68, sh * 0.44)
+        else:
+            path = _make_shield(rect)
             p.setPen(QPen(border, stroke_w))
-            p.setBrush(Qt.NoBrush)
+            p.setBrush(QBrush(bg))
             p.drawPath(path)
-        inner = QRectF(rect.left() + sw * 0.16, rect.top() + sh * 0.30, sw * 0.68, sh * 0.52)
+            if sign.accent_color:
+                p.save()
+                p.setClipPath(path)
+                p.setPen(Qt.NoPen)
+                p.setBrush(QBrush(QColor(sign.accent_color)))
+                p.drawRect(QRectF(rect.left(), rect.top(), sw, sh * 0.28))
+                if sign.symbol == "interstate":
+                    p.setPen(QPen(QColor(COL_WHITE), max(1.0, stroke_w * 0.85)))
+                    p.drawLine(QPointF(rect.left(), rect.top() + sh * 0.28), QPointF(rect.right(), rect.top() + sh * 0.28))
+                    p.setPen(QPen(QColor(COL_WHITE)))
+                    f_hdr = QFont("Arial Narrow", 8, QFont.Bold)
+                    f_hdr.setPixelSize(max(6, int(sh * 0.105)))
+                    f_hdr.setStretch(82)
+                    p.setFont(f_hdr)
+                    p.drawText(QRectF(rect.left() + sw * 0.12, rect.top() + sh * 0.08, sw * 0.76, sh * 0.18), Qt.AlignCenter, "INTERSTATE")
+                p.restore()
+                p.setPen(QPen(border, stroke_w))
+                p.setBrush(Qt.NoBrush)
+                p.drawPath(path)
+            inner = QRectF(rect.left() + sw * 0.17, rect.top() + sh * 0.31, sw * 0.66, sh * 0.48)
 
     elif sign.shape == "crossbuck":
         # Official MUTCD R15-1: 12-vertex 90° X-shaped Crossbuck (48"x9" blades at ±45°)
@@ -2517,6 +2808,139 @@ def _rotate_pt(x: float, y: float, angle_rad: float, cx: float, cy: float, cz: f
     return DPoint3d(cx + rx, cy + ry, cz)
 
 
+def _quad_pt(p0, p1, p2, t: float) -> Tuple[float, float]:
+    u = 1.0 - t
+    return (
+        u * u * p0[0] + 2.0 * u * t * p1[0] + t * t * p2[0],
+        u * u * p0[1] + 2.0 * u * t * p1[1] + t * t * p2[1],
+    )
+
+
+def _cubic_pt(p0, p1, p2, p3, t: float) -> Tuple[float, float]:
+    u = 1.0 - t
+    return (
+        u**3 * p0[0] + 3.0 * u**2 * t * p1[0] + 3.0 * u * t**2 * p2[0] + t**3 * p3[0],
+        u**3 * p0[1] + 3.0 * u**2 * t * p1[1] + 3.0 * u * t**2 * p2[1] + t**3 * p3[1],
+    )
+
+
+def _rounded_rect_vertices_local(w: float, h: float, radius: float, segs_per_corner: int = 5) -> List[Tuple[float, float]]:
+    """Rounded-corner rectangle polygon (Y-up DGN)."""
+    hw, hh = w * 0.5, h * 0.5
+    r = max(0.0, min(radius, hw * 0.45, hh * 0.45))
+    corners = [
+        (hw - r, hh - r, 0.0, math.pi * 0.5),
+        (-hw + r, hh - r, math.pi * 0.5, math.pi),
+        (-hw + r, -hh + r, math.pi, math.pi * 1.5),
+        (hw - r, -hh + r, math.pi * 1.5, math.pi * 2.0),
+    ]
+    pts: List[Tuple[float, float]] = []
+    for cx_c, cy_c, a0, a1 in corners:
+        for i in range(segs_per_corner + 1):
+            a = a0 + (a1 - a0) * (i / float(segs_per_corner))
+            pts.append((cx_c + r * math.cos(a), cy_c + r * math.sin(a)))
+    return pts
+
+
+def _us_shield_vertices_local(hw: float, hh: float) -> List[Tuple[float, float]]:
+    """Cutout U.S. Route shield polygon (56 smooth vertices, Y-up DGN) matching reference image."""
+    # Right half from top center crest down to bottom ogee point
+    tc = (0.0, 1.00 * hh)
+    tr_c = (0.30 * hw, 0.78 * hh)
+    tr_s = (0.59 * hw, 1.00 * hh)
+    # Diagonal upper-right bevel from top-right peak to side point
+    rn_c = (0.795 * hw, 0.79 * hh)
+    rn_e = (1.00 * hw, 0.58 * hh)
+    # Deep concave upper-side notch curving inward to narrow waist then out to belly
+    rw_c = (0.72 * hw, 0.30 * hh)
+    rw_b = (0.93 * hw, -0.02 * hh)
+    # Broad, full rounded lower belly
+    rb_1 = (1.03 * hw, -0.30 * hh)
+    rb_2 = (0.90 * hw, -0.78 * hh)
+    rb_e = (0.44 * hw, -0.84 * hh)
+    # Bottom concave ogee point
+    bo_c = (0.16 * hw, -0.86 * hh)
+    bot = (0.0, -1.00 * hh)
+
+    right_pts: List[Tuple[float, float]] = [tc]
+    for i in range(1, 7):
+        right_pts.append(_quad_pt(tc, tr_c, tr_s, i / 6.0))
+    for i in range(1, 4):
+        right_pts.append(_quad_pt(tr_s, rn_c, rn_e, i / 3.0))
+    for i in range(1, 8):
+        right_pts.append(_quad_pt(rn_e, rw_c, rw_b, i / 7.0))
+    for i in range(1, 9):
+        right_pts.append(_cubic_pt(rw_b, rb_1, rb_2, rb_e, i / 8.0))
+    for i in range(1, 5):
+        right_pts.append(_quad_pt(rb_e, bo_c, bot, i / 4.0))
+
+    pts = list(right_pts)
+    for px, py in reversed(right_pts[1:-1]):
+        pts.append((-px, py))
+    return pts
+
+
+def _shield_vertices_local(hw: float, hh: float) -> List[Tuple[float, float]]:
+    """Official MUTCD M1-1 Interstate shield polygon (40 smooth vertices, Y-up DGN)."""
+    tl = (-0.80 * hw, 0.96 * hh)
+    tc = (0.0, 1.00 * hh)
+    tr = (0.80 * hw, 0.96 * hh)
+    lc = (-0.40 * hw, 0.80 * hh)
+    rc = (0.40 * hw, 0.80 * hh)
+    r1 = (1.06 * hw, 0.32 * hh)
+    r2 = (0.90 * hw, -0.56 * hh)
+    bot = (0.0, -0.98 * hh)
+    l2 = (-0.90 * hw, -0.56 * hh)
+    l1 = (-1.06 * hw, 0.32 * hh)
+
+    pts: List[Tuple[float, float]] = []
+    for i in range(0, 7):
+        pts.append(_quad_pt(tl, lc, tc, i / 6.0))
+    for i in range(1, 7):
+        pts.append(_quad_pt(tc, rc, tr, i / 6.0))
+    for i in range(1, 15):
+        pts.append(_cubic_pt(tr, r1, r2, bot, i / 14.0))
+    for i in range(1, 14):
+        pts.append(_cubic_pt(bot, l2, l1, tl, i / 14.0))
+    return pts
+
+
+def _interstate_crown_local(hw: float, hh: float) -> Tuple[List[Tuple[float, float]], float, float]:
+    """Return (crown_polygon_pts, div_y, div_x) clipped exactly to the inner shield curve."""
+    tl = (-0.80 * hw, 0.96 * hh)
+    tc = (0.0, 1.00 * hh)
+    tr = (0.80 * hw, 0.96 * hh)
+    lc = (-0.40 * hw, 0.80 * hh)
+    rc = (0.40 * hw, 0.80 * hh)
+    r1 = (1.06 * hw, 0.32 * hh)
+    r2 = (0.90 * hw, -0.56 * hh)
+    bot = (0.0, -0.98 * hh)
+
+    div_y = 0.44 * hh
+    # Binary search t on right cubic where y == div_y
+    lo, hi = 0.0, 0.55
+    for _ in range(24):
+        mid = 0.5 * (lo + hi)
+        if _cubic_pt(tr, r1, r2, bot, mid)[1] > div_y:
+            lo = mid
+        else:
+            hi = mid
+    t_div = 0.5 * (lo + hi)
+    div_x = _cubic_pt(tr, r1, r2, bot, t_div)[0]
+
+    pts: List[Tuple[float, float]] = []
+    for i in range(0, 7):
+        pts.append(_quad_pt(tl, lc, tc, i / 6.0))
+    for i in range(1, 7):
+        pts.append(_quad_pt(tc, rc, tr, i / 6.0))
+    for i in range(1, 6):
+        pts.append(_cubic_pt(tr, r1, r2, bot, t_div * (i / 5.0)))
+    for i in range(5, 0, -1):
+        px, py = _cubic_pt(tr, r1, r2, bot, t_div * (i / 5.0))
+        pts.append((-px, py))
+    return pts, div_y, div_x
+
+
 def _shape_vertices_local(shape: str, w: float, h: float, scale_inset: float = 1.0) -> List[Tuple[float, float]]:
     hw = (w * scale_inset) / 2.0
     hh = (h * scale_inset) / 2.0
@@ -2546,11 +2970,7 @@ def _shape_vertices_local(shape: str, w: float, h: float, scale_inset: float = 1
             for i in range(32)
         ]
     elif shape == "shield":
-        return [
-            (-hw * 0.80, hh * 0.78), (0.0, hh), (hw * 0.80, hh * 0.78),
-            (hw * 0.95, hh * 0.10), (hw * 0.65, -hh * 0.55), (0.0, -hh),
-            (-hw * 0.65, -hh * 0.55), (-hw * 0.95, hh * 0.10),
-        ]
+        return _shield_vertices_local(hw, hh)
     elif shape == "crossbuck":
         # Official MUTCD R15-1: 12-vertex 90° X-shaped Crossbuck (48"x9" blades at ±45°)
         s = min(w, h)
@@ -3277,13 +3697,16 @@ def _add_dgn_symbol(
         return True
 
     if sym == "interstate":
-        # Red top crown band inside the Interstate shield
-        _add_poly([
-            (-w_uor * 0.43, h_uor * 0.42),
-            (w_uor * 0.43, h_uor * 0.42),
-            (w_uor * 0.45, h_uor * 0.22),
-            (-w_uor * 0.45, h_uor * 0.22),
-        ], fill_c=col_red, stroke_c=col_white, weight=1)
+        # Official MUTCD M1-1 red top crown clipped cleanly inside the inner shield contour
+        hw_in = (w_uor * 0.5) * 0.92
+        hh_in = (h_uor * 0.5) * 0.92
+        crown_pts, div_y, div_x = _interstate_crown_local(hw_in, hh_in)
+        _add_poly(crown_pts, fill_c=col_red, stroke_c=col_red, weight=0)
+        # White horizontal divider bar between red crown and blue body
+        _add_bar(-div_x, div_y, div_x, div_y, max(h_uor * 0.022, 1.0), col=col_white)
+        # Re-stroke inner white border on top so it cleanly frames both red crown and blue body
+        inner_pts = _shape_vertices_local("shield", w_uor, h_uor, 0.92)
+        _add_poly(inner_pts, fill_c=None, stroke_c=col_white, weight=2)
         return True
 
     if sym in _FHWA_PERSON_SILHOUETTES:
@@ -3462,16 +3885,33 @@ def build_sign_cell(
     NormalCellHeaderHandler.CreateOrphanCellElement(cell_eeh, cell_name, is3d, dgn_model)
 
     # 1. Outer filled plate
-    outer_pts = _shape_vertices_local(sign.shape, w_uor, h_uor, 1.0)
-    outer_shape = _create_poly_shape(outer_pts, origin, angle_rad, is3d, dgn_model, border_col, bg_col, weight=2)
-    if outer_shape is not None:
-        NormalCellHeaderHandler.AddChildElement(cell_eeh, outer_shape)
+    if sign.shape == "shield" and sign.symbol == "us_route":
+        # Cutout U.S. Route shield: white outer margin + thick black inner border band + white field
+        col_blk = _get_dgn_color(COL_BLACK, dgn_file)
+        col_wht = _get_dgn_color(COL_WHITE, dgn_file)
+        us_outer = _us_shield_vertices_local(w_uor * 0.5, h_uor * 0.5)
+        us_blk = _us_shield_vertices_local(w_uor * 0.5 * 0.935, h_uor * 0.5 * 0.935)
+        us_inner = _us_shield_vertices_local(w_uor * 0.5 * 0.855, h_uor * 0.5 * 0.855)
+        for pts_layer, sc_col, fl_col, wt in (
+            (us_outer, col_blk, col_wht, 1),
+            (us_blk, col_blk, col_blk, 0),
+            (us_inner, col_wht, col_wht, 0),
+        ):
+            sh_layer = _create_poly_shape(pts_layer, origin, angle_rad, is3d, dgn_model, sc_col, fl_col, weight=wt)
+            if sh_layer is not None:
+                NormalCellHeaderHandler.AddChildElement(cell_eeh, sh_layer)
+    else:
+        outer_pts = _shape_vertices_local(sign.shape, w_uor, h_uor, 1.0)
+        outer_shape = _create_poly_shape(outer_pts, origin, angle_rad, is3d, dgn_model, border_col, bg_col, weight=2)
+        if outer_shape is not None:
+            NormalCellHeaderHandler.AddChildElement(cell_eeh, outer_shape)
 
-    # 2. Inner MUTCD border outline
-    inner_pts = _shape_vertices_local(sign.shape, w_uor, h_uor, 0.90)
-    inner_shape = _create_poly_shape(inner_pts, origin, angle_rad, is3d, dgn_model, border_col, None, weight=2)
-    if inner_shape is not None:
-        NormalCellHeaderHandler.AddChildElement(cell_eeh, inner_shape)
+        # 2. Inner MUTCD border outline
+        inner_scale = 0.92 if sign.shape == "shield" else 0.90
+        inner_pts = _shape_vertices_local(sign.shape, w_uor, h_uor, inner_scale)
+        inner_shape = _create_poly_shape(inner_pts, origin, angle_rad, is3d, dgn_model, border_col, None, weight=2)
+        if inner_shape is not None:
+            NormalCellHeaderHandler.AddChildElement(cell_eeh, inner_shape)
 
     # 3. Vector MUTCD/VDOT symbol (if applicable)
     sym_drawn = _add_dgn_symbol(
@@ -3510,6 +3950,34 @@ def build_sign_cell(
                     NormalCellHeaderHandler.AddChildElement(cell_eeh, t_eeh)
             lines = []
             positions = []
+        elif sym_drawn and sym == "interstate":
+            # Official MUTCD M1-1: white "INTERSTATE" in red crown + centered route numeral in blue field
+            txt_col = _get_dgn_color(COL_WHITE, dgn_file)
+            hdr_spec = FHWA_SERIES_SPECS.get("Series C", font_spec)
+            hdr_eeh = _create_text_child(
+                "INTERSTATE", 0.0, h_uor * 0.315, origin, angle_rad, min(w_uor, h_uor) * 0.088,
+                txt_col, dgn_model, font_spec=hdr_spec,
+            )
+            if hdr_eeh is not None:
+                NormalCellHeaderHandler.AddChildElement(cell_eeh, hdr_eeh)
+            num_txt = lines[-1]
+            lines = [num_txt]
+            text_h = min(w_uor, h_uor) * (0.29 if len(num_txt) >= 3 else 0.35)
+            positions = [(0.0, -h_uor * 0.11)]
+        elif sym == "us_route":
+            # Cutout U.S. Route shield: bold black "US" at top + bold black route numeral centered in lower belly
+            txt_col = _get_dgn_color(COL_BLACK, dgn_file)
+            us_hdr_spec = FHWA_SERIES_SPECS.get("Series D", font_spec)
+            us_hdr_eeh = _create_text_child(
+                "US", 0.0, h_uor * 0.25, origin, angle_rad, min(w_uor, h_uor) * 0.16,
+                txt_col, dgn_model, font_spec=us_hdr_spec,
+            )
+            if us_hdr_eeh is not None:
+                NormalCellHeaderHandler.AddChildElement(cell_eeh, us_hdr_eeh)
+            num_txt = lines[-1]
+            lines = [num_txt]
+            text_h = min(w_uor, h_uor) * (0.31 if len(num_txt) >= 3 else 0.37)
+            positions = [(0.0, -h_uor * 0.11)]
         elif sym_drawn and sym == "do_not_enter":
             # White "DO NOT" above the white bar, "ENTER" below the white bar inside the red circle
             s_min = min(w_uor, h_uor)
@@ -5081,8 +5549,18 @@ class SignLibraryWindow(QMainWindow):
         self.std_combo = QComboBox()
         self.std_combo.addItems(STANDARDS_ORDER)
         self.std_combo.setMinimumWidth(145)
+        self.std_combo.setToolTip("Filter by Standard (MUTCD / VDOT VWAPM)")
         self.std_combo.currentTextChanged.connect(self._apply_filters)
         hlay.addWidget(self.std_combo)
+
+        # Category Dropdown
+        self.cat_combo = QComboBox()
+        self.cat_combo.addItems(CATEGORIES_ORDER)
+        self.cat_combo.setMinimumWidth(185)
+        self.cat_combo.setMaxVisibleItems(16)
+        self.cat_combo.setToolTip("Filter by Sign Category")
+        self.cat_combo.currentTextChanged.connect(self._set_category)
+        hlay.addWidget(self.cat_combo)
 
         # Live Search Bar
         self.search_edit = QLineEdit()
@@ -5114,33 +5592,6 @@ class SignLibraryWindow(QMainWindow):
         vdot_bar.setFixedHeight(3)
         vdot_bar.setStyleSheet("background-color: #F58025;")
         root.addWidget(vdot_bar)
-
-        # ---- Category Pill Strip ----
-        cat_bar = QScrollArea()
-        cat_bar.setObjectName("CategoryBar")
-        cat_bar.setWidgetResizable(True)
-        cat_bar.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-        cat_bar.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        cat_bar.setFixedHeight(44)
-
-        cat_container = QWidget()
-        cat_lay = QHBoxLayout(cat_container)
-        cat_lay.setContentsMargins(12, 6, 12, 6)
-        cat_lay.setSpacing(6)
-        self.cat_group = QButtonGroup(self)
-        self.cat_group.setExclusive(True)
-        for cat in CATEGORIES_ORDER:
-            btn = QPushButton(cat.replace("&", "&&"))
-            btn.setObjectName("CategoryPill")
-            btn.setCheckable(True)
-            if cat == "All":
-                btn.setChecked(True)
-            btn.clicked.connect(lambda checked, c=cat: self._set_category(c))
-            self.cat_group.addButton(btn)
-            cat_lay.addWidget(btn)
-        cat_lay.addStretch()
-        cat_bar.setWidget(cat_container)
-        root.addWidget(cat_bar)
 
         # ---- Main Splitter: Left Sign Grid + Right Inspector ----
         self.splitter = QSplitter(Qt.Horizontal)

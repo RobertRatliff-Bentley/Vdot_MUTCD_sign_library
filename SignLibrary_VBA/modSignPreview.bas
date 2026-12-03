@@ -740,9 +740,7 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
             DrawCenteredTextBox hdc, "35", CLng(cx - sw * 0.30), CLng(cy - sh * 0.02), CLng(cx + sw * 0.30), CLng(cy + sh * 0.30), colYel, CLng(sh * 0.24)
 
         Case "interstate", "us_route"
-            If symL = "us_route" Then
-                DrawThickLine hdc, CLng(cx - sw * 0.36), CLng(cy - sh * 0.22), CLng(cx + sw * 0.36), CLng(cy - sh * 0.22), fgCol, 2
-            End If
+            ' Shield crowns and classic U.S. Route shield cutouts are drawn directly in Case "shield"
 
         Case "wheelchair"
             DrawFilledCircle hdc, CLng(cx - s * 0.06), CLng(cy + s * 0.12), CLng(s * 0.18), -1, fgCol, CLng(s * 0.07)
@@ -1109,22 +1107,138 @@ Private Sub DrawSignGraphicOnDC(ByVal hdc As LongPtr, ByRef sDef As SignDef, ByV
             DrawCrossbuckPreview hdc, cx, cy, IIf(sw < sh, sw, sh), bgCol, fgCol, brdCol
 
         Case "shield"
-            ReDim pts(0 To 6)
-            pts(0).x = x1:              pts(0).y = CLng(y1 + sh * 0.1)
-            pts(1).x = CLng(cx):        pts(1).y = y1
-            pts(2).x = x2:              pts(2).y = CLng(y1 + sh * 0.1)
-            pts(3).x = CLng(x2 - sw * 0.04): pts(3).y = CLng(y1 + sh * 0.65)
-            pts(4).x = CLng(cx):        pts(4).y = y2
-            pts(5).x = CLng(x1 + sw * 0.04): pts(5).y = CLng(y1 + sh * 0.65)
-            pts(6).x = x1:              pts(6).y = CLng(y1 + sh * 0.1)
-            DrawFilledPoly hdc, pts, 6, bgCol, brdCol, 2
-            If InStr(1, sDef.Code, "M1-1", vbTextCompare) > 0 Then
-                Dim cr(0 To 3) As POINTAPI
-                cr(0).x = CLng(x1 + 3): cr(0).y = CLng(y1 + 3)
-                cr(1).x = CLng(x2 - 3): cr(1).y = CLng(y1 + 3)
-                cr(2).x = CLng(x2 - 3): cr(2).y = CLng(y1 + sh * 0.28)
-                cr(3).x = CLng(x1 + 3): cr(3).y = CLng(y1 + sh * 0.28)
-                DrawFilledPoly hdc, cr, 4, RGB(193, 18, 31), -1, 0
+            Dim sHw As Double, sHh As Double, sT As Double, sU As Double, sI As Long, sP As Long
+            sHw = sw * 0.5: sHh = sh * 0.5
+            If LCase$(Trim$(sDef.Symbol)) = "us_route" Then
+                ' Cutout U.S. Route shield: white outer margin + thick black inner border band + white field + "US" header
+                Dim uRx(0 To 28) As Double, uRy(0 To 28) As Double, uIdx As Long, uK As Long, uLyr As Long
+                Dim uSc As Double, uHw As Double, uHh As Double
+                ReDim pts(0 To 55)
+                For uLyr = 0 To 2
+                    If uLyr = 0 Then
+                        uSc = 1#
+                    ElseIf uLyr = 1 Then
+                        uSc = 0.935
+                    Else
+                        uSc = 0.855
+                    End If
+                    uHw = sHw * uSc: uHh = sHh * uSc
+                    uRx(0) = 0#: uRy(0) = 1# * uHh: uIdx = 1
+                    For sI = 1 To 6
+                        sT = CDbl(sI) / 6#: sU = 1# - sT
+                        uRx(uIdx) = (2# * sU * sT * 0.3# + sT * sT * 0.59) * uHw
+                        uRy(uIdx) = (sU * sU * 1# + 2# * sU * sT * 0.78 + sT * sT * 1#) * uHh
+                        uIdx = uIdx + 1
+                    Next sI
+                    For sI = 1 To 3
+                        sT = CDbl(sI) / 3#: sU = 1# - sT
+                        uRx(uIdx) = (sU * sU * 0.59 + 2# * sU * sT * 0.795 + sT * sT * 1#) * uHw
+                        uRy(uIdx) = (sU * sU * 1# + 2# * sU * sT * 0.79 + sT * sT * 0.58) * uHh
+                        uIdx = uIdx + 1
+                    Next sI
+                    For sI = 1 To 7
+                        sT = CDbl(sI) / 7#: sU = 1# - sT
+                        uRx(uIdx) = (sU * sU * 1# + 2# * sU * sT * 0.72 + sT * sT * 0.93) * uHw
+                        uRy(uIdx) = (sU * sU * 0.58 + 2# * sU * sT * 0.3# + sT * sT * (-0.02)) * uHh
+                        uIdx = uIdx + 1
+                    Next sI
+                    For sI = 1 To 8
+                        sT = CDbl(sI) / 8#: sU = 1# - sT
+                        uRx(uIdx) = (sU * sU * sU * 0.93 + 3# * sU * sU * sT * 1.03 + 3# * sU * sT * sT * 0.9# + sT * sT * sT * 0.44) * uHw
+                        uRy(uIdx) = (sU * sU * sU * (-0.02) + 3# * sU * sU * sT * (-0.3#) + 3# * sU * sT * sT * (-0.78) + sT * sT * sT * (-0.84)) * uHh
+                        uIdx = uIdx + 1
+                    Next sI
+                    For sI = 1 To 4
+                        sT = CDbl(sI) / 4#: sU = 1# - sT
+                        uRx(uIdx) = (sU * sU * 0.44 + 2# * sU * sT * 0.16) * uHw
+                        uRy(uIdx) = (sU * sU * (-0.84) + 2# * sU * sT * (-0.86) + sT * sT * (-1#)) * uHh
+                        uIdx = uIdx + 1
+                    Next sI
+                    For uK = 0 To 28
+                        pts(uK).x = CLng(cx + uRx(uK)): pts(uK).y = CLng(cy - uRy(uK))
+                    Next uK
+                    sP = 29
+                    For uK = 27 To 1 Step -1
+                        pts(sP).x = CLng(cx - uRx(uK)): pts(sP).y = CLng(cy - uRy(uK))
+                        sP = sP + 1
+                    Next uK
+                    If uLyr = 0 Then
+                        DrawFilledPoly hdc, pts, 56, RGB(255, 255, 255), RGB(34, 34, 34), 1
+                    ElseIf uLyr = 1 Then
+                        DrawFilledPoly hdc, pts, 56, RGB(17, 17, 17), -1, 0
+                    Else
+                        DrawFilledPoly hdc, pts, 56, RGB(255, 255, 255), -1, 0
+                    End If
+                Next uLyr
+                DrawCenteredTextBox hdc, "US", CLng(cx - sw * 0.28), CLng(y1 + sh * 0.14), CLng(cx + sw * 0.28), CLng(y1 + sh * 0.36), RGB(17, 17, 17), CLng(sh * 0.19)
+            Else
+            ' Official MUTCD M1-1 smooth 40-vertex Interstate shield + exact-clipped red crown
+            ReDim pts(0 To 39)
+            sP = 0
+            For sI = 0 To 6
+                sT = CDbl(sI) / 6#: sU = 1# - sT
+                pts(sP).x = CLng(cx + (sU * sU * (-0.8#) + 2# * sU * sT * (-0.4#)) * sHw)
+                pts(sP).y = CLng(cy - (sU * sU * 0.96 + 2# * sU * sT * 0.8# + sT * sT * 1#) * sHh)
+                sP = sP + 1
+            Next sI
+            For sI = 1 To 6
+                sT = CDbl(sI) / 6#: sU = 1# - sT
+                pts(sP).x = CLng(cx + (2# * sU * sT * 0.4# + sT * sT * 0.8#) * sHw)
+                pts(sP).y = CLng(cy - (sU * sU * 1# + 2# * sU * sT * 0.8# + sT * sT * 0.96) * sHh)
+                sP = sP + 1
+            Next sI
+            For sI = 1 To 14
+                sT = CDbl(sI) / 14#: sU = 1# - sT
+                pts(sP).x = CLng(cx + (sU * sU * sU * 0.8# + 3# * sU * sU * sT * 1.06 + 3# * sU * sT * sT * 0.9#) * sHw)
+                pts(sP).y = CLng(cy - (sU * sU * sU * 0.96 + 3# * sU * sU * sT * 0.32 + 3# * sU * sT * sT * (-0.56) + sT * sT * sT * (-0.98)) * sHh)
+                sP = sP + 1
+            Next sI
+            For sI = 1 To 13
+                sT = CDbl(sI) / 14#: sU = 1# - sT
+                pts(sP).x = CLng(cx + (3# * sU * sU * sT * (-0.9#) + 3# * sU * sT * sT * (-1.06) + sT * sT * sT * (-0.8#)) * sHw)
+                pts(sP).y = CLng(cy - (sU * sU * sU * (-0.98) + 3# * sU * sU * sT * (-0.56) + 3# * sU * sT * sT * 0.32 + sT * sT * sT * 0.96) * sHh)
+                sP = sP + 1
+            Next sI
+            DrawFilledPoly hdc, pts, 40, bgCol, brdCol, 2
+            If LCase$(Trim$(sDef.Symbol)) = "interstate" Or InStr(1, sDef.Code, "M1-1", vbTextCompare) > 0 Then
+                Dim cr(0 To 22) As POINTAPI, cHw As Double, cHh As Double, cDivT As Double, cLo As Double, cHi As Double, cMid As Double, cU As Double, crY As Double
+                cHw = sHw * 0.94: cHh = sHh * 0.94
+                cLo = 0#: cHi = 0.55
+                For sI = 1 To 18
+                    cMid = 0.5 * (cLo + cHi): cU = 1# - cMid
+                    crY = (cU * cU * cU * 0.96 + 3# * cU * cU * cMid * 0.32 + 3# * cU * cMid * cMid * (-0.56) + cMid * cMid * cMid * (-0.98))
+                    If crY > 0.44 Then cLo = cMid Else cHi = cMid
+                Next sI
+                cDivT = 0.5 * (cLo + cHi)
+                sP = 0
+                For sI = 0 To 6
+                    sT = CDbl(sI) / 6#: sU = 1# - sT
+                    cr(sP).x = CLng(cx + (sU * sU * (-0.8#) + 2# * sU * sT * (-0.4#)) * cHw)
+                    cr(sP).y = CLng(cy - (sU * sU * 0.96 + 2# * sU * sT * 0.8# + sT * sT * 1#) * cHh)
+                    sP = sP + 1
+                Next sI
+                For sI = 1 To 6
+                    sT = CDbl(sI) / 6#: sU = 1# - sT
+                    cr(sP).x = CLng(cx + (2# * sU * sT * 0.4# + sT * sT * 0.8#) * cHw)
+                    cr(sP).y = CLng(cy - (sU * sU * 1# + 2# * sU * sT * 0.8# + sT * sT * 0.96) * cHh)
+                    sP = sP + 1
+                Next sI
+                For sI = 1 To 5
+                    sT = cDivT * (CDbl(sI) / 5#): sU = 1# - sT
+                    cr(sP).x = CLng(cx + (sU * sU * sU * 0.8# + 3# * sU * sU * sT * 1.06 + 3# * sU * sT * sT * 0.9#) * cHw)
+                    cr(sP).y = CLng(cy - (sU * sU * sU * 0.96 + 3# * sU * sU * sT * 0.32 + 3# * sU * sT * sT * (-0.56) + sT * sT * sT * (-0.98)) * cHh)
+                    sP = sP + 1
+                Next sI
+                For sI = 5 To 1 Step -1
+                    sT = cDivT * (CDbl(sI) / 5#): sU = 1# - sT
+                    cr(sP).x = CLng(cx - (sU * sU * sU * 0.8# + 3# * sU * sU * sT * 1.06 + 3# * sU * sT * sT * 0.9#) * cHw)
+                    cr(sP).y = CLng(cy - (sU * sU * sU * 0.96 + 3# * sU * sU * sT * 0.32 + 3# * sU * sT * sT * (-0.56) + sT * sT * sT * (-0.98)) * cHh)
+                    sP = sP + 1
+                Next sI
+                DrawFilledPoly hdc, cr, sP, RGB(200, 16, 46), -1, 0
+                DrawThickLine hdc, cr(18).x, cr(18).y, cr(17).x, cr(17).y, RGB(255, 255, 255), 2
+                DrawFilledPoly hdc, pts, 40, -1, brdCol, 2
+            End If
             End If
 
         Case "marker_striped"
@@ -1219,10 +1333,16 @@ Private Sub DrawSignGraphicOnDC(ByVal hdc As LongPtr, ByRef sDef As SignDef, ByV
             tPadX = CLng(sw * 0.27): tPadY = CLng(sh * 0.15)
             DrawCenteredTextBox hdc, legTxt, x1 + tPadX, y1 + tPadY, x2 - tPadX, CLng(y1 + sh * 0.48), RGB(193, 18, 31), CLng(sh * 0.16), fFace, fWeight, fWidthR
             skipText = True
-        ElseIf shp = "shield" And InStr(1, sDef.Code, "M1-1", vbTextCompare) > 0 Then
+        ElseIf shp = "shield" And (symL = "interstate" Or InStr(1, sDef.Code, "M1-1", vbTextCompare) > 0) Then
             DrawCenteredTextBox hdc, "INTERSTATE", x1 + 4, CLng(y1 + sh * 0.06), x2 - 4, CLng(y1 + sh * 0.26), RGB(255, 255, 255), CLng(sh * 0.11), "Arial Narrow", FW_BOLD, 0.66
             Dim shParts() As String: shParts = Split(legTxt, vbLf)
-            DrawCenteredTextBox hdc, shParts(UBound(shParts)), x1 + 6, CLng(y1 + sh * 0.30), x2 - 6, CLng(y2 - sh * 0.12), RGB(255, 255, 255), CLng(sh * 0.36), fFace, fWeight, fWidthR
+            Dim shNumTxt As String: shNumTxt = shParts(UBound(shParts))
+            DrawCenteredTextBox hdc, shNumTxt, x1 + 6, CLng(y1 + sh * 0.30), x2 - 6, CLng(y2 - sh * 0.12), RGB(255, 255, 255), CLng(sh * IIf(Len(Trim$(shNumTxt)) >= 3, 0.30, 0.36)), fFace, fWeight, fWidthR
+            skipText = True
+        ElseIf shp = "shield" And symL = "us_route" Then
+            Dim usParts() As String: usParts = Split(legTxt, vbLf)
+            Dim usNumTxt As String: usNumTxt = usParts(UBound(usParts))
+            DrawCenteredTextBox hdc, usNumTxt, CLng(x1 + sw * 0.16), CLng(y1 + sh * 0.36), CLng(x2 - sw * 0.16), CLng(y2 - sh * 0.16), RGB(17, 17, 17), CLng(sh * IIf(Len(Trim$(usNumTxt)) >= 3, 0.32, 0.38)), fFace, fWeight, fWidthR
             skipText = True
         Else
             tPadX = CLng(sw * 0.12): tPadY = CLng(sh * 0.12)

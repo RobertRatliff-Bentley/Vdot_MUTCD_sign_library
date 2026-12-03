@@ -266,6 +266,7 @@ Private Sub AddSign(ByVal code As String, ByVal sName As String, ByVal std As St
                     ByVal acc As String, ByVal leg As String, ByVal wIn As Double, _
                     ByVal hIn As Double, ByVal sym As String, ByVal sec As String, ByVal kw As String)
     gCatalogCount = gCatalogCount + 1
+    If gCatalogCount > UBound(gCatalog) Then ReDim Preserve gCatalog(1 To gCatalogCount + 32)
     With gCatalog(gCatalogCount)
         .Code = code
         .Name = sName
@@ -288,7 +289,7 @@ End Sub
 
 Public Sub EnsureCatalogLoaded()
     If gCatalogLoaded Then Exit Sub
-    ReDim gCatalog(1 To 454)
+    ReDim gCatalog(1 To 500)
     gCatalogCount = 0
     InitCatalogPart1
     InitCatalogPart2
@@ -769,6 +770,60 @@ Private Sub InitCatalogPart6()
     AddSign "M4-VP1b", "Street Name Plaque (2 Lines)", "VDOT VWAPM", "", "VDOT Guide & Detour", "rect", "#FF6A13", "#111111", "#111111", "", "BROAD" & vbLf & "STREET", 36, 24, "", "VWAPM 6I.02", "virginia vdot vwapm "
     AddSign "M5-1(V)", "Advance Turn Arrow (Plaque)", "VDOT VWAPM", "", "VDOT Guide & Detour", "rect", "#FF6A13", "#111111", "#111111", "", "", 21, 15, "turn_right", "VWAPM 6I.02", "virginia vdot vwapm "
     AddSign "M6-1(V)", "Direction Arrow (Plaque)", "VDOT VWAPM", "", "VDOT Guide & Detour", "rect", "#FF6A13", "#111111", "#111111", "", "", 21, 15, "arrow_right", "VWAPM 6I.02", "virginia vdot vwapm "
+
+    ' --- Virginia Highways: Primary (Mainline) Interstates (6) ---
+    AddSign "I-64", "Interstate 64 (WV Line to Bowers Hill / Chesapeake)", "VDOT VWAPM", "", "Virginia Highways", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "64", 24, 24, "interstate", "MUTCD 2D.11 / VDOT", "virginia highway interstate mainline east west covington charlottesville richmond hampton roads chesapeake m1-1"
+    AddSign "I-66", "Interstate 66 (I-81 Middletown to Washington D.C.)", "VDOT VWAPM", "", "Virginia Highways", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "66", 24, 24, "interstate", "MUTCD 2D.11 / VDOT", "virginia highway interstate mainline east west northern virginia arlington strasburg middletown m1-1"
+    AddSign "I-77", "Interstate 77 (NC Line to WV Line / Bland County)", "VDOT VWAPM", "", "Virginia Highways", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "77", 24, 24, "interstate", "MUTCD 2D.11 / VDOT", "virginia highway interstate mainline north south southwest carroll bland wytheville big walker tunnel m1-1"
+    AddSign "I-81", "Interstate 81 (Bristol TN Line to Frederick WV Line)", "VDOT VWAPM", "", "Virginia Highways", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "81", 24, 24, "interstate", "MUTCD 2D.11 / VDOT", "virginia highway interstate mainline north south shenandoah valley bristol roanoke staunton harrisonburg winchester m1-1"
+    AddSign "I-85", "Interstate 85 (NC Line near Bracey to Petersburg)", "VDOT VWAPM", "", "Virginia Highways", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "85", 24, 24, "interstate", "MUTCD 2D.11 / VDOT", "virginia highway interstate mainline north south southside bracey petersburg richmond m1-1"
+    AddSign "I-95", "Interstate 95 (NC Line Emporia to Woodrow Wilson Bridge)", "VDOT VWAPM", "", "Virginia Highways", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "95", 24, 24, "interstate", "MUTCD 2D.11 / VDOT", "virginia highway interstate mainline north south emporia petersburg richmond fredericksburg alexandria northern virginia m1-1"
+
+    ' --- Virginia Highways: Auxiliary (3-Digit Loop & Spur) Interstates (10) ---
+    AddSign "I-195", "Interstate 195 (Downtown Expressway to Bryan Park, Richmond)", "VDOT VWAPM", "", "Virginia Highways", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "195", 30, 24, "interstate", "MUTCD 2D.11 / VDOT", "virginia highway interstate auxiliary spur richmond downtown expressway bryan park m1-1"
+    AddSign "I-264", "Interstate 264 (Bowers Hill to Virginia Beach Oceanfront)", "VDOT VWAPM", "", "Virginia Highways", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "264", 30, 24, "interstate", "MUTCD 2D.11 / VDOT", "virginia highway interstate auxiliary hampton roads chesapeake portsmouth norfolk virginia beach m1-1"
+    AddSign "I-295", "Interstate 295 (Richmond-Petersburg Eastern Bypass)", "VDOT VWAPM", "", "Virginia Highways", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "295", 30, 24, "interstate", "MUTCD 2D.11 / VDOT", "virginia highway interstate auxiliary bypass loop richmond petersburg short pump m1-1"
+    AddSign "I-381", "Interstate 381 (Commonwealth Ave Spur, Bristol)", "VDOT VWAPM", "", "Virginia Highways", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "381", 30, 24, "interstate", "MUTCD 2D.11 / VDOT", "virginia highway interstate auxiliary spur bristol commonwealth ave m1-1"
+    AddSign "I-395", "Interstate 395 (Shirley Highway, Springfield to D.C.)", "VDOT VWAPM", "", "Virginia Highways", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "395", 30, 24, "interstate", "MUTCD 2D.11 / VDOT", "virginia highway interstate auxiliary spur shirley highway northern virginia springfield alexandria arlington m1-1"
+    AddSign "I-464", "Interstate 464 (Chesapeake to Downtown Norfolk Connector)", "VDOT VWAPM", "", "Virginia Highways", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "464", 30, 24, "interstate", "MUTCD 2D.11 / VDOT", "virginia highway interstate auxiliary connector hampton roads chesapeake norfolk portsmouth m1-1"
+    AddSign "I-495", "Interstate 495 (Capital Beltway, Northern Virginia)", "VDOT VWAPM", "", "Virginia Highways", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "495", 30, 24, "interstate", "MUTCD 2D.11 / VDOT", "virginia highway interstate auxiliary loop capital beltway northern virginia mclean alexandria springfield m1-1"
+    AddSign "I-564", "Interstate 564 (Naval Station Norfolk Spur)", "VDOT VWAPM", "", "Virginia Highways", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "564", 30, 24, "interstate", "MUTCD 2D.11 / VDOT", "virginia highway interstate auxiliary spur hampton roads naval station norfolk m1-1"
+    AddSign "I-581", "Interstate 581 (Downtown Roanoke Spur)", "VDOT VWAPM", "", "Virginia Highways", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "581", 30, 24, "interstate", "MUTCD 2D.11 / VDOT", "virginia highway interstate auxiliary spur roanoke us 220 elm ave m1-1"
+    AddSign "I-664", "Interstate 664 (Hampton Roads Beltway / Monitor-Merrimac)", "VDOT VWAPM", "", "Virginia Highways", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "664", 30, 24, "interstate", "MUTCD 2D.11 / VDOT", "virginia highway interstate auxiliary loop hampton roads beltway chesapeake hampton monitor merrimac m1-1"
+
+    ' --- US Routes in Virginia: Primary (1- & 2-Digit) U.S. Routes (17) ---
+    AddSign "US 1", "U.S. Route 1 (NC Line Palmer Springs to D.C. 14th St Bridge)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "1", 24, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary north south south hill petersburg richmond fredericksburg alexandria arlington m1-4"
+    AddSign "US 11", "U.S. Route 11 (Bristol to WV Line / Shenandoah Valley)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "11", 24, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary north south bristol roanoke lexington staunton winchester shenandoah valley m1-4"
+    AddSign "US 11E", "U.S. Route 11E (Bristol TN Line / Commonwealth Ave)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "11E", 30, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary east split bristol commonwealth ave m1-4"
+    AddSign "US 11W", "U.S. Route 11W (Bristol TN Line / Euclid Ave)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "11W", 30, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary west split bristol euclid ave m1-4"
+    AddSign "US 13", "U.S. Route 13 (NC Line Suffolk to MD Line Eastern Shore)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "13", 24, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary north south suffolk hampton roads chesapeake bay bridge tunnel eastern shore m1-4"
+    AddSign "US 15", "U.S. Route 15 (NC Line Clarksville to MD Point of Rocks)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "15", 24, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary north south piedmont clarksville farmville culpeper warrenton leesburg m1-4"
+    AddSign "US 17", "U.S. Route 17 (NC Line Chesapeake to Winchester)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "17", 24, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary north south chesapeake hampton roads gloucester tappahannock fredericksburg warrenton winchester m1-4"
+    AddSign "US 19", "U.S. Route 19 (Bristol TN Line to Bluefield WV Line)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "19", 24, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary north south southwest bristol abingdon lebanon tazewell bluefield m1-4"
+    AddSign "US 21", "U.S. Route 21 (NC Line Grayson County to Wytheville)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "21", 24, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary north south blue ridge grayson independence speedwell wytheville m1-4"
+    AddSign "US 23", "U.S. Route 23 (Weber City TN Line to Pound Gap KY Line)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "23", 24, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary north south southwest weber city gate city duffield norton wise pound m1-4"
+    AddSign "US 29", "U.S. Route 29 (NC Line Danville to D.C. Key Bridge)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "29", 24, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary north south piedmont danville lynchburg charlottesville culpeper warrenton northern virginia rosslyn m1-4"
+    AddSign "US 33", "U.S. Route 33 (WV Line Shenandoah Mtn to Richmond)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "33", 24, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary east west harrisonburg swift run gap skyline drive stanardsville louisa richmond m1-4"
+    AddSign "US 48", "U.S. Route 48 (Corridor H: WV Line to I-81 Strasburg)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "48", 24, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary east west corridor h strasburg shenandoah valley m1-4"
+    AddSign "US 50", "U.S. Route 50 (WV Line Gore to D.C. Roosevelt Bridge)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "50", 24, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary east west gore winchester middleburg fairfax falls church arlington m1-4"
+    AddSign "US 52", "U.S. Route 52 (NC Line Cana to WV East River Mtn)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "52", 24, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary north south cana hillsville wytheville bland bluefield m1-4"
+    AddSign "US 58", "U.S. Route 58 (Cumberland Gap to Virginia Beach)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "58", 24, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary east west longest highway cumberland gap bristol galax martinsville danville south hill emporia suffolk norfolk virginia beach m1-4"
+    AddSign "US 60", "U.S. Route 60 (WV Line Callaghan to Virginia Beach)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "60", 24, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia primary east west covington lexington amherst richmond williamsburg newport news norfolk rudee inlet m1-4"
+
+    ' --- US Routes in Virginia: Auxiliary (3-Digit) U.S. Routes (13) ---
+    AddSign "US 211", "U.S. Route 211 (New Market to Warrenton / Luray)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "211", 30, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia auxiliary new market massanutten thornton gap shenandoah luray sperryville warrenton m1-4"
+    AddSign "US 219", "U.S. Route 219 (Rich Creek to WV Line / Giles County)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "219", 30, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia auxiliary rich creek giles county new river peterstown m1-4"
+    AddSign "US 220", "U.S. Route 220 (NC Line Ridgeway to WV Line Monterey)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "220", 30, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia auxiliary ridgeway martinsville roanoke clifton forge warm springs monterey highland m1-4"
+    AddSign "US 221", "U.S. Route 221 (NC Line Independence to Lynchburg)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "221", 30, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia auxiliary independence hillsville floyd roanoke bedford lynchburg m1-4"
+    AddSign "US 250", "U.S. Route 250 (WV Line Monterey Mtn to Richmond)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "250", 30, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia auxiliary monterey staunton waynesboro rockfish gap charlottesville richmond m1-4"
+    AddSign "US 258", "U.S. Route 258 (NC Line Franklin to Fort Monroe Hampton)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "258", 30, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia auxiliary franklin smithfield james river bridge newport news hampton fort monroe m1-4"
+    AddSign "US 301", "U.S. Route 301 (NC Line Emporia to MD Nice Bridge)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "301", 30, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia auxiliary emporia petersburg richmond bowling green dahlgren m1-4"
+    AddSign "US 340", "U.S. Route 340 (Greenville to WV Line / Page Valley)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "340", 30, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia auxiliary greenville waynesboro luray front royal berryville page valley harpers ferry m1-4"
+    AddSign "US 360", "U.S. Route 360 (Danville to Reedville / Northern Neck)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "360", 30, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia auxiliary danville south boston burkeville richmond mechanicsville tappahannock reedville northern neck m1-4"
+    AddSign "US 421", "U.S. Route 421 (Bristol TN Line to Pennington Gap KY)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "421", 30, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia auxiliary southwest bristol gate city weber city duffield pennington gap st charles m1-4"
+    AddSign "US 460", "U.S. Route 460 (KY/WV Line to Norfolk)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "460", 30, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia auxiliary breaks park bluefield glen lyn blacksburg roanoke lynchburg farmville petersburg suffolk norfolk m1-4"
+    AddSign "US 501", "U.S. Route 501 (NC Line South Boston to Buena Vista)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "501", 30, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia auxiliary south boston brookneal lynchburg glasgow james river buena vista m1-4"
+    AddSign "US 522", "U.S. Route 522 (Powhatan to WV Line Cross Junction)", "VDOT VWAPM", "", "US Routes in Virginia", "shield", "#FFFFFF", "#111111", "#111111", "", "522", 30, 24, "us_route", "MUTCD 2D.11 / VDOT", "us route virginia auxiliary powhatan goochland culpeper front royal winchester cross junction m1-4"
 End Sub
 
 Public Function FindSignIndexByCode(ByVal code As String) As Long
@@ -786,7 +841,7 @@ Public Function FindSignIndexByCode(ByVal code As String) As Long
 End Function
 
 Public Function GetCategoriesList() As Variant
-    GetCategoriesList = Array("All", "Regulatory", "Warning", "Temporary Traffic Control", "School Area", "Guide & Services", "Recreational", "Markers & Emergency", "Pavement Markings", "VDOT Regulatory", "VDOT Warning / TTC", "VDOT Guide & Detour")
+    GetCategoriesList = Array("All", "Regulatory", "Warning", "Temporary Traffic Control", "School Area", "Guide & Services", "Recreational", "Markers & Emergency", "Pavement Markings", "VDOT Regulatory", "VDOT Warning / TTC", "VDOT Guide & Detour", "Virginia Highways", "US Routes in Virginia")
 End Function
 
 Public Function GetStandardsList() As Variant

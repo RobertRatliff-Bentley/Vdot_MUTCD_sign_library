@@ -212,7 +212,7 @@ Private Sub BuildLayout()
     End With
     AddLbl fraHeader, "lblVdot", "VDOT", 12, 7, 50, 22, ACCENT_GOLD, 13, True
     AddLbl fraHeader, "lblTitle", "MUTCD 11th Ed. & VDOT VWAPM (2026) Traffic Sign Library", 64, 5, 420, 16, BG_WHITE, 10, True
-    AddLbl fraHeader, "lblSub", "Created by Robert Ratliff  |  Build 2026-12-02  |  454 Official Signs  |  Native MicroStation VBA", 64, 20, 500, 12, &HD8C8B8, 7.5
+    AddLbl fraHeader, "lblSub", "Created by Robert Ratliff  |  Build 2026-12-03  |  500 Official Signs  |  Native MicroStation VBA", 64, 20, 500, 12, &HD8C8B8, 7.5
 
     ' --- Filter Toolbar Row ---
     Dim fraFilter As MSForms.Frame
@@ -233,7 +233,7 @@ Private Sub BuildLayout()
     Set cboStandard = AddCbo(fraFilter, "cboStandard", 286, 6, 122, 19)
     AddLbl fraFilter, "lblCat", "Category:", 418, 8, 52, 16, FG_MUTED, 8.5, True
     Set cboCategory = AddCbo(fraFilter, "cboCategory", 472, 6, 140, 19)
-    Set lblCount = AddLbl(fraFilter, "lblCount", "Showing 454 of 454 signs", 624, 8, 170, 16, FG_MUTED, 8.5, False, fmTextAlignRight)
+    Set lblCount = AddLbl(fraFilter, "lblCount", "Showing 500 of 500 signs", 624, 8, 170, 16, FG_MUTED, 8.5, False, fmTextAlignRight)
 
     ' --- LEFT PANE: 4x3 Visual Sign Card Grid + ScrollBar ---
     Dim fraGrid As MSForms.Frame
