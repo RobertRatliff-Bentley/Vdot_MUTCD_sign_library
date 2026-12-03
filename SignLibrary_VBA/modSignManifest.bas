@@ -57,6 +57,16 @@ Public Function ScanActiveModelManifest(ByRef rows() As ManifestRow, ByRef rowCo
                 custName = Trim$(CStr(propHdl.GetPropertyValue("CustomName")))
                 descTxt = Trim$(CStr(propHdl.GetPropertyValue("Description")))
                 sizeTxt = Trim$(CStr(propHdl.GetPropertyValue("Size")))
+                If Len(sizeTxt) = 0 Then
+                    Dim vW As Variant, vH As Variant
+                    vW = propHdl.GetPropertyValue("WidthIn")
+                    vH = propHdl.GetPropertyValue("HeightIn")
+                    If IsNumeric(vW) And IsNumeric(vH) Then
+                        If CDbl(vW) > 0# And CDbl(vH) > 0# Then
+                            sizeTxt = CStr(CLng(CDbl(vW))) & ChrW$(&H22) & " x " & CStr(CLng(CDbl(vH))) & ChrW$(&H22)
+                        End If
+                    End If
+                End If
                 Dim vShow As Variant
                 vShow = propHdl.GetPropertyValue("ShowInManifest")
                 If Not IsEmpty(vShow) And Not IsNull(vShow) Then
@@ -102,14 +112,15 @@ Public Function ScanActiveModelManifest(ByRef rows() As ManifestRow, ByRef rowCo
             catIdx = FindSignIndexByCode(code)
             If catIdx > 0 Then
                 If Len(descTxt) = 0 Then descTxt = gCatalog(catIdx).Name
-                If Len(sizeTxt) = 0 Then sizeTxt = CStr(gCatalog(catIdx).WidthIn) & " x " & CStr(gCatalog(catIdx).HeightIn)
+                If Len(sizeTxt) = 0 Then sizeTxt = CStr(CLng(gCatalog(catIdx).WidthIn)) & ChrW$(&H22) & " x " & CStr(CLng(gCatalog(catIdx).HeightIn)) & ChrW$(&H22)
             End If
 
-            ' Aggregate by DisplayCode
+            ' Aggregate by (DisplayCode, SizeText) so different sizes of the same sign show as separate rows
             Dim foundIdx As Long, r As Long
             foundIdx = 0
             For r = 1 To rowCount
-                If UCase$(rows(r).DisplayCode) = UCase$(dispCode) Then
+                If UCase$(rows(r).DisplayCode) = UCase$(dispCode) And _
+                   UCase$(Trim$(rows(r).SizeText)) = UCase$(Trim$(sizeTxt)) Then
                     foundIdx = r
                     Exit For
                 End If
@@ -130,6 +141,23 @@ Public Function ScanActiveModelManifest(ByRef rows() As ManifestRow, ByRef rowCo
         End If
 NextCell:
     Loop
+
+    ' Sort manifest rows by DisplayCode, then SizeText so different sizes of a sign group together
+    If rowCount > 1 Then
+        Dim si As Long, sj As Long
+        Dim tmpRow As ManifestRow
+        For si = 1 To rowCount - 1
+            For sj = si + 1 To rowCount
+                If (UCase$(rows(sj).DisplayCode) < UCase$(rows(si).DisplayCode)) Or _
+                   (UCase$(rows(sj).DisplayCode) = UCase$(rows(si).DisplayCode) And _
+                    UCase$(rows(sj).SizeText) < UCase$(rows(si).SizeText)) Then
+                    tmpRow = rows(si)
+                    rows(si) = rows(sj)
+                    rows(sj) = tmpRow
+                End If
+            Next sj
+        Next si
+    End If
 
     ScanActiveModelManifest = totalSigns
 End Function

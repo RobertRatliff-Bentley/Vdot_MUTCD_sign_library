@@ -29,6 +29,7 @@ Private mInitializing As Boolean
 Private mActiveTab As String
 
 ' Card grid slots
+Private fraGrid As MSForms.Frame
 Private mCardSlots(1 To GRID_SLOTS) As clsCardSlot
 Private mSlotCatalogIdx(1 To GRID_SLOTS) As Long
 
@@ -245,7 +246,6 @@ Private Sub BuildLayout()
     Set lblCount = AddLbl(fraFilter, "lblCount", "Showing 500 of 500 signs", 624, 8, 170, 16, FG_MUTED, 8.5, False, fmTextAlignRight)
 
     ' --- LEFT PANE: 4x3 Visual Sign Card Grid + ScrollBar ---
-    Dim fraGrid As MSForms.Frame
     Set fraGrid = mForm.Controls.Add("Forms.Frame.1", "fraGrid", True)
     With fraGrid
         .Left = 8: .Top = 74: .Width = 486: .Height = 556
@@ -607,7 +607,17 @@ Private Sub RenderVisibleGridCards()
     Dim filtPos As Long
     Dim catIdx As Long
     Dim isSel As Boolean
+    Dim newPic As StdPicture
 
+    ' Pass 1: Clear old pictures first so MSForms always registers a Picture change
+    ' and never leaves stale bitmaps behind after a ComboBox dropdown closes.
+    For slot = 1 To GRID_SLOTS
+        On Error Resume Next
+        Set mCardSlots(slot).CardImg.Picture = Nothing
+        On Error GoTo 0
+    Next slot
+
+    ' Pass 2: Render and assign fresh card pictures for the current page.
     For slot = 1 To GRID_SLOTS
         filtPos = (mTopRow * GRID_COLS) + slot
         If filtPos >= 1 And filtPos <= mFilteredCount Then
@@ -616,13 +626,21 @@ Private Sub RenderVisibleGridCards()
             isSel = (catIdx = mSelectedSignIdx)
             mCardSlots(slot).CardImg.Visible = True
             On Error Resume Next
-            Set mCardSlots(slot).CardImg.Picture = RenderSignCardPicture(gCatalog(catIdx), isSel, 180, 228)
+            Set newPic = RenderSignCardPicture(gCatalog(catIdx), isSel, 180, 228)
+            Set mCardSlots(slot).CardImg.Picture = newPic
+            Set newPic = Nothing
             On Error GoTo 0
         Else
             mSlotCatalogIdx(slot) = 0
             mCardSlots(slot).CardImg.Visible = False
         End If
     Next slot
+
+    On Error Resume Next
+    If Not fraGrid Is Nothing Then fraGrid.Repaint
+    If Not mForm Is Nothing Then mForm.Repaint
+    DoEvents
+    On Error GoTo 0
 End Sub
 
 Public Sub OnCardSlotClick(ByVal slotIdx As Long)
@@ -787,6 +805,7 @@ End Sub
 Private Sub UpdateLivePreview()
     If mSelectedSignIdx < 1 Or mSelectedSignIdx > gCatalogCount Then Exit Sub
     On Error Resume Next
+    Set imgPreview.Picture = Nothing
     Set imgPreview.Picture = RenderSignPreviewPicture(gCatalog(mSelectedSignIdx), GetEffectiveCustomLegend(), 220, 120, &HFFFFFF, CBool(chkClearview.Value))
     On Error GoTo 0
 End Sub
@@ -799,7 +818,7 @@ Public Sub RefreshManifest()
     lstManifest.Clear
     Dim r As Long
     For r = 1 To rowCount
-        lstManifest.AddItem Left$(rows(r).DisplayCode & Space$(10), 10) & " x" & Left$(CStr(rows(r).Qty) & Space$(3), 3) & " " & Left$(rows(r).Description, 22)
+        lstManifest.AddItem Left$(rows(r).DisplayCode & Space$(9), 9) & " " & Left$(rows(r).SizeText & Space$(9), 9) & " x" & Left$(CStr(rows(r).Qty) & Space$(2), 2) & " " & Left$(rows(r).Description, 14)
     Next r
     lblManifestTotal.Caption = "Total Signs: " & CStr(totalSigns) & " (" & CStr(rowCount) & " types)"
 End Sub

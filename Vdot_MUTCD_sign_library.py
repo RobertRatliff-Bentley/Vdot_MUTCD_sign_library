@@ -4692,7 +4692,7 @@ def build_sign_manifest_cell(
         hdr_h = 1.8 * scale_u
         row_h = 3.2 * scale_u
         ftr_h = 2.2 * scale_u
-        sorted_items = sorted(grouped.items(), key=lambda kv: (kv[0][0], kv[0][2]))
+        sorted_items = sorted(grouped.items(), key=lambda kv: (kv[0][0], kv[0][4], kv[0][2]))
         total_qty = sum(grouped.values())
         table_h = title_h + hdr_h + len(sorted_items) * row_h + ftr_h
 
@@ -6361,15 +6361,16 @@ class SignLibraryWindow(QMainWindow):
         btn_row.addWidget(self.clear_manifest_btn)
         ml.addLayout(btn_row)
 
-        self.manifest_table = QTableWidget(0, 5)
-        self.manifest_table.setHorizontalHeaderLabels(["Sign", "Code", "Qty", "Standard", "Description"])
+        self.manifest_table = QTableWidget(0, 6)
+        self.manifest_table.setHorizontalHeaderLabels(["Sign", "Code", "Size", "Qty", "Standard", "Description"])
         self.manifest_table.setIconSize(QSize(34, 34))
         self.manifest_table.verticalHeader().setDefaultSectionSize(42)
-        self.manifest_table.setColumnWidth(0, 48)
-        self.manifest_table.setColumnWidth(1, 72)
-        self.manifest_table.setColumnWidth(2, 46)
-        self.manifest_table.setColumnWidth(3, 76)
-        self.manifest_table.horizontalHeader().setSectionResizeMode(4, QHeaderView.Stretch)
+        self.manifest_table.setColumnWidth(0, 44)
+        self.manifest_table.setColumnWidth(1, 66)
+        self.manifest_table.setColumnWidth(2, 68)
+        self.manifest_table.setColumnWidth(3, 38)
+        self.manifest_table.setColumnWidth(4, 68)
+        self.manifest_table.horizontalHeader().setSectionResizeMode(5, QHeaderView.Stretch)
         self.manifest_table.setAlternatingRowColors(True)
         self.manifest_table.setSelectionBehavior(QTableWidget.SelectRows)
         self.manifest_table.setEditTriggers(QTableWidget.NoEditTriggers)
@@ -6720,11 +6721,17 @@ class SignLibraryWindow(QMainWindow):
                 code = base_code
             else:
                 code = raw_custom or base_code
-            key = f"{code}||{r.get('Standard', '')}||{r.get('Description', '')}"
+            size_txt = (r.get("Size") or "").strip()
+            if not size_txt:
+                s_def = _lookup_sign_definition(base_code) or _lookup_sign_definition(code)
+                if s_def is not None:
+                    size_txt = f'{int(s_def.width_in)}"x{int(s_def.height_in)}"'
+            key = f"{code}||{size_txt}||{r.get('Standard', '')}||{r.get('Description', '')}"
             if key not in grouped:
                 grouped[key] = {
                     "code": code,
                     "base_code": base_code,
+                    "size": size_txt,
                     "std": r.get("Standard", ""),
                     "desc": r.get("Description", ""),
                     "qty": 0,
@@ -6734,7 +6741,7 @@ class SignLibraryWindow(QMainWindow):
             if "element_id" in r:
                 grouped[key]["ids"].append(r["element_id"])
 
-        self._manifest_grouped = list(grouped.values())
+        self._manifest_grouped = sorted(grouped.values(), key=lambda it: (it["code"], it["size"]))
         total_qty = sum(item["qty"] for item in self._manifest_grouped)
         type_cnt = len(self._manifest_grouped)
         self.manifest_table.setRowCount(type_cnt)
@@ -6746,11 +6753,14 @@ class SignLibraryWindow(QMainWindow):
                 icon_item.setIcon(QIcon(pm))
             self.manifest_table.setItem(i, 0, icon_item)
             self.manifest_table.setItem(i, 1, QTableWidgetItem(item["code"]))
+            size_item = QTableWidgetItem(item["size"])
+            size_item.setTextAlignment(Qt.AlignCenter)
+            self.manifest_table.setItem(i, 2, size_item)
             qty_item = QTableWidgetItem(str(item["qty"]))
             qty_item.setTextAlignment(Qt.AlignCenter)
-            self.manifest_table.setItem(i, 2, qty_item)
-            self.manifest_table.setItem(i, 3, QTableWidgetItem(item["std"]))
-            self.manifest_table.setItem(i, 4, QTableWidgetItem(item["desc"]))
+            self.manifest_table.setItem(i, 3, qty_item)
+            self.manifest_table.setItem(i, 4, QTableWidgetItem(item["std"]))
+            self.manifest_table.setItem(i, 5, QTableWidgetItem(item["desc"]))
 
         type_word = "sign type" if type_cnt == 1 else "sign types"
         self.manifest_total_lbl.setText(f"Total Signs: {total_qty}  ({type_cnt} {type_word})")
@@ -6812,12 +6822,12 @@ class SignLibraryWindow(QMainWindow):
             return
         with open(path, "w", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
-            writer.writerow(["Code", "Quantity", "Standard", "Description"])
+            writer.writerow(["Code", "Size", "Quantity", "Standard", "Description"])
             total_qty = 0
             for it in items:
                 total_qty += int(it["qty"])
-                writer.writerow([it["code"], it["qty"], it["std"], it["desc"]])
-            writer.writerow(["TOTAL", total_qty, "", f"{len(items)} Sign Type(s)"])
+                writer.writerow([it["code"], it.get("size", ""), it["qty"], it["std"], it["desc"]])
+            writer.writerow(["TOTAL", "", total_qty, "", f"{len(items)} Sign Type(s)"])
         self.statusBar().showMessage(f"Exported manifest to {path}")
 
     def _open_reference_charts(self):
