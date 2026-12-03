@@ -10,6 +10,8 @@ Option Explicit
 Public Const SIGN_TAGSET_NAME As String = "SignLibrary"
 Public Const ITEM_LIB_NAME As String = "SignLibrary"
 Public Const ITEM_TYPE_NAME As String = "TrafficSign"
+Public Const TED_LEVEL_PROPOSED As String = "TRAF_GN_DES_SI"
+Public Const TED_LEVEL_EXISTING As String = "TRAF_EX_DES_SI"
 Private Const PI_VAL As Double = 3.14159265358979
 
 Public Function GetUorsPerInch() As Double
@@ -827,9 +829,6 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             AppendElem elems, cnt, MakeCircleShape(s * 0.14, s * 0.04, s * 0.03, 10, origin, angRad, bgCol, bgCol, True, 0)
     End Select
 End Sub
-
-Public Const TED_LEVEL_PROPOSED As String = "TRAF_GN_DES_SI"
-Public Const TED_LEVEL_EXISTING As String = "TRAF_EX_DES_SI"
 
 Public Function ResolveOrCreateTedLevel(ByVal levelToken As String) As Level
     On Error GoTo ErrHandler
