@@ -828,11 +828,87 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
     End Select
 End Sub
 
+Public Const TED_LEVEL_PROPOSED As String = "TRAF_GN_DES_SI"
+Public Const TED_LEVEL_EXISTING As String = "TRAF_EX_DES_SI"
+
+Public Function ResolveOrCreateTedLevel(ByVal levelToken As String) As Level
+    On Error GoTo ErrHandler
+    If Len(Trim$(levelToken)) = 0 Then Exit Function
+    Dim lvls As Levels
+    Set lvls = ActiveDesignFile.Levels
+    Dim lvl As Level, partialMatch As Level
+    For Each lvl In lvls
+        If StrComp(lvl.Name, levelToken, vbTextCompare) = 0 Then
+            Set ResolveOrCreateTedLevel = lvl
+            Exit Function
+        End If
+        If partialMatch Is Nothing Then
+            If InStr(1, lvl.Name, levelToken, vbTextCompare) > 0 Then
+                Set partialMatch = lvl
+            End If
+        End If
+    Next lvl
+    If Not partialMatch Is Nothing Then
+        Set ResolveOrCreateTedLevel = partialMatch
+        Exit Function
+    End If
+    Set lvl = ActiveDesignFile.AddNewLevel(levelToken)
+    ActiveDesignFile.Levels.Rewrite
+    Set ResolveOrCreateTedLevel = lvl
+    Exit Function
+ErrHandler:
+    Set ResolveOrCreateTedLevel = Nothing
+End Function
+
+Public Function AssignSelectedToTedLevel(ByVal levelToken As String, ByRef resolvedName As String) As Long
+    On Error GoTo ErrHandler
+    Dim tedLvl As Level
+    Set tedLvl = ResolveOrCreateTedLevel(levelToken)
+    If tedLvl Is Nothing Then
+        resolvedName = levelToken
+        AssignSelectedToTedLevel = 0
+        Exit Function
+    End If
+    resolvedName = tedLvl.Name
+    Set ActiveSettings.Level = tedLvl
+
+    Dim ee As ElementEnumerator
+    Set ee = ActiveModelReference.GetSelectedElements
+    Dim moved As Long
+    moved = 0
+    Do While ee.MoveNext
+        Dim el As Element
+        Set el = ee.Current
+        If el.IsCellElement Then
+            Dim ce As CellElement
+            Set ce = el.AsCellElement
+            ce.ResetElementEnumeration
+            Do While ce.MoveToNextElement(True)
+                Dim subEl As Element
+                Set subEl = ce.CopyCurrentElement
+                Set subEl.Level = tedLvl
+                ce.ReplaceCurrentElement subEl
+            Loop
+            ce.Rewrite
+            moved = moved + 1
+        Else
+            Set el.Level = tedLvl
+            el.Rewrite
+            moved = moved + 1
+        End If
+    Loop
+    AssignSelectedToTedLevel = moved
+    Exit Function
+ErrHandler:
+    AssignSelectedToTedLevel = 0
+End Function
+
 Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
                               Optional ByVal scaleFactor As Double = 1#, _
                               Optional ByVal rotationDeg As Double = 0#, _
                               Optional ByVal customLegend As String = "", _
-                              Optional ByVal useClearview As Boolean = False) As CellElement
+                              Optional ByVal useClearview As Boolean = False, _
+                              Optional ByVal levelToken As String = "") As CellElement
     Dim prevAnnot As Boolean
     prevAnnot = ActiveSettings.AnnotationScaleEnabled
     ActiveSettings.AnnotationScaleEnabled = False
@@ -1099,6 +1175,19 @@ Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
             For idx = 0 To nL - 1
                 AppendElem elems, cnt, MakeTextElem(lns(idx), xOff, startY - idx * stepY, origin, angRad, th, fgCol, 0#, serName)
             Next idx
+        End If
+    End If
+
+    If Len(Trim$(levelToken)) > 0 Then
+        Dim tedLvl As Level
+        Set tedLvl = ResolveOrCreateTedLevel(levelToken)
+        If Not tedLvl Is Nothing Then
+            Dim li As Long
+            For li = 0 To cnt - 1
+                If Not elems(li) Is Nothing Then
+                    Set elems(li).Level = tedLvl
+                End If
+            Next li
         End If
     End If
 

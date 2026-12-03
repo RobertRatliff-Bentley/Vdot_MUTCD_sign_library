@@ -78,7 +78,12 @@ Private WithEvents btnRot0 As MSForms.CommandButton
 Private WithEvents btnRot90 As MSForms.CommandButton
 Private WithEvents btnRot180 As MSForms.CommandButton
 Private WithEvents btnRot270 As MSForms.CommandButton
+Private WithEvents btnTedProposed As MSForms.CommandButton
+Private WithEvents btnTedExisting As MSForms.CommandButton
+Private WithEvents btnTedApply As MSForms.CommandButton
 Private WithEvents btnPlaceSign As MSForms.CommandButton
+Private mTedLevelToken As String
+Private mTedSignStatus As String
 
 Private Const LEGEND_PLACEHOLDER As String = "Optional text override (use \n for lines)"
 
@@ -197,7 +202,7 @@ Private Sub BuildLayout()
     With mForm
         .Caption = "VDOT / MUTCD 11th Ed. Traffic Sign Library (MicroStation VBA)"
         .Width = 810
-        .Height = 674
+        .Height = 730
         .BackColor = BG_APP
     End With
 
@@ -284,7 +289,7 @@ Private Sub BuildLayout()
     Dim fraRightOuter As MSForms.Frame
     Set fraRightOuter = mForm.Controls.Add("Forms.Frame.1", "fraRightOuter", True)
     With fraRightOuter
-        .Left = 500: .Top = 74: .Width = 296: .Height = 556
+        .Left = 500: .Top = 74: .Width = 296: .Height = 612
         .BackColor = BG_APP
         .Caption = ""
         .BorderStyle = fmBorderStyleSingle
@@ -309,7 +314,7 @@ Private Sub BuildLayout()
     ' === TAB 1: PROPERTIES ===
     Set fraTabProps = fraRightOuter.Controls.Add("Forms.Frame.1", "fraTabProps", True)
     With fraTabProps
-        .Left = 2: .Top = 29: .Width = 290: .Height = 524
+        .Left = 2: .Top = 29: .Width = 290: .Height = 580
         .BackColor = BG_APP
         .Caption = ""
         .BorderStyle = fmBorderStyleNone
@@ -420,8 +425,16 @@ Private Sub BuildLayout()
     Set btnRot180 = AddBtn(fraTabProps, "btnRot180", "180" & ChrW(176), 148, 467, 65, 20, BG_WHITE, FG_DARK, 8.5)
     Set btnRot270 = AddBtn(fraTabProps, "btnRot270", "270" & ChrW(176), 218, 467, 66, 20, BG_WHITE, FG_DARK, 8.5)
 
+    ' TRAFFIC ENGINEERING SIGNING LEVELS (TED)
+    mTedLevelToken = TED_LEVEL_PROPOSED
+    mTedSignStatus = "Proposed"
+    AddLbl fraTabProps, "lblSecTed", "TED SIGNING LEVELS", 8, 491, 220, 11, FG_SUBTLE, 7.5, True
+    Set btnTedProposed = AddBtn(fraTabProps, "btnTedProposed", "Proposed (TRAF_GN_DES_SI)", 8, 504, 136, 19, ACCENT_INDIGO, BG_WHITE, 7.5)
+    Set btnTedExisting = AddBtn(fraTabProps, "btnTedExisting", "Existing (TRAF_EX_DES_SI)", 148, 504, 136, 19, BG_WHITE, FG_DARK, 7.5)
+    Set btnTedApply = AddBtn(fraTabProps, "btnTedApply", "Put Selected on TED Level (TRAF_GN_DES_SI)", 8, 526, 276, 19, BG_WHITE, FG_DARK, 7.5)
+
     ' Primary Action Button
-    Set btnPlaceSign = AddBtn(fraTabProps, "btnPlaceSign", "Place Sign in DGN (Click in View)", 8, 492, 276, 28, ACCENT_INDIGO, BG_WHITE, 9)
+    Set btnPlaceSign = AddBtn(fraTabProps, "btnPlaceSign", "Place Sign in DGN (Click in View)", 8, 549, 276, 27, ACCENT_INDIGO, BG_WHITE, 9)
 
     ' === TAB 2: MANIFEST ===
     Set fraTabManifest = fraRightOuter.Controls.Add("Forms.Frame.1", "fraTabManifest", True)
@@ -449,7 +462,7 @@ Private Sub BuildLayout()
     Set btnPlaceTable = AddBtn(fraTabManifest, "btnPlaceTable", "Place Manifest Table (Cursor)", 8, 488, 274, 30, ACCENT_GREEN, BG_WHITE, 9)
 
     ' --- Bottom Status Bar ---
-    Set lblStatusBar = AddLbl(mForm, "lblStatusBar", "Selected: R1-1 - Stop (MUTCD, 36"" x 36"")", 10, 634, 786, 16, FG_SUBTLE, 8.5)
+    Set lblStatusBar = AddLbl(mForm, "lblStatusBar", "Selected: R1-1 - Stop (MUTCD, 36"" x 36"")", 10, 690, 786, 16, FG_SUBTLE, 8.5)
 End Sub
 
 Private Sub SwitchTab(ByVal tabName As String)
@@ -907,6 +920,46 @@ Private Sub chkClearview_Click()
     End If
 End Sub
 
+Private Sub SelectTedLevel(ByVal levelToken As String, ByVal statusLabel As String)
+    mTedLevelToken = levelToken
+    mTedSignStatus = statusLabel
+    If levelToken = TED_LEVEL_PROPOSED Then
+        btnTedProposed.BackColor = ACCENT_INDIGO: btnTedProposed.ForeColor = BG_WHITE
+        btnTedExisting.BackColor = BG_WHITE: btnTedExisting.ForeColor = FG_DARK
+    Else
+        btnTedExisting.BackColor = ACCENT_INDIGO: btnTedExisting.ForeColor = BG_WHITE
+        btnTedProposed.BackColor = BG_WHITE: btnTedProposed.ForeColor = FG_DARK
+    End If
+    btnTedApply.Caption = "Put Selected on TED Level (" & levelToken & ")"
+    Dim lvl As Level
+    Set lvl = ResolveOrCreateTedLevel(levelToken)
+    If Not lvl Is Nothing Then
+        Set ActiveSettings.Level = lvl
+        lblStatusBar.Caption = "TED Level set to " & statusLabel & ": " & lvl.Name
+    Else
+        lblStatusBar.Caption = "TED Level set to " & statusLabel & ": " & levelToken
+    End If
+End Sub
+
+Private Sub btnTedProposed_Click()
+    SelectTedLevel TED_LEVEL_PROPOSED, "Proposed"
+End Sub
+
+Private Sub btnTedExisting_Click()
+    SelectTedLevel TED_LEVEL_EXISTING, "Existing"
+End Sub
+
+Private Sub btnTedApply_Click()
+    Dim resName As String
+    Dim cnt As Long
+    cnt = AssignSelectedToTedLevel(mTedLevelToken, resName)
+    If cnt > 0 Then
+        lblStatusBar.Caption = "Moved " & CStr(cnt) & " selected element(s) to TED " & mTedSignStatus & " level: " & resName
+    Else
+        lblStatusBar.Caption = "Active TED " & mTedSignStatus & " level set to " & resName & " (select elements first to move them)."
+    End If
+End Sub
+
 Private Sub btnPlaceSign_Click()
     If mSelectedSignIdx < 1 Or mSelectedSignIdx > gCatalogCount Then Exit Sub
     Dim sc As Double, rot As Double
@@ -937,11 +990,11 @@ Private Sub btnPlaceSign_Click()
     Dim tool As clsPlaceSignTool
     Set tool = New clsPlaceSignTool
     tool.Configure sDef, sc, rot, effLegend, cName, CBool(chkShowInManifest.Value), _
-                   "Type XI Retroreflective", "Ground Post", "Proposed", "", Me, useCv, _
+                   "Type XI Retroreflective", "Ground Post", mTedSignStatus, "", Me, useCv, _
                    CBool(chkShowInLegend.Value), sheetScText, _
-                   Trim$(txtPropCode.Text), Trim$(txtPropDesc.Text)
+                   Trim$(txtPropCode.Text), Trim$(txtPropDesc.Text), mTedLevelToken
     CommandState.StartPrimitive tool
-    lblStatusBar.Caption = "Click in MicroStation view to place " & sDef.Code & " (Right-click to finish)."
+    lblStatusBar.Caption = "Click in MicroStation view to place " & sDef.Code & " on " & mTedLevelToken & " (Right-click to finish)."
 End Sub
 
 Private Sub btnRefreshManifest_Click()

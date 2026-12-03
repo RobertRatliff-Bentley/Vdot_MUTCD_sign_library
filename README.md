@@ -8,7 +8,7 @@ Includes **both** editions plus an **offline one-click installer** bundling all 
 - **Native MicroStation VBA Edition (`Vdot_MUTCD_sign_library.mvba` + `SignLibrary_VBA/`)**: 100% native VBA with **zero Python dependencies**, 454 official signs, FHWA Standard Alphabets (Series B, C, D, E, E(M), F) & ClearviewHwy 5-W (IA-5) compliance, `SignLibrary/TrafficSign` 22-property Item Types, live search with clear (`X`) button, and inline Sign Manifest table placement.
 
 ## Quick Install (Offline, No Admin Required)
-1. Download **`Vdot_MUTCD_sign_library_Installer_v1.0.0.zip`** from the [Latest Release](https://github.com/RobertRatliff-Bentley/Vdot_MUTCD_sign_library/releases/latest) (or clone this repository) and extract it to a folder.
+1. Download **`Vdot_MUTCD_sign_library_Installer_v1.2.0.zip`** from the [Latest Release](https://github.com/RobertRatliff-Bentley/Vdot_MUTCD_sign_library/releases/latest) (or clone this repository) and extract it to a folder.
 2. Close MicroStation 2026 / OpenRoads Designer 2025 (so `Personal.ucf` can be updated cleanly).
 3. Double-click **`Install.cmd`** (or run `powershell -ExecutionPolicy Bypass -File Install.ps1`).
    - Copies the Python script, compiled `.mvba`, VBA source modules, and reference charts to `%LOCALAPPDATA%\Vdot_MUTCD_sign_library`.

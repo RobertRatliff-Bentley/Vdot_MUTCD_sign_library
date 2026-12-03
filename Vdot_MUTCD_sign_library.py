@@ -3836,6 +3836,78 @@ def _add_dgn_symbol(
     return False
 
 
+TED_LEVEL_PROPOSED = "TRAF_GN_DES_SI"
+TED_LEVEL_EXISTING = "TRAF_EX_DES_SI"
+
+
+def resolve_or_create_ted_level(level_token: str, dgn_file=None):
+    """
+    Find an existing DGN level whose name contains `level_token` (case-insensitive,
+    preferring exact match), or create it in the active DGN FileLevelCache.
+    Returns (level_id, resolved_level_name) or (None, level_token) if unavailable.
+    """
+    if not HAS_MICROSTATION or not level_token:
+        return None, level_token or ""
+    try:
+        dfile = dgn_file or ISessionMgr.GetActiveDgnFile()
+        if dfile is None:
+            return None, level_token
+        lc = dfile.GetLevelCache()
+        token_u = level_token.upper()
+        partial_match = None
+        for lvl in lc:
+            name = str(lvl.GetName() or "")
+            name_u = name.upper()
+            if name_u == token_u:
+                return lvl.GetLevelId(), name
+            if partial_match is None and token_u in name_u:
+                partial_match = (lvl.GetLevelId(), name)
+        if partial_match is not None:
+            return partial_match
+        new_lvl = lc.CreateLevel(level_token, LEVEL_NULL_CODE, LEVEL_NULL_ID)
+        if new_lvl is not None and new_lvl.IsValid():
+            lc.Write()
+            return new_lvl.GetLevelId(), str(new_lvl.GetName() or level_token)
+    except Exception as ex:
+        print(f"[SignLibrary] TED level resolve warning ({level_token}): {ex}")
+    return None, level_token
+
+
+def assign_selected_to_ted_level(level_token: str):
+    """
+    Move all currently selected elements in MicroStation to the TED signing level
+    matching `level_token` (creating it if needed) and set it as the active level.
+    Returns (updated_count, resolved_level_name).
+    """
+    if not HAS_MICROSTATION:
+        return 0, level_token
+    lvl_id, lvl_name = resolve_or_create_ted_level(level_token)
+    if lvl_id is None:
+        return 0, lvl_name
+    try:
+        PyCadInputQueue.SendKeyin(f'LV="{lvl_name}"')
+    except Exception:
+        pass
+    updated = 0
+    try:
+        ssm = SelectionSetManager.GetManager()
+        n_sel = int(ssm.NumSelected())
+        if n_sel > 0:
+            ps = ElementPropertiesSetter()
+            ps.SetLevel(lvl_id)
+            for i in range(n_sel):
+                eh = ElementHandle()
+                if ssm.GetElement(i, eh) == BentleyStatus.eSUCCESS and eh.IsValid():
+                    eeh = EditElementHandle(eh.GetElementRef(), eh.GetModelRef())
+                    if eeh.IsValid():
+                        if ps.Apply(eeh):
+                            eeh.ReplaceInModel(eh.GetElementRef())
+                            updated += 1
+    except Exception as ex:
+        print(f"[SignLibrary] Assign TED level error: {ex}")
+    return updated, lvl_name
+
+
 def build_sign_cell(
     sign: SignDefinition,
     origin,
@@ -3845,6 +3917,7 @@ def build_sign_cell(
     unit_mode: str = "feet",
     dgn_model_ref=None,
     use_clearview: bool = False,
+    level_token: str = "",
 ):
     """
     Construct a MicroStation Orphan Cell EditElementHandle representing the traffic sign
@@ -4462,6 +4535,8 @@ if HAS_MICROSTATION:
         """
         Interactive MicroStation DgnPrimitiveTool for placing traffic signs with live
         cursor dynamics, scale, rotation, and automatic ItemType metadata attachment.
+        Caches the sign cell at the origin and applies a fast translation transform on
+        every dynamic frame for smooth, zero-lag cursor tracking.
         """
         _active_instance = None
 
@@ -4469,14 +4544,44 @@ if HAS_MICROSTATION:
             DgnPrimitiveTool.__init__(self, 1, 1)
             self._get_state = get_state_fn
             self._on_placed = on_placed_fn
+            self._cached_key = None
+            self._cached_eeh = None
             self.m_self = self
 
         def _GetToolName(self, name):
             return WString("Place Traffic Sign")
 
+        def _get_cached_cell(self, state: Dict):
+            sign: Optional[SignDefinition] = state.get("sign")
+            if sign is None:
+                return None
+            scale = float(state.get("scale", 1.0))
+            rot = float(state.get("rotation", 0.0))
+            custom_legend = state.get("custom_legend", "")
+            unit_mode = state.get("unit_mode", "feet")
+            use_clearview = bool(state.get("use_clearview", False))
+            key = (sign.code, round(scale, 6), round(rot, 4), custom_legend, unit_mode, use_clearview)
+            if key != self._cached_key or self._cached_eeh is None:
+                # Build pure in-memory preview cell at origin (no FileLevelCache writes during dynamics)
+                self._cached_eeh = build_sign_cell(
+                    sign=sign,
+                    origin=DPoint3d(0.0, 0.0, 0.0),
+                    scale_factor=scale,
+                    rotation_deg=rot,
+                    custom_legend=custom_legend,
+                    unit_mode=unit_mode,
+                    use_clearview=use_clearview,
+                )
+                self._cached_key = key if self._cached_eeh is not None else None
+            return self._cached_eeh
+
         def _OnPostInstall(self):
             AccuSnap.GetInstance().EnableSnap(True)
             DgnPrimitiveTool._OnPostInstall(self)
+            try:
+                self._get_cached_cell(self._get_state())
+            except Exception:
+                pass
             self._BeginDynamics()
             MessageCenter.ShowInfoMessage(
                 "Sign Library: Left-click in view to place sign. Right-click to finish.",
@@ -4488,25 +4593,16 @@ if HAS_MICROSTATION:
 
         def _OnDynamicFrame(self, ev):
             try:
-                state = self._get_state()
-                sign: Optional[SignDefinition] = state.get("sign")
-                if sign is None:
-                    return
-                eeh = build_sign_cell(
-                    sign=sign,
-                    origin=ev.GetPoint(),
-                    scale_factor=state.get("scale", 1.0),
-                    rotation_deg=state.get("rotation", 0.0),
-                    custom_legend=state.get("custom_legend", ""),
-                    unit_mode=state.get("unit_mode", "feet"),
-                    use_clearview=bool(state.get("use_clearview", False)),
-                )
+                eeh = self._get_cached_cell(self._get_state())
                 if eeh is None:
                     return
+                # Keep Transform and RedrawElems strictly stack-local so C++ TransformCP never dangles
+                tr = Transform.From(ev.GetPoint())
                 redraw = RedrawElems()
                 redraw.SetDynamicsViews(IViewManager.GetActiveViewSet(), ev.GetViewport())
                 redraw.SetDrawMode(eDRAW_MODE_TempDraw)
                 redraw.SetDrawPurpose(DrawPurpose.eDynamics)
+                redraw.SetTransform(tr)
                 redraw.DoRedraw(eeh)
             except Exception as ex:
                 print(f"[SignLibrary] Dynamics error: {ex}")
@@ -4518,6 +4614,8 @@ if HAS_MICROSTATION:
                 if sign is None:
                     return False
                 use_cv = bool(state.get("use_clearview", False))
+                level_token = state.get("ted_level_token", "")
+                sign_status = state.get("sign_status", "Proposed")
                 eeh = build_sign_cell(
                     sign=sign,
                     origin=ev.GetPoint(),
@@ -4528,6 +4626,18 @@ if HAS_MICROSTATION:
                     use_clearview=use_cv,
                 )
                 if eeh is not None and eeh.AddToModel() in (BentleyStatus.eSUCCESS, 0):
+                    if level_token:
+                        lvl_id, _ = resolve_or_create_ted_level(level_token)
+                        if lvl_id is not None:
+                            ref = eeh.GetElementRef()
+                            if ref is not None:
+                                lvl_eeh = EditElementHandle(ref, eeh.GetModelRef())
+                                if lvl_eeh.IsValid():
+                                    ps = ElementPropertiesSetter()
+                                    ps.SetLevel(lvl_id)
+                                    if ps.Apply(lvl_eeh):
+                                        lvl_eeh.ReplaceInModel(ref)
+                                        eeh = lvl_eeh
                     _, fspec, use_mixed, _ = get_sign_font_spec(sign, use_clearview=use_cv)
                     raw_leg = (state.get("custom_legend") or sign.legend or sign.code).strip()
                     fmt_leg = format_sign_legend_case(raw_leg, use_mixed).replace("\n", " / ")
@@ -4552,7 +4662,7 @@ if HAS_MICROSTATION:
                         "RotationDeg": float(state.get("rotation", 0.0)),
                         "SheetingType": "Type XI Retroreflective",
                         "MountType": "Ground Post",
-                        "SignStatus": "Proposed",
+                        "SignStatus": sign_status,
                         "Notes": "",
                     }
                     attach_sign_metadata(eeh, meta)
@@ -4569,6 +4679,8 @@ if HAS_MICROSTATION:
             return True
 
         def _OnCleanup(self):
+            self._cached_eeh = None
+            self._cached_key = None
             if SignPlacementTool._active_instance is self:
                 SignPlacementTool._active_instance = None
 
@@ -4590,7 +4702,26 @@ if HAS_MICROSTATION:
             DgnPrimitiveTool.__init__(self, 2, 1)
             self._get_state = get_state_fn
             self._on_placed = on_placed_fn
+            self._cached_key = None
+            self._cached_eeh = None
             self.m_self = self
+
+        def _get_cached_table(self, state: Dict):
+            rows = state.get("rows") or []
+            if not rows:
+                return None
+            unit_mode = state.get("unit_mode", "feet")
+            scale = float(state.get("scale", 1.0))
+            key = (len(rows), unit_mode, round(scale, 6))
+            if key != self._cached_key or self._cached_eeh is None:
+                self._cached_eeh = build_sign_manifest_cell(
+                    manifest_rows=rows,
+                    origin=DPoint3d(0.0, 0.0, 0.0),
+                    unit_mode=unit_mode,
+                    scale_factor=scale,
+                )
+                self._cached_key = key if self._cached_eeh is not None else None
+            return self._cached_eeh
 
         def _GetToolName(self, name):
             return WString("Place Sign Manifest Table")
@@ -4598,6 +4729,10 @@ if HAS_MICROSTATION:
         def _OnPostInstall(self):
             AccuSnap.GetInstance().EnableSnap(True)
             DgnPrimitiveTool._OnPostInstall(self)
+            try:
+                self._get_cached_table(self._get_state())
+            except Exception:
+                pass
             self._BeginDynamics()
             MessageCenter.ShowInfoMessage(
                 "Sign Manifest: Left-click anywhere in view to place table. Right-click to cancel.",
@@ -4609,22 +4744,15 @@ if HAS_MICROSTATION:
 
         def _OnDynamicFrame(self, ev):
             try:
-                state = self._get_state()
-                rows = state.get("rows") or []
-                if not rows:
-                    return
-                eeh = build_sign_manifest_cell(
-                    manifest_rows=rows,
-                    origin=ev.GetPoint(),
-                    unit_mode=state.get("unit_mode", "feet"),
-                    scale_factor=state.get("scale", 1.0),
-                )
+                eeh = self._get_cached_table(self._get_state())
                 if eeh is None:
                     return
+                tr = Transform.From(ev.GetPoint())
                 redraw = RedrawElems()
                 redraw.SetDynamicsViews(IViewManager.GetActiveViewSet(), ev.GetViewport())
                 redraw.SetDrawMode(eDRAW_MODE_TempDraw)
                 redraw.SetDrawPurpose(DrawPurpose.eDynamics)
+                redraw.SetTransform(tr)
                 redraw.DoRedraw(eeh)
             except Exception as ex:
                 print(f"[SignLibrary] Manifest dynamics error: {ex}")
@@ -4657,6 +4785,8 @@ if HAS_MICROSTATION:
             return True
 
         def _OnCleanup(self):
+            self._cached_eeh = None
+            self._cached_key = None
             if ManifestTablePlacementTool._active_instance is self:
                 ManifestTablePlacementTool._active_instance = None
 
@@ -5786,6 +5916,41 @@ class SignLibraryWindow(QMainWindow):
             rot_row.addWidget(rb)
         pl.addLayout(rot_row)
 
+        # Traffic Engineering Signing Levels (TED)
+        sec_ted = QLabel("Traffic Engineering Signing Levels (TED)")
+        sec_ted.setObjectName("SectionHeader")
+        pl.addWidget(sec_ted)
+
+        self._ted_level_token = TED_LEVEL_PROPOSED
+        self._ted_sign_status = "Proposed"
+
+        ted_row = QHBoxLayout()
+        self.ted_prop_btn = QPushButton("Proposed (TRAF_GN_DES_SI)")
+        self.ted_prop_btn.setCheckable(True)
+        self.ted_prop_btn.setChecked(True)
+        self.ted_prop_btn.setToolTip(
+            "Proposed / General Signing Design — places signs on level containing TRAF_GN_DES_SI"
+        )
+        self.ted_prop_btn.clicked.connect(lambda: self._select_ted_level(TED_LEVEL_PROPOSED, "Proposed"))
+
+        self.ted_exist_btn = QPushButton("Existing (TRAF_EX_DES_SI)")
+        self.ted_exist_btn.setCheckable(True)
+        self.ted_exist_btn.setChecked(False)
+        self.ted_exist_btn.setToolTip(
+            "Existing Signing — places signs on level containing TRAF_EX_DES_SI"
+        )
+        self.ted_exist_btn.clicked.connect(lambda: self._select_ted_level(TED_LEVEL_EXISTING, "Existing"))
+        ted_row.addWidget(self.ted_prop_btn)
+        ted_row.addWidget(self.ted_exist_btn)
+        pl.addLayout(ted_row)
+
+        self.ted_apply_btn = QPushButton("Put Selected on TED Level (TRAF_GN_DES_SI)")
+        self.ted_apply_btn.setToolTip(
+            "Sets the active MicroStation level and moves any currently selected sign(s) onto the chosen TED signing level."
+        )
+        self.ted_apply_btn.clicked.connect(self._apply_ted_level_to_selected)
+        pl.addWidget(self.ted_apply_btn)
+
         # Primary Place Button
         self.place_btn = QPushButton("Place Sign in DGN  (Click in View)")
         self.place_btn.setObjectName("PrimaryPlaceBtn")
@@ -6039,6 +6204,40 @@ class SignLibraryWindow(QMainWindow):
         if not is_custom and self.selected_sign:
             self.prop_custom_name.setText(self.selected_sign.code)
 
+    def _select_ted_level(self, token: str, status: str):
+        self._ted_level_token = token
+        self._ted_sign_status = status
+        self.ted_prop_btn.setChecked(token == TED_LEVEL_PROPOSED)
+        self.ted_exist_btn.setChecked(token == TED_LEVEL_EXISTING)
+        self.ted_apply_btn.setText(f"Put Selected on TED Level ({token})")
+        if HAS_MICROSTATION:
+            _, lvl_name = resolve_or_create_ted_level(token)
+            try:
+                PyCadInputQueue.SendKeyin(f'LV="{lvl_name}"')
+            except Exception:
+                pass
+            self.statusBar().showMessage(f"TED Level set to {status}: {lvl_name}")
+        else:
+            self.statusBar().showMessage(f"TED Level set to {status}: {token}")
+
+    def _apply_ted_level_to_selected(self):
+        token = getattr(self, "_ted_level_token", TED_LEVEL_PROPOSED)
+        status = getattr(self, "_ted_sign_status", "Proposed")
+        if not HAS_MICROSTATION:
+            self.statusBar().showMessage(
+                f"[Preview Mode] Would assign selected elements to TED level {token} ({status})."
+            )
+            return
+        cnt, lvl_name = assign_selected_to_ted_level(token)
+        if cnt > 0:
+            self.statusBar().showMessage(
+                f"Moved {cnt} selected element(s) to TED {status} level: {lvl_name}"
+            )
+        else:
+            self.statusBar().showMessage(
+                f"Active TED {status} level set to {lvl_name} (select elements first to move them)."
+            )
+
     def _get_placement_state(self) -> Dict:
         return {
             "sign": self.selected_sign,
@@ -6053,6 +6252,8 @@ class SignLibraryWindow(QMainWindow):
             "sheet_scale": self.sheet_scale_combo.currentText(),
             "rotation": self.rot_spin.value(),
             "use_clearview": self.chk_clearview.isChecked(),
+            "ted_level_token": getattr(self, "_ted_level_token", TED_LEVEL_PROPOSED),
+            "sign_status": getattr(self, "_ted_sign_status", "Proposed"),
         }
 
     # ------------------------------------------------------------------
@@ -6088,8 +6289,8 @@ class SignLibraryWindow(QMainWindow):
 
     def _on_sign_placed(self, meta: Dict):
         self.session_placed.append(meta)
-        self._refresh_manifest()
         self.statusBar().showMessage(f"Placed {meta.get('Code')} in active DGN model.")
+        QTimer.singleShot(50, self._refresh_manifest)
 
     # ------------------------------------------------------------------
     # Manifest & Export

@@ -31,7 +31,10 @@ Private mNotes As String
 Private mUseClearview As Boolean
 Private mCodeOverride As String
 Private mDescOverride As String
+Private mTedLevelToken As String
 Private mOnPlacedHost As clsSignLibraryUI
+Private mPreviewCell As CellElement
+Private mPreviewOrigin As Point3d
 
 Public Sub Configure(ByRef sDef As SignDef, ByVal scaleFactor As Double, ByVal rotDeg As Double, _
                      ByVal customLegend As String, ByVal customName As String, _
@@ -42,7 +45,8 @@ Public Sub Configure(ByRef sDef As SignDef, ByVal scaleFactor As Double, ByVal r
                      Optional ByVal showInLegend As Boolean = False, _
                      Optional ByVal sheetScale As String = "1:1 (Full Size)", _
                      Optional ByVal codeOverride As String = "", _
-                     Optional ByVal descOverride As String = "")
+                     Optional ByVal descOverride As String = "", _
+                     Optional ByVal tedLevelToken As String = "TRAF_GN_DES_SI")
     mSign = sDef
     mScale = scaleFactor
     mRotDeg = rotDeg
@@ -58,28 +62,35 @@ Public Sub Configure(ByRef sDef As SignDef, ByVal scaleFactor As Double, ByVal r
     mUseClearview = useClearview
     mCodeOverride = codeOverride
     mDescOverride = descOverride
+    mTedLevelToken = tedLevelToken
     Set mOnPlacedHost = uiHost
 End Sub
 
 Private Sub IPrimitiveCommandEvents_Start()
     ShowCommand "Place Sign: " & mSign.Code & " - " & mSign.Name
     ShowPrompt "Left-click to place sign (Right-click to finish)"
+    mPreviewOrigin = Point3dZero
+    Set mPreviewCell = BuildSignCell(mSign, mPreviewOrigin, mScale, mRotDeg, mCustomLegend, mUseClearview, mTedLevelToken)
     CommandState.StartDynamics
 End Sub
 
 Private Sub IPrimitiveCommandEvents_Dynamics(Point As Point3d, ByVal View As View, ByVal DrawMode As MsdDrawingMode)
     On Error Resume Next
-    Dim cell As CellElement
-    Set cell = BuildSignCell(mSign, Point, mScale, mRotDeg, mCustomLegend, mUseClearview)
-    If Not cell Is Nothing Then
-        cell.Redraw DrawMode
+    If Not mPreviewCell Is Nothing Then
+        Dim delta As Point3d
+        delta = Point3dSubtract(Point, mPreviewOrigin)
+        If delta.X <> 0# Or delta.Y <> 0# Or delta.Z <> 0# Then
+            mPreviewCell.Move delta
+            mPreviewOrigin = Point
+        End If
+        mPreviewCell.Redraw DrawMode
     End If
 End Sub
 
 Private Sub IPrimitiveCommandEvents_DataPoint(Point As Point3d, ByVal View As View)
     On Error GoTo ErrHandler
     Dim cell As CellElement
-    Set cell = BuildSignCell(mSign, Point, mScale, mRotDeg, mCustomLegend, mUseClearview)
+    Set cell = BuildSignCell(mSign, Point, mScale, mRotDeg, mCustomLegend, mUseClearview, mTedLevelToken)
     If Not cell Is Nothing Then
         ActiveModelReference.AddElement cell
         cell.Redraw msdDrawingModeNormal
@@ -102,6 +113,7 @@ Private Sub IPrimitiveCommandEvents_Reset()
 End Sub
 
 Private Sub IPrimitiveCommandEvents_Cleanup()
+    Set mPreviewCell = Nothing
     ShowPrompt ""
 End Sub
 
