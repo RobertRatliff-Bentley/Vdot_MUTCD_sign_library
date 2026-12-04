@@ -1,6 +1,6 @@
 VDOT / MUTCD 11th Ed. Traffic Sign Library — MicroStation VBA Edition
 =====================================================================
-Created by Robert Ratliff  |  Build 2026-12-02  |  454 Official Signs
+Created by Robert Ratliff  |  Build 2026-12-04  |  500 Official Signs
 
 Files included in this folder:
   1. modMain.bas            - Entry point (ShowSignLibrary / Main)

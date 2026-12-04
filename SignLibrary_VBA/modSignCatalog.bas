@@ -303,7 +303,7 @@ End Sub
 Private Sub InitCatalogPart1()
     AddSign "R1-1", "Stop", "MUTCD", "", "Regulatory", "octagon", "#C8102E", "#FFFFFF", "#FFFFFF", "", "STOP", 36, 36, "", "2B.05 / 6G.02", "intersection halt"
     AddSign "R1-2", "Yield", "MUTCD", "", "Regulatory", "yield", "#FFFFFF", "#C8102E", "#C8102E", "", "YIELD", 36, 36, "", "2B.08 / 6G.02", "triangle give way"
-    AddSign "R1-3P", "All Way (Plaque)", "MUTCD", "", "Regulatory", "rect", "#C8102E", "#FFFFFF", "#FFFFFF", "", "ALL WAY", 18, 9, "", "2B.05", "4-way stop plaque"
+    AddSign "R1-3P", "All Way (Plaque)", "MUTCD", "", "Regulatory", "rect", "#C8102E", "#FFFFFF", "#FFFFFF", "", "ALL WAY", 18, 6, "", "2B.05", "4-way stop plaque"
     AddSign "R1-7", "Wait on Stop", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "WAIT" & vbLf & "ON" & vbLf & "STOP", 24, 30, "", "6L.03", "afad flagger"
     AddSign "R1-8", "Go on Slow", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "GO" & vbLf & "ON" & vbLf & "SLOW", 24, 30, "", "6L.03", "afad flagger"
     AddSign "R2-1 (25)", "Speed Limit 25", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "SPEED" & vbLf & "LIMIT" & vbLf & "25", 24, 30, "", "2B.13 / 6G.08", "mph"
@@ -900,7 +900,7 @@ Public Sub GetMutcdSignSizes(ByRef s As SignDef, _
         ' --- Table 2B-1: Regulatory Signs and Plaques ---
         Case "R1-1":      minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "Table 2B-1": Exit Sub
         Case "R1-2":      minW = 30: minH = 30: overW = 60: overH = 60: tableRef = "Table 2B-1": Exit Sub
-        Case "R1-3P":     minW = 12: minH = 6:  overW = 30: overH = 15: tableRef = "Table 2B-1": Exit Sub
+        Case "R1-3P":     minW = 18: minH = 6:  overW = 30: overH = 12: tableRef = "SHS Page 1-5": Exit Sub
         Case "R1-7", "R1-8": minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 6G-1": Exit Sub
         Case "R2-1 (25)", "R2-1 (35)": minW = 18: minH = 24: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
         Case "R2-1 (45)", "R2-1 (55)": minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub

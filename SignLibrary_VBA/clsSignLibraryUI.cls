@@ -13,7 +13,7 @@ Option Explicit
 ' Modern Light-Mode VDOT / MUTCD 11th Ed. Traffic Sign Library UI Controller
 ' Matches sign_library.py: 4x3 Visual Sign Card Grid + Properties/Manifest Tabs
 ' 100% Native MicroStation VBA (Zero Python)
-' Created by Robert Ratliff - Build 2026-12-02
+' Created by Robert Ratliff - Build 2026-12-04
 ' =============================================================================
 
 Private Const GRID_COLS As Long = 4
@@ -222,7 +222,7 @@ Private Sub BuildLayout()
     End With
     AddLbl fraHeader, "lblVdot", "VDOT", 12, 7, 50, 22, ACCENT_GOLD, 13, True
     AddLbl fraHeader, "lblTitle", "MUTCD 11th Ed. & VDOT VWAPM (2026) Traffic Sign Library", 64, 5, 420, 16, BG_WHITE, 10, True
-    AddLbl fraHeader, "lblSub", "Created by Robert Ratliff  |  Build 2026-12-03  |  500 Official Signs  |  Native MicroStation VBA", 64, 20, 500, 12, &HD8C8B8, 7.5
+    AddLbl fraHeader, "lblSub", "Created by Robert Ratliff  |  Build 2026-12-04  |  500 Official Signs  |  Native MicroStation VBA", 64, 20, 500, 12, &HD8C8B8, 7.5
 
     ' --- Filter Toolbar Row ---
     Dim fraFilter As MSForms.Frame

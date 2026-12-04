@@ -5,7 +5,7 @@ Modern MUTCD (11th Edition / Rev. 1 / 2024 SHS) & VDOT VWAPM (Version 11.0, Jan 
 Traffic Sign Library for Bentley MicroStation 2026 Python.
 
 Created by Robert Ratliff
-Build Date: 2026-12-02
+Build Date: 2026-12-04
 
 Features:
   - 329 standard signs: 229 MUTCD (including 59 new 11th Edition / 2024 SHS signs & plaques)
@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Set, Tuple, cast
 
 APP_AUTHOR = "Robert Ratliff"
-APP_BUILD_DATE = "2026-12-02"
+APP_BUILD_DATE = "2026-12-04"
 APP_CREDIT = f"Created by {APP_AUTHOR}  |  Build Date: {APP_BUILD_DATE}"
 
 # Embedded VDOT logo (base64 PNG) so the script stays 100% self-contained in one file.
@@ -421,7 +421,7 @@ MUTCD_SIGN_SIZES: Dict[str, Tuple[Tuple[float, float], Tuple[float, float], str]
     # --- Table 2B-1: Regulatory Signs and Plaques ---
     "R1-1":      ((30, 30), (48, 48), "Table 2B-1"),
     "R1-2":      ((30, 30), (60, 60), "Table 2B-1"),
-    "R1-3P":     ((12, 6), (30, 15), "Table 2B-1"),
+    "R1-3P":     ((18, 6), (30, 12), "SHS Page 1-5"),
     "R1-7":      ((24, 30), (36, 48), "Table 6G-1"),
     "R1-8":      ((24, 30), (36, 48), "Table 6G-1"),
     "R2-1 (25)": ((18, 24), (48, 60), "Table 2B-1"),
@@ -765,7 +765,7 @@ def sign_with_mutcd_size(sign: "SignDefinition", size_class: str) -> "SignDefini
 REGULATORY_TEXT_SPECS: Dict[str, Tuple[str, Dict[Tuple[int, int], Tuple[float, ...]]]] = {
     "R1-1":    ("Series C", {(18, 18): (6.0,), (24, 24): (8.0,), (30, 30): (10.0,), (36, 36): (12.0,), (48, 48): (16.0,)}),
     "R1-2":    ("Series C", {(18, 18): (1.5,), (24, 24): (2.0,), (30, 30): (2.5,), (36, 36): (3.0,), (48, 48): (4.0,), (60, 60): (5.0,)}),
-    "R1-3P":   ("Series C", {(12, 6): (3.0,), (18, 9): (5.0,), (24, 12): (6.0,), (30, 15): (8.0,), (36, 18): (9.0,), (48, 24): (12.0,)}),
+    "R1-3P":   ("Series C", {(18, 6): (3.0,), (24, 9): (5.0,), (30, 12): (6.0,), (36, 15): (7.0,), (48, 18): (9.0,)}),
     "R2-1":    ("Series E", {(18, 24): (3.0, 3.0, 8.0), (24, 30): (4.0, 4.0, 10.0), (36, 48): (6.0, 6.0, 14.0), (48, 60): (8.0, 8.0, 16.0)}),
     "R2-6P":   ("Series D", {(24, 18): (4.0,), (36, 24): (6.0,), (48, 36): (8.0,)}),
     "R3-5L":   ("Series D", {(30, 36): (6.0,), (36, 48): (8.0,)}),
@@ -817,8 +817,8 @@ REGULATORY_TEXT_SPECS: Dict[str, Tuple[str, Dict[Tuple[int, int], Tuple[float, .
     "R12-5":   ("Series E", {(24, 36): (4.0,), (30, 42): (4.5,), (36, 48): (5.0,), (48, 60): (6.0,)}),
     "R13-1":   ("Series D", {(72, 54): (6.0,), (96, 72): (8.0,), (120, 90): (10.0,)}),
     "R14-1":   ("Series D", {(24, 18): (5.0,), (36, 24): (7.0,)}),
-    "R14-2":   ("Series C", {(24, 24): (8.0,), (30, 30): (10.0,), (36, 36): (12.0,), (42, 42): (14.0,)}),
-    "R14-3":   ("Series C", {(24, 24): (8.0,), (30, 30): (10.0,), (36, 36): (12.0,), (42, 42): (14.0,)}),
+    "R14-2":   ("Series C", {(24, 24): (6.5,), (30, 30): (8.0,), (36, 36): (9.5,), (42, 42): (11.0,)}),
+    "R14-3":   ("Series C", {(24, 24): (6.5,), (30, 30): (8.0,), (36, 36): (9.5,), (42, 42): (11.0,)}),
     "R15-1":   ("Series D", {(48, 48): (5.5,)}),
     "R15-2":   ("Series D", {(27, 18): (4.0,)}),
     "R15-3P":  ("Series D", {(24, 12): (4.0,), (36, 18): (6.0,)}),
@@ -1037,7 +1037,7 @@ def build_sign_catalog() -> List[SignDefinition]:
              sec="2B.05 / 6G.02", fw="48 x 48", mn="30 x 30", kw="intersection halt"),
         _reg("R1-2", "Yield", "YIELD", 36, 36, shape="yield", bg=COL_WHITE, fg=COL_RED, border=COL_RED,
              sec="2B.08 / 6G.02", fw="48 x 48", mn="30 x 30", kw="triangle give way"),
-        _reg("R1-3P", "All Way (Plaque)", "ALL WAY", 18, 9, bg=COL_RED, fg=COL_WHITE, border=COL_WHITE,
+        _reg("R1-3P", "All Way (Plaque)", "ALL WAY", 18, 6, bg=COL_RED, fg=COL_WHITE, border=COL_WHITE,
              sec="2B.05", kw="4-way stop plaque"),
         _reg("R1-7", "Wait on Stop", "WAIT\nON\nSTOP", 24, 30, sec="6L.03", fw="24 x 30", kw="afad flagger"),
         _reg("R1-8", "Go on Slow", "GO\nON\nSLOW", 24, 30, sec="6L.03", fw="24 x 30", kw="afad flagger"),
@@ -2157,8 +2157,14 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
     s = min(w, h)
 
     if sym in ("arrow_right", "arrow_left", "arrow_up", "arrow_down", "arrow_diag_up", "arrow_diag_down"):
-        target = inner if not sign.legend else QRectF(inner.left(), inner.center().y() + inner.height() * 0.02,
-                                                      inner.width(), inner.height() * 0.42)
+        if not sign.legend:
+            target = inner
+        elif sign.shape == "diamond":
+            target = QRectF(cx - inner.width() * 0.34, cy - inner.height() * 0.02,
+                            inner.width() * 0.68, inner.height() * 0.34)
+        else:
+            target = QRectF(inner.left(), inner.center().y() + inner.height() * 0.02,
+                            inner.width(), inner.height() * 0.42)
         _draw_arrow(p, target, sym, fg)
         return
 
@@ -2261,12 +2267,12 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
             p.drawLine(QPointF(cx - s * 0.05, cy - s * 0.30), QPointF(cx - s * 0.05, cy + s * 0.30))
             p.drawLine(QPointF(cx - s * 0.05, cy), QPointF(cx + s * 0.28, cy))
         elif sym == "t_intersection":
-            p.drawLine(QPointF(cx, cy - s * 0.10), QPointF(cx, cy + s * 0.30))
-            p.drawLine(QPointF(cx - s * 0.30, cy - s * 0.10), QPointF(cx + s * 0.30, cy - s * 0.10))
+            p.drawLine(QPointF(cx, cy - s * 0.10), QPointF(cx, cy + s * 0.25))
+            p.drawLine(QPointF(cx - s * 0.21, cy - s * 0.10), QPointF(cx + s * 0.21, cy - s * 0.10))
         elif sym == "y_intersection":
-            p.drawLine(QPointF(cx, cy), QPointF(cx, cy + s * 0.32))
-            p.drawLine(QPointF(cx, cy), QPointF(cx - s * 0.25, cy - s * 0.25))
-            p.drawLine(QPointF(cx, cy), QPointF(cx + s * 0.25, cy - s * 0.25))
+            p.drawLine(QPointF(cx, cy + s * 0.01), QPointF(cx, cy + s * 0.26))
+            p.drawLine(QPointF(cx, cy + s * 0.01), QPointF(cx - s * 0.165, cy - s * 0.165))
+            p.drawLine(QPointF(cx, cy + s * 0.01), QPointF(cx + s * 0.165, cy - s * 0.165))
         p.restore()
         return
 
@@ -2303,20 +2309,49 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
 
     if sym in ("merge_right", "lane_ends", "added_lane"):
         p.save()
-        pen = QPen(fg, max(2.0, s * 0.10), Qt.SolidLine, Qt.FlatCap)
-        p.setPen(pen)
         if sym == "merge_right":
-            p.drawLine(QPointF(cx - s * 0.10, cy + s * 0.30), QPointF(cx - s * 0.10, cy - s * 0.22))
-            p.drawLine(QPointF(cx + s * 0.22, cy + s * 0.22), QPointF(cx - s * 0.10, cy - s * 0.05))
+            pen = QPen(fg, max(2.0, s * 0.075), Qt.SolidLine, Qt.FlatCap, Qt.RoundJoin)
+            p.setPen(pen)
+            p.drawLine(QPointF(cx - s * 0.055, cy + s * 0.26), QPointF(cx - s * 0.055, cy - s * 0.14))
+            path = QPainterPath(QPointF(cx + s * 0.175, cy + s * 0.21))
+            path.quadTo(QPointF(cx + s * 0.02, cy + s * 0.05), QPointF(cx - s * 0.055, cy - s * 0.06))
+            p.drawPath(path)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(fg))
+            p.drawPolygon(QPolygonF([
+                QPointF(cx - s * 0.055, cy - s * 0.29),
+                QPointF(cx - s * 0.165, cy - s * 0.11),
+                QPointF(cx + s * 0.055, cy - s * 0.11),
+            ]))
         elif sym == "lane_ends":
-            p.drawLine(QPointF(cx - s * 0.16, cy + s * 0.30), QPointF(cx - s * 0.16, cy - s * 0.30))
-            p.drawLine(QPointF(cx + s * 0.16, cy + s * 0.30), QPointF(cx + s * 0.16, cy + s * 0.02))
-            p.drawLine(QPointF(cx + s * 0.16, cy + s * 0.02), QPointF(cx, cy - s * 0.14))
-            p.drawLine(QPointF(cx, cy - s * 0.14), QPointF(cx, cy - s * 0.30))
+            pen = QPen(fg, max(2.0, s * 0.075), Qt.SolidLine, Qt.FlatCap, Qt.RoundJoin)
+            p.setPen(pen)
+            p.drawLine(QPointF(cx - s * 0.16, cy + s * 0.26), QPointF(cx - s * 0.16, cy - s * 0.26))
+            path = QPainterPath(QPointF(cx + s * 0.16, cy + s * 0.26))
+            path.lineTo(QPointF(cx + s * 0.16, cy + s * 0.02))
+            path.lineTo(QPointF(cx + s * 0.04, cy - s * 0.11))
+            path.lineTo(QPointF(cx + s * 0.04, cy - s * 0.26))
+            p.drawPath(path)
         else:
-            p.drawLine(QPointF(cx - s * 0.12, cy + s * 0.28), QPointF(cx - s * 0.12, cy - s * 0.26))
-            p.drawLine(QPointF(cx + s * 0.22, cy + s * 0.28), QPointF(cx + s * 0.08, cy + s * 0.02))
-            p.drawLine(QPointF(cx + s * 0.08, cy + s * 0.02), QPointF(cx + s * 0.08, cy - s * 0.26))
+            pen = QPen(fg, max(2.0, s * 0.065), Qt.SolidLine, Qt.FlatCap, Qt.RoundJoin)
+            p.setPen(pen)
+            p.drawLine(QPointF(cx - s * 0.125, cy + s * 0.24), QPointF(cx - s * 0.125, cy - s * 0.13))
+            path = QPainterPath(QPointF(cx + s * 0.195, cy + s * 0.22))
+            path.quadTo(QPointF(cx + s * 0.125, cy + s * 0.08), QPointF(cx + s * 0.125, cy - s * 0.05))
+            path.lineTo(QPointF(cx + s * 0.125, cy - s * 0.13))
+            p.drawPath(path)
+            p.setPen(QPen(fg, max(1.5, s * 0.028), Qt.SolidLine, Qt.FlatCap))
+            p.drawLine(QPointF(cx, cy + s * 0.23), QPointF(cx, cy + s * 0.04))
+            p.drawLine(QPointF(cx, cy - s * 0.01), QPointF(cx, cy - s * 0.07))
+            p.drawLine(QPointF(cx, cy - s * 0.11), QPointF(cx, cy - s * 0.17))
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(fg))
+            for ax in (-s * 0.125, s * 0.125):
+                p.drawPolygon(QPolygonF([
+                    QPointF(cx + ax, cy - s * 0.26),
+                    QPointF(cx + ax - s * 0.085, cy - s * 0.11),
+                    QPointF(cx + ax + s * 0.085, cy - s * 0.11),
+                ]))
         p.restore()
         return
 
@@ -3652,7 +3687,7 @@ def _resolve_dgn_font(font_spec: Dict):
 
 def _create_text_child(text_str: str, lx: float, ly: float, origin, angle_rad: float,
                        text_h: float, color_idx: int, dgn_model, font_spec: Optional[Dict] = None,
-                       extra_rot_rad: float = 0.0):
+                       extra_rot_rad: float = 0.0, max_width_uor: float = 0.0):
     model = dgn_model.GetDgnModel()
     tb_props = TextBlockProperties.Create(model)
     para_props = ParagraphProperties.Create(model)
@@ -3662,7 +3697,8 @@ def _create_text_child(text_str: str, lx: float, ly: float, origin, angle_rad: f
         pass
     spec = font_spec or FHWA_SERIES_SPECS["D"]
     font, w_scale = _resolve_dgn_font(spec)
-    size = DPoint2d(text_h * w_scale, text_h)
+    text_w = text_h * w_scale
+    size = DPoint2d(text_w, text_h)
     run_props = RunProperties.Create(font, size, model)
     try:
         run_props.SetColor(color_idx)
@@ -3670,6 +3706,23 @@ def _create_text_child(text_str: str, lx: float, ly: float, origin, angle_rad: f
         pass
     tb = TextBlock(tb_props, para_props, run_props, model)
     tb.AppendText(text_str)
+    # If the real MicroStation TrueType text exceeds the inner plate span, compress ONLY
+    # text width so exact FHWA SHS letter height is preserved with zero border overflow.
+    if max_width_uor > 0.0:
+        try:
+            rng = tb.GetNominalRange()
+            actual_w = float(rng.high.x - rng.low.x)
+            if actual_w > max_width_uor and actual_w > 1e-6:
+                text_w = text_w * (max_width_uor / actual_w)
+                run_props = RunProperties.Create(font, DPoint2d(text_w, text_h), model)
+                try:
+                    run_props.SetColor(color_idx)
+                except Exception:
+                    pass
+                tb = TextBlock(tb_props, para_props, run_props, model)
+                tb.AppendText(text_str)
+        except Exception:
+            pass
     pt = _rotate_pt(lx, ly, angle_rad, origin.x, origin.y, origin.z)
     tb.SetUserOrigin(pt)
     tot_rot = angle_rad + extra_rot_rad
@@ -3885,14 +3938,44 @@ def _add_dgn_symbol(
         _add_poly(_dgn_bar_pts(x1, y1, x2, y2, thick), fill_c=col)
 
     def _add_path(pts, thick, col=fg_col):
-        """Draw a seamless multi-segment thick stroke with round joints at every interior bend."""
-        if len(pts) < 2:
+        """Draw a single continuous mitered closed polygon ribbon of constant width (zero gaps/notches)."""
+        n_p = len(pts)
+        if n_p < 2:
             return
-        for (x1, y1), (x2, y2) in zip(pts[:-1], pts[1:]):
-            _add_bar(x1, y1, x2, y2, thick, col)
-        r_j = thick * 0.5
-        for jx, jy in pts[1:-1]:
-            _add_poly(_dgn_circle_pts(jx, jy, r_j, 14), fill_c=col, weight=0)
+        hw = thick * 0.5
+        left_pts = []
+        right_pts = []
+        for i, (px, py) in enumerate(pts):
+            if i == 0:
+                dx, dy = pts[1][0] - px, pts[1][1] - py
+                ln = math.hypot(dx, dy) or 1.0
+                nx, ny = -dy / ln, dx / ln
+                left_pts.append((px + nx * hw, py + ny * hw))
+                right_pts.append((px - nx * hw, py - ny * hw))
+            elif i == n_p - 1:
+                dx, dy = px - pts[i - 1][0], py - pts[i - 1][1]
+                ln = math.hypot(dx, dy) or 1.0
+                nx, ny = -dy / ln, dx / ln
+                left_pts.append((px + nx * hw, py + ny * hw))
+                right_pts.append((px - nx * hw, py - ny * hw))
+            else:
+                dx1, dy1 = px - pts[i - 1][0], py - pts[i - 1][1]
+                l1 = math.hypot(dx1, dy1) or 1.0
+                nx1, ny1 = -dy1 / l1, dx1 / l1
+                dx2, dy2 = pts[i + 1][0] - px, pts[i + 1][1] - py
+                l2 = math.hypot(dx2, dy2) or 1.0
+                nx2, ny2 = -dy2 / l2, dx2 / l2
+                bx, by = nx1 + nx2, ny1 + ny2
+                bl = math.hypot(bx, by)
+                if bl < 1e-6:
+                    bx, by, ml = nx1, ny1, hw
+                else:
+                    bx, by = bx / bl, by / bl
+                    dot_n = max(0.55, bx * nx1 + by * ny1)
+                    ml = min(hw * 1.45, hw / dot_n)
+                left_pts.append((px + bx * ml, py + by * ml))
+                right_pts.append((px - bx * ml, py - by * ml))
+        _add_poly(left_pts + list(reversed(right_pts)), fill_c=col, weight=0)
 
     def _add_ring(cx, cy, r_out, r_in, col=col_red, segs=24):
         for i in range(segs):
@@ -3954,7 +4037,10 @@ def _add_dgn_symbol(
     # --- Arrows ---
     if sym in ("arrow_right", "arrow_left", "arrow_up", "arrow_down", "arrow_diag_up", "arrow_diag_down"):
         if has_legend:
-            _add_poly(_dgn_arrow_pts(0.0, -h_uor * 0.20, w_uor * 0.62, h_uor * 0.30, sym))
+            if sign.shape == "diamond":
+                _add_poly(_dgn_arrow_pts(0.0, -h_uor * 0.09, w_uor * 0.44, h_uor * 0.22, sym))
+            else:
+                _add_poly(_dgn_arrow_pts(0.0, -h_uor * 0.20, w_uor * 0.62, h_uor * 0.30, sym))
         else:
             _add_poly(_dgn_arrow_pts(0.0, 0.0, w_uor * 0.72, h_uor * 0.64, sym))
         return True
@@ -3987,11 +4073,13 @@ def _add_dgn_symbol(
         return True
 
     if sym == "double_arrow":
-        _add_poly(_dgn_arrow_pts(-s * 0.18, -s * 0.06, s * 0.42, s * 0.42, "arrow_diag_down"))
-        ang = math.radians(-45.0)
-        ca, sa = math.cos(ang), math.sin(ang)
-        base = _dgn_arrow_pts(0.0, 0.0, s * 0.40, s * 0.32, "arrow_right")
-        _add_poly([(s * 0.18 + x * ca - y * sa, -s * 0.06 + x * sa + y * ca) for x, y in base])
+        for da_sgn in (-1.0, 1.0):
+            _add_bar(da_sgn * s * 0.03, s * 0.13, da_sgn * s * 0.145, -s * 0.07, s * 0.072)
+            _add_poly([
+                (da_sgn * s * 0.205, -s * 0.165),
+                (da_sgn * s * 0.065, -s * 0.135),
+                (da_sgn * s * 0.215, -s * 0.025),
+            ])
         return True
 
     if sym == "chevron":
@@ -4006,36 +4094,66 @@ def _add_dgn_symbol(
     if sym in ("turn_right", "turn_left", "curve_right", "curve_left"):
         flip = -1.0 if "left" in sym else 1.0
         # When combined with legend text (e.g. M4-V3 DETOUR), place arrow cleanly in lower half
-        sc = s * 0.56 if has_legend else s
-        yo = -h_uor * 0.17 if has_legend else 0.0
-        t = sc * 0.11
+        sc = s * 0.58 if has_legend else s
+        yo = -h_uor * 0.16 if has_legend else 0.0
+        t = sc * 0.105
         if "turn" in sym:
-            _add_path([
-                (flip * (-sc * 0.12), yo - sc * 0.28),
-                (flip * (-sc * 0.12), yo + sc * 0.08),
-                (flip * (sc * 0.16), yo + sc * 0.08),
-            ], t)
-            ay = yo + sc * 0.08
+            tr_r = sc * 0.085
+            tr_cx = flip * (-sc * 0.13 + tr_r)
+            tr_cy = yo + sc * 0.09 - tr_r
+            pts_t = [(flip * (-sc * 0.13), yo - sc * 0.27)]
+            for k in range(6):
+                a = math.pi - (k / 5.0) * (math.pi * 0.5)
+                pts_t.append((tr_cx + flip * tr_r * math.cos(a), tr_cy + tr_r * math.sin(a)))
+            pts_t.append((flip * sc * 0.14, yo + sc * 0.09))
+            _add_path(pts_t, t)
+            ay = yo + sc * 0.09
+            _add_poly([
+                (flip * sc * 0.30, ay),
+                (flip * sc * 0.11, ay + sc * 0.135),
+                (flip * sc * 0.11, ay - sc * 0.135),
+            ])
         else:
-            pts_c = [(flip * x * sc, yo + y * sc) for x, y in [(-0.14, -0.28), (-0.14, -0.08), (-0.08, 0.04), (0.04, 0.10), (0.16, 0.10)]]
+            cv_r = sc * 0.24
+            cv_cx = flip * (-sc * 0.11 + cv_r)
+            cv_cy = yo - sc * 0.07
+            pts_c = [(flip * (-sc * 0.11), yo - sc * 0.28)]
+            for k in range(9):
+                a = math.pi - (k / 8.0) * (math.pi * 0.25)
+                pts_c.append((cv_cx + flip * cv_r * math.cos(a), cv_cy + cv_r * math.sin(a)))
+            c45 = 0.70710678
+            ex, ey = pts_c[-1]
+            bx, by = ex + flip * sc * 0.06 * c45, ey + sc * 0.06 * c45
+            pts_c.append((bx, by))
+            pts_c.append((ex + flip * sc * 0.10 * c45, ey + sc * 0.10 * c45))
             _add_path(pts_c, t)
-            ay = yo + sc * 0.10
-        _add_poly([
-            (flip * sc * 0.32, ay),
-            (flip * sc * 0.10, ay + sc * 0.14),
-            (flip * sc * 0.10, ay - sc * 0.14),
-        ])
+            _add_poly([
+                (bx + flip * sc * 0.19 * c45, by + sc * 0.19 * c45),
+                (bx - flip * sc * 0.135 * c45, by + sc * 0.135 * c45),
+                (bx + flip * sc * 0.135 * c45, by - sc * 0.135 * c45),
+            ])
         return True
 
     if sym in ("reverse_curve_right", "reverse_curve_left"):
         flip = -1.0 if "left" in sym else 1.0
-        t = s * 0.10
-        pts_c = [(flip * x * s, y * s) for x, y in [(-0.14, -0.28), (-0.14, -0.10), (0.0, 0.0), (0.12, 0.08), (0.12, 0.18)]]
+        t = s * 0.085
+        p0 = (-flip * s * 0.105, -s * 0.15)
+        p1 = (-flip * s * 0.105, s * 0.01)
+        p2 = (flip * s * 0.105, -s * 0.01)
+        p3 = (flip * s * 0.105, s * 0.13)
+        pts_c = [(-flip * s * 0.105, -s * 0.25)]
+        for k in range(15):
+            tt = k / 14.0
+            uu = 1.0 - tt
+            px = uu**3 * p0[0] + 3 * uu**2 * tt * p1[0] + 3 * uu * tt**2 * p2[0] + tt**3 * p3[0]
+            py = uu**3 * p0[1] + 3 * uu**2 * tt * p1[1] + 3 * uu * tt**2 * p2[1] + tt**3 * p3[1]
+            pts_c.append((px, py))
+        pts_c.append((flip * s * 0.105, s * 0.16))
         _add_path(pts_c, t)
         _add_poly([
-            (flip * s * 0.12, s * 0.33),
-            (flip * s * 0.0, s * 0.14),
-            (flip * s * 0.24, s * 0.14),
+            (flip * s * 0.105, s * 0.29),
+            (flip * s * 0.105 - s * 0.105, s * 0.13),
+            (flip * s * 0.105 + s * 0.105, s * 0.13),
         ])
         return True
 
@@ -4055,12 +4173,13 @@ def _add_dgn_symbol(
             _add_bar(-s * 0.06, -s * 0.28, -s * 0.06, s * 0.28, t)
             _add_bar(-s * 0.06, 0.0, s * 0.26, 0.0, t)
         elif sym == "t_intersection":
-            _add_bar(0.0, -s * 0.28, 0.0, s * 0.10, t)
-            _add_bar(-s * 0.28, s * 0.10, s * 0.28, s * 0.10, t)
+            _add_bar(0.0, -s * 0.25, 0.0, s * 0.10, s * 0.10)
+            _add_bar(-s * 0.21, s * 0.10, s * 0.21, s * 0.10, s * 0.10)
         elif sym == "y_intersection":
-            _add_bar(0.0, -s * 0.30, 0.0, 0.0, t)
-            _add_bar(0.0, 0.0, -s * 0.24, s * 0.24, t)
-            _add_bar(0.0, 0.0, s * 0.24, s * 0.24, t)
+            _add_bar(0.0, -s * 0.26, 0.0, -s * 0.01, s * 0.10)
+            _add_bar(0.0, -s * 0.01, -s * 0.165, s * 0.165, s * 0.095)
+            _add_bar(0.0, -s * 0.01, s * 0.165, s * 0.165, s * 0.095)
+            _add_poly(_dgn_circle_pts(0.0, -s * 0.01, s * 0.052, 14), fill_c=fg_col)
         return True
 
     if sym == "roundabout":
@@ -4109,26 +4228,46 @@ def _add_dgn_symbol(
         return True
 
     if sym in ("merge_right", "lane_ends", "added_lane"):
-        t = s * 0.095
         if sym == "merge_right":
-            _add_bar(-s * 0.10, -s * 0.28, -s * 0.10, s * 0.22, t)
-            _add_bar(s * 0.22, -s * 0.20, -s * 0.10, s * 0.06, t)
-            _add_poly([(-s * 0.10, s * 0.32), (-s * 0.20, s * 0.16), (0.0, s * 0.16)])
+            _add_bar(-s * 0.055, -s * 0.26, -s * 0.055, s * 0.14, s * 0.075)
+            _add_poly([(-s * 0.055, s * 0.29), (-s * 0.165, s * 0.11), (s * 0.055, s * 0.11)])
+            mr_pts = []
+            for k in range(10):
+                tk = k / 9.0
+                uk = 1.0 - tk
+                mr_pts.append((
+                    uk * uk * (s * 0.175) + 2.0 * uk * tk * (s * 0.02) + tk * tk * (-s * 0.055),
+                    uk * uk * (-s * 0.21) + 2.0 * uk * tk * (-s * 0.05) + tk * tk * (s * 0.06),
+                ))
+            _add_path(mr_pts, s * 0.070)
         elif sym == "lane_ends":
-            _add_bar(-s * 0.16, -s * 0.28, -s * 0.16, s * 0.28, t)
+            _add_bar(-s * 0.13, -s * 0.21, -s * 0.13, s * 0.21, s * 0.062)
             _add_path([
-                (s * 0.16, -s * 0.28),
-                (s * 0.16, -s * 0.02),
-                (0.0, s * 0.14),
-                (0.0, s * 0.28),
-            ], t)
+                (s * 0.14, -s * 0.21),
+                (s * 0.14, -s * 0.03),
+                (s * 0.05, s * 0.08),
+                (s * 0.05, s * 0.21),
+            ], s * 0.062)
+            _add_poly(_dgn_rect_pts(s * 0.005, -s * 0.17, s * 0.032, s * 0.052), fill_c=fg_col)
+            _add_poly(_dgn_rect_pts(s * 0.005, -s * 0.05, s * 0.032, s * 0.052), fill_c=fg_col)
+            _add_poly(_dgn_rect_pts(s * 0.005, s * 0.07, s * 0.032, s * 0.052), fill_c=fg_col)
         else:
-            _add_bar(-s * 0.12, -s * 0.26, -s * 0.12, s * 0.24, t)
-            _add_path([
-                (s * 0.22, -s * 0.26),
-                (s * 0.08, -s * 0.02),
-                (s * 0.08, s * 0.24),
-            ], t)
+            _add_bar(-s * 0.125, -s * 0.24, -s * 0.125, s * 0.13, s * 0.065)
+            _add_poly([(-s * 0.125, s * 0.26), (-s * 0.210, s * 0.11), (-s * 0.040, s * 0.11)])
+            _add_bar(0.0, -s * 0.23, 0.0, -s * 0.04, s * 0.028)
+            _add_poly(_dgn_rect_pts(0.0, s * 0.04, s * 0.028, s * 0.06), fill_c=fg_col)
+            _add_poly(_dgn_rect_pts(0.0, s * 0.14, s * 0.028, s * 0.06), fill_c=fg_col)
+            al_pts = []
+            for k in range(9):
+                tk = k / 8.0
+                uk = 1.0 - tk
+                al_pts.append((
+                    uk * uk * (s * 0.195) + 2.0 * uk * tk * (s * 0.125) + tk * tk * (s * 0.125),
+                    uk * uk * (-s * 0.22) + 2.0 * uk * tk * (-s * 0.08) + tk * tk * (s * 0.05),
+                ))
+            al_pts.extend([(s * 0.125, s * 0.09), (s * 0.125, s * 0.13)])
+            _add_path(al_pts, s * 0.065)
+            _add_poly([(s * 0.125, s * 0.26), (s * 0.040, s * 0.11), (s * 0.210, s * 0.11)])
         return True
 
     # --- Two-Way Traffic (including MUTCD 11th Ed. W6-5 & W6-5a 3-lane!) ---
@@ -4284,18 +4423,24 @@ def _add_dgn_symbol(
 
     if sym == "truck":
         if sign.code == "W7-1":
-            # Official MUTCD W7-1 Hill: black wedge slope + truck angled downhill
-            _add_poly([(-s * 0.28, -s * 0.18), (s * 0.28, -s * 0.18), (-s * 0.28, s * 0.04)], fill_c=fg_col)
-            ang = math.radians(-22.0)
+            # Official MUTCD W7-1 Hill: steep wedge + tilted truck with cab, windshield & wheels on slope
+            _add_poly([(-s * 0.27, -s * 0.17), (s * 0.27, -s * 0.17), (-s * 0.27, s * 0.025)], fill_c=fg_col)
+            ang = math.atan2(-0.195, 0.54)
             ca, sa = math.cos(ang), math.sin(ang)
-            def _rot_pts(pts, ox=0.02 * s, oy=0.05 * s):
+            def _rot_pts(pts, ox=0.0, oy=-0.0725 * s):
                 return [(ox + x * ca - y * sa, oy + x * sa + y * ca) for x, y in pts]
-            bw, bh = s * 0.38, s * 0.22
-            _add_poly(_rot_pts(_dgn_rect_pts(-bw * 0.14, bh * 0.10, bw * 0.58, bh * 0.56)), fill_c=fg_col)
-            _add_poly(_rot_pts(_dgn_rect_pts(bw * 0.28, bh * 0.02, bw * 0.24, bh * 0.40)), fill_c=fg_col)
-            wr = min(bw, bh) * 0.16
-            _add_poly(_rot_pts(_dgn_circle_pts(-bw * 0.24, -bh * 0.24, wr, 14)), fill_c=fg_col)
-            _add_poly(_rot_pts(_dgn_circle_pts(bw * 0.24, -bh * 0.24, wr, 14)), fill_c=fg_col)
+            _add_poly(_rot_pts(_dgn_rect_pts(-s * 0.075, s * 0.12, s * 0.22, s * 0.125)), fill_c=fg_col)
+            _add_poly(_rot_pts(_dgn_rect_pts(s * 0.01, s * 0.048, s * 0.30, s * 0.024)), fill_c=fg_col)
+            _add_poly(_rot_pts([
+                (s * 0.052, s * 0.048), (s * 0.165, s * 0.048), (s * 0.165, s * 0.105),
+                (s * 0.125, s * 0.155), (s * 0.052, s * 0.155),
+            ]), fill_c=fg_col)
+            _add_poly(_rot_pts([
+                (s * 0.075, s * 0.105), (s * 0.145, s * 0.105),
+                (s * 0.120, s * 0.142), (s * 0.075, s * 0.142),
+            ]), fill_c=bg_col, stroke_c=bg_col, weight=0)
+            _add_poly(_rot_pts(_dgn_circle_pts(-s * 0.125, s * 0.032, s * 0.031, 14)), fill_c=fg_col)
+            _add_poly(_rot_pts(_dgn_circle_pts(s * 0.115, s * 0.032, s * 0.031, 14)), fill_c=fg_col)
             return True
         if has_legend:
             if sign.shape == "diamond":
@@ -4340,13 +4485,12 @@ def _add_dgn_symbol(
 
     if sym in ("hm_green", "hm_no", "truck_green"):
         ring_c = col_red if sym == "hm_no" else _get_dgn_color(COL_GREEN, dgn_file)
-        r = s * 0.36
-        _add_ring(0.0, 0.0, r, r * 0.80, col=ring_c, segs=24)
+        _add_ring(0.0, 0.0, s * 0.40, s * 0.315, col=ring_c, segs=28)
         if sym == "truck_green":
             _add_truck(0.0, 0.0, s * 0.44, s * 0.26, col=fg_col)
         if sym == "hm_no":
-            d = r * 0.68
-            _add_bar(-d, d, d, -d, r * 0.18, col=col_red)
+            d = s * 0.255
+            _add_bar(-d, d, d, -d, s * 0.082, col=col_red)
         return True
 
     if sym == "airplane":
@@ -4606,6 +4750,23 @@ def build_sign_cell(
             brd_inner_shape = _create_poly_shape(brd_inner_pts, origin, angle_rad, is3d, dgn_model, bg_col, bg_col, weight=0)
             if brd_inner_shape is not None:
                 NormalCellHeaderHandler.AddChildElement(cell_eeh, brd_inner_shape)
+        elif sign.shape == "yield":
+            # Exact FHWA regulatory.pdf Page 2 YIELD: outer white margin (B), thick red band (C),
+            # inner white triangle centered on the equilateral triangle incenter (y ≈ +0.293*hh).
+            hw_y = w_uor * 0.5
+            hh_y = h_uor * 0.5
+            cy_in = hh_y * 0.293
+            base_tri = [(-hw_y, hh_y * 0.90), (hw_y, hh_y * 0.90), (0.0, -hh_y * 0.92)]
+            def _inset_tri(k: float):
+                return [(px * k, cy_in + (py - cy_in) * k) for (px, py) in base_tri]
+            for pts_t, s_col, f_col, wt in (
+                (base_tri, border_col, bg_col, 1),
+                (_inset_tri(0.93), border_col, border_col, 0),
+                (_inset_tri(0.56), bg_col, bg_col, 0),
+            ):
+                sh_t = _create_poly_shape(pts_t, origin, angle_rad, is3d, dgn_model, s_col, f_col, weight=wt)
+                if sh_t is not None:
+                    NormalCellHeaderHandler.AddChildElement(cell_eeh, sh_t)
         else:
             outer_pts = _shape_vertices_local(sign.shape, w_uor, h_uor, 1.0)
             outer_shape = _create_poly_shape(outer_pts, origin, angle_rad, is3d, dgn_model, border_col, bg_col, weight=2)
@@ -4790,7 +4951,7 @@ def build_sign_cell(
                         rem_h = avail_h - sum(line_heights)
                         gap_u = max(0.0, rem_h / float(len(line_heights) - 1))
                     total_h = sum(line_heights) + gap_u * max(0, len(line_heights) - 1)
-                y_center = h_uor * 0.14 if sign.shape == "yield" else 0.0
+                y_center = h_uor * 0.22 if sign.shape == "yield" else 0.0
                 y_cur = y_center + total_h / 2.0
                 positions = []
                 for lh in line_heights:
@@ -4800,9 +4961,29 @@ def build_sign_cell(
                 text_h, positions = _fit_lines_in_shape(sign.shape, w_uor, h_uor, lines, dgn_model, font_spec=font_spec)
                 line_heights = [text_h] * len(lines)
 
+        m_in_t, b_in_t, _ = get_shs_outline_spec(sign)
+        u_sc_t = uor_per_inch * max(0.05, scale_factor)
+        clear_w = max(w_uor * 0.4, w_uor - 2.0 * (m_in_t + b_in_t) * u_sc_t)
         for idx_l, (line, (lx, ly)) in enumerate(zip(lines, positions)):
             lh = line_heights[idx_l] if idx_l < len(line_heights) else text_h
-            t_eeh = _create_text_child(line, lx, ly, origin, angle_rad, lh, txt_col, dgn_model, font_spec=font_spec)
+            # Compute exact clear horizontal span at this line's Y so width never overflows the border
+            if sign.shape == "diamond":
+                frac_y = min(0.72, (abs(ly) + lh * 0.45) / max(1e-6, h_uor * 0.5))
+                line_max_w = clear_w * max(0.24, 1.0 - frac_y) * 0.92
+            elif sign.shape == "yield":
+                line_max_w = w_uor * 0.42
+            elif sign.shape == "circle":
+                r_c = clear_w * 0.5
+                y_c = min(r_c * 0.92, abs(ly) + lh * 0.35)
+                line_max_w = 2.0 * math.sqrt(max(0.0, r_c * r_c - y_c * y_c)) * 0.92
+            elif sign.shape == "octagon":
+                line_max_w = clear_w * 0.92
+            else:
+                line_max_w = clear_w * 0.94
+            t_eeh = _create_text_child(
+                line, lx, ly, origin, angle_rad, lh, txt_col, dgn_model,
+                font_spec=font_spec, max_width_uor=line_max_w,
+            )
             if t_eeh is not None:
                 NormalCellHeaderHandler.AddChildElement(cell_eeh, t_eeh)
 

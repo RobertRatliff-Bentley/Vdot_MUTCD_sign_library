@@ -46,4 +46,4 @@ Includes **both** editions plus an **offline one-click installer** bundling all 
 | `assets/` | MUTCD Sign Chart Left & Right reference PNGs |
 
 ---
-Created by **Robert Ratliff** | Build Date: 2026-12-02
+Created by **Robert Ratliff** | Build Date: 2026-12-04
