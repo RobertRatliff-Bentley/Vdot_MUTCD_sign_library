@@ -860,42 +860,78 @@ Public Sub GetMutcdSignSizes(ByRef s As SignDef, _
     overW = convW: overH = convH
     tableRef = "MUTCD"
 
-    ' --- FHWA SHS 2012 Supplement exact sizes (shs_2004_2012_sup.pdf) ---
-    Select Case UCase$(Trim$(s.Code))
-        Case "D5-1": convW = 78: convH = 36: minW = 78: minH = 36: overW = 132: overH = 60: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "D9-11BP": convW = 24: convH = 18: minW = 24: minH = 18: overW = 30: overH = 24: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "R2-6P": convW = 36: convH = 24: minW = 24: minH = 18: overW = 48: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "R2-6AP": convW = 36: convH = 24: minW = 24: minH = 18: overW = 48: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "R2-10": convW = 36: convH = 48: minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "R2-11": convW = 36: convH = 48: minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "R2-12": convW = 36: convH = 54: minW = 24: minH = 36: overW = 36: overH = 54: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "R10-14B": convW = 24: convH = 36: minW = 24: minH = 36: overW = 36: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "R10-18": convW = 36: convH = 24: minW = 36: minH = 24: overW = 54: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "R10-19P": convW = 24: convH = 12: minW = 24: minH = 12: overW = 48: overH = 24: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "R13-1": convW = 72: convH = 54: minW = 72: minH = 54: overW = 120: overH = 90: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "R16-4": convW = 54: convH = 24: minW = 54: minH = 24: overW = 120: overH = 54: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "R16-7": convW = 60: convH = 18: minW = 60: minH = 18: overW = 132: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "R16-8": convW = 42: convH = 18: minW = 42: minH = 18: overW = 78: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "R16-9": convW = 42: convH = 18: minW = 42: minH = 18: overW = 78: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "R16-10": convW = 60: convH = 18: minW = 60: minH = 18: overW = 120: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "R16-11": convW = 60: convH = 18: minW = 60: minH = 18: overW = 120: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "W8-4": convW = 30: convH = 30: minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "W8-12": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "W8-15": convW = 30: convH = 30: minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "W8-17": convW = 30: convH = 30: minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "W8-24": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "W16-9P": convW = 24: convH = 12: minW = 24: minH = 12: overW = 48: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "W20-2": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "W20-3": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "W20-4": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "W20-5A": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "W20-5L": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "W20-5R": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "W20-7": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "W22-1": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
-        Case "W22-3": convW = 36: convH = 30: minW = 36: minH = 30: overW = 42: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
-    End Select
-
+    ' --- FHWA SHS 2012 Supplement exact sizes (shs_2004_2012_sup.pdf) ---
+
+    Select Case UCase$(Trim$(s.Code))
+
+        Case "D5-1": convW = 78: convH = 36: minW = 78: minH = 36: overW = 132: overH = 60: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "D9-11BP": convW = 24: convH = 18: minW = 24: minH = 18: overW = 30: overH = 24: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "R2-6P": convW = 36: convH = 24: minW = 24: minH = 18: overW = 48: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "R2-6AP": convW = 36: convH = 24: minW = 24: minH = 18: overW = 48: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "R2-10": convW = 36: convH = 48: minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "R2-11": convW = 36: convH = 48: minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "R2-12": convW = 36: convH = 54: minW = 24: minH = 36: overW = 36: overH = 54: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "R10-14B": convW = 24: convH = 36: minW = 24: minH = 36: overW = 36: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "R10-18": convW = 36: convH = 24: minW = 36: minH = 24: overW = 54: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "R10-19P": convW = 24: convH = 12: minW = 24: minH = 12: overW = 48: overH = 24: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "R13-1": convW = 72: convH = 54: minW = 72: minH = 54: overW = 120: overH = 90: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "R16-4": convW = 54: convH = 24: minW = 54: minH = 24: overW = 120: overH = 54: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "R16-7": convW = 60: convH = 18: minW = 60: minH = 18: overW = 132: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "R16-8": convW = 42: convH = 18: minW = 42: minH = 18: overW = 78: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "R16-9": convW = 42: convH = 18: minW = 42: minH = 18: overW = 78: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "R16-10": convW = 60: convH = 18: minW = 60: minH = 18: overW = 120: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "R16-11": convW = 60: convH = 18: minW = 60: minH = 18: overW = 120: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "W8-4": convW = 30: convH = 30: minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "W8-12": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "W8-15": convW = 30: convH = 30: minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "W8-17": convW = 30: convH = 30: minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "W8-24": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "W16-9P": convW = 24: convH = 12: minW = 24: minH = 12: overW = 48: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "W20-2": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "W20-3": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "W20-4": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "W20-5A": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "W20-5L": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "W20-5R": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "W20-7": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "W22-1": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+
+        Case "W22-3": convW = 36: convH = 30: minW = 36: minH = 30: overW = 42: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+
+    End Select
+
+
+
     Select Case UCase$(Trim$(s.Code))
         ' --- Table 2B-1: Regulatory Signs and Plaques ---
         Case "R1-1":      minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "Table 2B-1": Exit Sub
@@ -1093,8 +1129,24 @@ Public Function GetFhwaSilhouetteData(ByVal symName As String) As String
         GetFhwaSilhouetteData = GetFhwaSilhouetteData & "0.1138,0.0010;-0.0955,0.0702|H:-0.2061,0.1068;-0.1735,0.1379;-0.1909,0.0945;-0.2061,0.1068"
         Case "pedestrian"
         GetFhwaSilhouetteData = ""
+        GetFhwaSilhouetteData = GetFhwaSilhouetteData & "S:-0.1889,0.0357;-0.0909,0.1010;-0.0848,0.1257;-0.0729,0.1627;-0.0548,0.1998;-0.0300,0.2248;0.0131,0.2232;0.0716,0.1956;0.1232,0.1632;0.1457,0.1473;0.1457,-0.00"
+        GetFhwaSilhouetteData = GetFhwaSilhouetteData & "06;0.1159,0.0046;0.1042,0.1226;0.0958,0.1243;0.0873,0.1260;0.0789,0.1277;0.0705,0.1294;0.0859,0.0825;0.0947,0.0382;0.0963,-0.0017;0.0899,-0.0356;0.1496,-0.2794;"
+        GetFhwaSilhouetteData = GetFhwaSilhouetteData & "0.1094,-0.3079;0.0225,-0.0823;-0.0177,-0.1251;-0.0735,-0.2950;-0.1266,-0.2755;-0.0786,-0.0965;-0.0229,0.0033;-0.0443,0.0770;-0.0670,0.0474;-0.1733,0.0124;-0.188"
+        GetFhwaSilhouetteData = GetFhwaSilhouetteData & "9,0.0357|S:-0.0475,0.3302;-0.0294,0.3265;-0.0145,0.3165;-0.0045,0.3017;-0.0008,0.2835;-0.0045,0.2654;-0.0145,0.2505;-0.0294,0.2405;-0.0475,0.2368;-0.0657,0.2405"
+        GetFhwaSilhouetteData = GetFhwaSilhouetteData & ";-0.0805,0.2505;-0.0905,0.2654;-0.0942,0.2835;-0.0905,0.3017;-0.0805,0.3165;-0.0657,0.3265;-0.0475,0.3302"
         Case "school"
         GetFhwaSilhouetteData = ""
+        GetFhwaSilhouetteData = GetFhwaSilhouetteData & "S:0.1069,0.2000;0.1005,0.1953;0.0934,0.1917;0.0857,0.1893;0.0778,0.1882;0.0692,0.1884;0.0646,0.1778;0.0385,0.1538;0.0063,0.0448;-0.0410,0.0253;-0.0677,0.0844;-0"
+        GetFhwaSilhouetteData = GetFhwaSilhouetteData & ".1087,0.1076;-0.1161,0.1037;-0.1239,0.1015;-0.1330,0.1011;-0.1407,0.1019;-0.1743,0.0722;-0.2028,-0.0191;-0.2573,-0.0708;-0.2417,-0.0858;-0.1771,-0.0431;-0.1687,"
+        GetFhwaSilhouetteData = GetFhwaSilhouetteData & "-0.0090;-0.1583,-0.0406;-0.2000,-0.1691;-0.1854,-0.1736;-0.2288,-0.3375;-0.2056,-0.3458;-0.1437,-0.1820;-0.1187,-0.1837;-0.0503,-0.3427;-0.0260,-0.3354;-0.0753,"
+        GetFhwaSilhouetteData = GetFhwaSilhouetteData & "-0.1809;-0.0679,-0.1792;-0.0604,-0.1774;-0.0540,-0.1757;-0.0476,-0.1736;-0.0726,-0.0969;-0.0104,-0.0820;-0.0233,-0.0191;-0.0382,-0.0191;-0.0281,-0.0035;0.0236,0"
+        GetFhwaSilhouetteData = GetFhwaSilhouetteData & ".0149;0.0375,0.0392;0.0580,-0.0462;0.0181,-0.1719;0.0069,-0.3632;0.0507,-0.3670;0.0663,-0.2080;0.0931,-0.1486;0.1135,-0.2302;0.1892,-0.3715;0.2292,-0.3521;0.158"
+        GetFhwaSilhouetteData = GetFhwaSilhouetteData & "0,-0.2052;0.1653,-0.0785;0.2410,-0.0563;0.2208,0.0177;0.2014,0.0149;0.2076,0.0549;0.1458,0.1722;0.1125,0.1871;0.1069,0.2000|S:0.1162,0.2444;0.1147,0.2321;0.1105"
+        GetFhwaSilhouetteData = GetFhwaSilhouetteData & ",0.2210;0.1038,0.2112;0.0944,0.2030;0.0811,0.1966;0.0668,0.1946;0.0524,0.1968;0.0391,0.2032;0.0300,0.2113;0.0231,0.2211;0.0188,0.2323;0.0173,0.2444;0.0195,0.258"
+        GetFhwaSilhouetteData = GetFhwaSilhouetteData & "9;0.0257,0.2719;0.0353,0.2826;0.0477,0.2903;0.0596,0.2937;0.0717,0.2940;0.0835,0.2914;0.0945,0.2858;0.1037,0.2777;0.1106,0.2678;0.1149,0.2565;0.1163,0.2444|S:-0"
+        GetFhwaSilhouetteData = GetFhwaSilhouetteData & ".0863,0.1547;-0.0887,0.1408;-0.0946,0.1286;-0.1038,0.1185;-0.1158,0.1112;-0.1318,0.1076;-0.1476,0.1098;-0.1618,0.1171;-0.1731,0.1291;-0.1794,0.1439;-0.1803,0.15"
+        GetFhwaSilhouetteData = GetFhwaSilhouetteData & "97;-0.1761,0.1750;-0.1669,0.1882;-0.1538,0.1974;-0.1385,0.2015;-0.1226,0.2006;-0.1078,0.1943;-0.0990,0.1868;-0.0921,0.1772;-0.0877,0.1663;-0.0863,0.1547|H:0.141"
+        GetFhwaSilhouetteData = GetFhwaSilhouetteData & "3,0.0882;0.1747,0.0371;0.1663,0.0059;0.1552,0.0031;0.1413,0.0882|H:-0.0760,0.0142;-0.0677,-0.0035;-0.0753,-0.0257;-0.0854,-0.0274;-0.0760,0.0142"
         Case Else
             GetFhwaSilhouetteData = ""
     End Select
