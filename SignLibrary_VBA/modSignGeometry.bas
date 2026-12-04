@@ -323,6 +323,31 @@ Private Function MakeArrowShape(ByVal cx As Double, ByVal cy As Double, ByVal aw
     Set MakeArrowShape = MakePolyShape(xs, ys, 7, origin, angRad, fillCol, fillCol, True, 0)
 End Function
 
+Private Function MakeDiagArrowShape(ByVal cx As Double, ByVal cy As Double, ByVal arrowLen As Double, _
+                                    ByVal arrowW As Double, ByVal diagDeg As Double, _
+                                    ByRef origin As Point3d, ByVal angRad As Double, _
+                                    ByVal fillCol As Long) As ShapeElement
+    Dim hw As Double, hh As Double, st As Double
+    hw = arrowLen * 0.5: hh = arrowW * 0.5: st = hh * 0.34
+    Dim bx(0 To 6) As Double, by(0 To 6) As Double
+    bx(0) = -hw:        by(0) = -st
+    bx(1) = hw * 0.12:  by(1) = -st
+    bx(2) = hw * 0.12:  by(2) = -hh
+    bx(3) = hw:         by(3) = 0#
+    bx(4) = hw * 0.12:  by(4) = hh
+    bx(5) = hw * 0.12:  by(5) = st
+    bx(6) = -hw:        by(6) = st
+    Dim rad As Double, ca As Double, sa As Double, i As Long
+    rad = diagDeg * 3.14159265358979 / 180#
+    ca = Cos(rad): sa = Sin(rad)
+    Dim xs(0 To 6) As Double, ys(0 To 6) As Double
+    For i = 0 To 6
+        xs(i) = cx + bx(i) * ca - by(i) * sa
+        ys(i) = cy + bx(i) * sa + by(i) * ca
+    Next i
+    Set MakeDiagArrowShape = MakePolyShape(xs, ys, 7, origin, angRad, fillCol, fillCol, True, 0)
+End Function
+
 Private Function ResolveDgnFont(ByVal seriesName As String, ByRef wScaleOut As Double, _
                                 ByVal fallbackWidthRatio As Double) As Font
     Dim candidates As Variant
@@ -1032,10 +1057,31 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             AppendElem elems, cnt, MakeArrowShape(s * 0.16, 0#, s * 0.12, s * 0.34, "arrow_up", origin, angRad, fgCol)
 
         Case "arrow_diag_up", "arrow_diag_down"
-            Dim dyS As Double: dyS = IIf(sym = "arrow_diag_up", 1#, -1#)
-            Dim ayOff As Double: ayOff = IIf(Len(Trim$(sDef.Legend)) > 0, -h * 0.14, 0#)
-            AppendElem elems, cnt, MakeBarShape(-s * 0.20, ayOff - dyS * s * 0.16, s * 0.18, ayOff + dyS * s * 0.16, s * 0.09, origin, angRad, fgCol)
-            AppendElem elems, cnt, MakeArrowShape(s * 0.16, ayOff + dyS * s * 0.14, s * 0.22, s * 0.22, IIf(dyS > 0, "arrow_right", "arrow_down"), origin, angRad, fgCol)
+            Dim diagDeg As Double: diagDeg = IIf(sym = "arrow_diag_up", 45#, -135#)
+            If Len(Trim$(sDef.Legend)) > 0 Then
+                AppendElem elems, cnt, MakeDiagArrowShape(0#, -h * 0.19, s * 0.48, s * 0.32, diagDeg, origin, angRad, fgCol)
+            Else
+                AppendElem elems, cnt, MakeDiagArrowShape(0#, 0#, s * 0.72, s * 0.44, diagDeg, origin, angRad, fgCol)
+            End If
+
+        Case "arrow_adv_diag"
+            ' Official MUTCD M5-2 / VDOT M4-V4: vertical stem bending 45 deg up-right into a 45 deg arrowhead
+            Dim adY0 As Double: adY0 = IIf(Len(Trim$(sDef.Legend)) > 0, -h * 0.36, -s * 0.28)
+            Dim adYb As Double: adYb = IIf(Len(Trim$(sDef.Legend)) > 0, -h * 0.19, -s * 0.06)
+            Dim adX0 As Double: adX0 = -s * 0.10
+            Dim adW As Double: adW = s * 0.095
+            AppendElem elems, cnt, MakeBarShape(adX0, adY0, adX0, adYb, adW, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeCircleShape(adX0, adYb, adW * 0.5, 14, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeBarShape(adX0, adYb, adX0 + s * 0.14, adYb + s * 0.14, adW, origin, angRad, fgCol)
+            Dim adTipX As Double, adTipY As Double, adBaseX As Double, adBaseY As Double, adHW As Double
+            adTipX = adX0 + s * 0.22: adTipY = adYb + s * 0.22
+            adBaseX = adX0 + s * 0.11: adBaseY = adYb + s * 0.11
+            adHW = s * 0.115 * 0.70710678
+            Dim adHx(0 To 2) As Double, adHy(0 To 2) As Double
+            adHx(0) = adTipX:         adHy(0) = adTipY
+            adHx(1) = adBaseX - adHW: adHy(1) = adBaseY + adHW
+            adHx(2) = adBaseX + adHW: adHy(2) = adBaseY - adHW
+            AppendElem elems, cnt, MakePolyShape(adHx, adHy, 3, origin, angRad, fgCol, fgCol, True, 0)
 
         Case "lane_left", "lane_right"
             Dim lrDir As Double: lrDir = IIf(sym = "lane_right", 1#, -1#)

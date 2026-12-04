@@ -761,7 +761,7 @@ Private Sub InitCatalogPart6()
     AddSign "M4-V1", "Detour - Up Arrow", "VDOT VWAPM", "", "VDOT Guide & Detour", "rect", "#FF6A13", "#111111", "#111111", "", "DETOUR", 30, 24, "arrow_up", "VWAPM 6I.02", "virginia vdot vwapm "
     AddSign "M4-V2", "Detour - 45 Deg Arrow", "VDOT VWAPM", "", "VDOT Guide & Detour", "rect", "#FF6A13", "#111111", "#111111", "", "DETOUR", 30, 24, "arrow_diag_up", "VWAPM 6I.02", "virginia vdot vwapm "
     AddSign "M4-V3", "Detour - Advance Turn 90 Deg", "VDOT VWAPM", "", "VDOT Guide & Detour", "rect", "#FF6A13", "#111111", "#111111", "", "DETOUR", 30, 24, "turn_right", "VWAPM 6I.02", "virginia vdot vwapm "
-    AddSign "M4-V4", "Detour - Advance Turn Diagonal", "VDOT VWAPM", "", "VDOT Guide & Detour", "rect", "#FF6A13", "#111111", "#111111", "", "DETOUR", 30, 24, "arrow_diag_up", "VWAPM 6I.02", "virginia vdot vwapm "
+    AddSign "M4-V4", "Detour - Advance Turn Diagonal", "VDOT VWAPM", "", "VDOT Guide & Detour", "rect", "#FF6A13", "#111111", "#111111", "", "DETOUR", 30, 24, "arrow_adv_diag", "VWAPM 6I.02", "virginia vdot vwapm "
     AddSign "M4-V6a", "TTC Business Entrance (1 Line)", "VDOT VWAPM", "", "VDOT Guide & Detour", "rect", "#003DA5", "#FFFFFF", "#FFFFFF", "", "BUSINESS ENTRANCE", 48, 24, "arrow_right", "VWAPM 6I.02aV", "virginia vdot vwapm "
     AddSign "M4-V6b", "TTC Business Entrance (2 Lines)", "VDOT VWAPM", "", "VDOT Guide & Detour", "rect", "#003DA5", "#FFFFFF", "#FFFFFF", "", "BUSINESS" & vbLf & "ENTRANCE", 48, 30, "arrow_right", "VWAPM 6I.02aV", "virginia vdot vwapm "
     AddSign "M4-V7b", "Bike Detour", "VDOT VWAPM", "", "VDOT Guide & Detour", "rect", "#FF6A13", "#111111", "#111111", "", "BIKE" & vbLf & "DETOUR", 48, 36, "", "VWAPM 6I.02", "virginia vdot vwapm "

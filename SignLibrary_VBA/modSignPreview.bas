@@ -645,10 +645,44 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
             DrawArrowGdi hdc, cx, cy, s * 0.34, sh * 0.56, "down", fgCol
 
         Case "arrow_diag_up", "arrow_diag_down"
-            Dim dyD As Double: dyD = IIf(symL = "arrow_diag_up", -1#, 1#)
-            Dim yB As Double: yB = IIf(hasLeg, cy + sh * 0.14, cy)
-            DrawThickLine hdc, CLng(cx - s * 0.20), CLng(yB - dyD * s * 0.14), CLng(cx + s * 0.16), CLng(yB + dyD * s * 0.14), fgCol, CLng(s * 0.09)
-            DrawArrowGdi hdc, cx + s * 0.16, yB + dyD * s * 0.14, s * 0.22, s * 0.22, IIf(dyD < 0, "right", "down"), fgCol
+            Dim dRad As Double: dRad = IIf(symL = "arrow_diag_up", -45#, 135#) * 3.14159265358979 / 180#
+            Dim dLen As Double: dLen = IIf(hasLeg, s * 0.48, s * 0.72)
+            Dim dWid As Double: dWid = IIf(hasLeg, s * 0.32, s * 0.44)
+            Dim yB As Double: yB = IIf(hasLeg, cy + sh * 0.19, cy)
+            Dim dhw As Double, dhh As Double, dst As Double, dca As Double, dsa As Double, di As Long
+            dhw = dLen * 0.5: dhh = dWid * 0.5: dst = dhh * 0.34
+            dca = Cos(dRad): dsa = Sin(dRad)
+            Dim dbx(0 To 6) As Double, dby(0 To 6) As Double
+            dbx(0) = -dhw:       dby(0) = -dst
+            dbx(1) = dhw * 0.12: dby(1) = -dst
+            dbx(2) = dhw * 0.12: dby(2) = -dhh
+            dbx(3) = dhw:        dby(3) = 0#
+            dbx(4) = dhw * 0.12: dby(4) = dhh
+            dbx(5) = dhw * 0.12: dby(5) = dst
+            dbx(6) = -dhw:       dby(6) = dst
+            Dim dPts(0 To 6) As POINTAPI
+            For di = 0 To 6
+                dPts(di).x = CLng(cx + dbx(di) * dca - dby(di) * dsa)
+                dPts(di).y = CLng(yB + dbx(di) * dsa + dby(di) * dca)
+            Next di
+            DrawFilledPoly hdc, dPts, 7, fgCol, -1, 0
+
+        Case "arrow_adv_diag"
+            Dim adY0 As Double: adY0 = IIf(hasLeg, cy + sh * 0.36, cy + s * 0.28)
+            Dim adYb As Double: adYb = IIf(hasLeg, cy + sh * 0.19, cy + s * 0.06)
+            Dim adX0 As Double: adX0 = cx - s * 0.10
+            Dim adW As Double: adW = s * 0.095
+            DrawBarGdi hdc, adX0, adY0, adX0, adYb, adW, fgCol
+            DrawFilledCircle hdc, CLng(adX0), CLng(adYb), CLng(adW * 0.5), fgCol, -1, 0
+            DrawBarGdi hdc, adX0, adYb, adX0 + s * 0.14, adYb - s * 0.14, adW, fgCol
+            Dim adHW As Double: adHW = s * 0.115 * 0.70710678
+            Dim adBaseX As Double: adBaseX = adX0 + s * 0.11
+            Dim adBaseY As Double: adBaseY = adYb - s * 0.11
+            Dim adPts(0 To 2) As POINTAPI
+            adPts(0).x = CLng(adX0 + s * 0.22): adPts(0).y = CLng(adYb - s * 0.22)
+            adPts(1).x = CLng(adBaseX - adHW):  adPts(1).y = CLng(adBaseY - adHW)
+            adPts(2).x = CLng(adBaseX + adHW):  adPts(2).y = CLng(adBaseY + adHW)
+            DrawFilledPoly hdc, adPts, 3, fgCol, -1, 0
 
         Case "double_arrow_horiz"
             DrawArrowGdi hdc, cx - sw * 0.20, cy, sw * 0.36, s * 0.30, "left", fgCol
@@ -1345,7 +1379,7 @@ Private Sub DrawSignGraphicOnDC(ByVal hdc As LongPtr, ByRef sDef As SignDef, ByV
         If shp = "diamond" Then
             If hasSym And (symL = "bike" Or symL = "bike_lane_control" Or symL = "bike_passing" Or symL = "ev_charging" Or symL = "no_phone" Or symL = "keep_right" Or symL = "truck" Or symL = "arrow_up") Then
                 DrawDiamondTextBox hdc, legTxt, cx, cy, sw, sh, cy + sh * 0.05, cy + sh * 0.34, fgCol, CLng(sh * 0.14), fFace, fWeight, fWidthR
-            ElseIf hasSym And (symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback") Then
+            ElseIf hasSym And (symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "arrow_adv_diag" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback") Then
                 DrawDiamondTextBox hdc, legTxt, cx, cy, sw, sh, cy - sh * 0.34, cy - sh * 0.04, fgCol, CLng(sh * 0.15), fFace, fWeight, fWidthR
             Else
                 DrawDiamondTextBox hdc, legTxt, cx, cy, sw, sh, cy - sh * 0.32, cy + sh * 0.32, fgCol, CLng(sh * 0.22), fFace, fWeight, fWidthR
@@ -1377,7 +1411,7 @@ Private Sub DrawSignGraphicOnDC(ByVal hdc As LongPtr, ByRef sDef As SignDef, ByV
                 If symL = "ev_charging" Or symL = "no_phone" Or symL = "bike" Or symL = "bike_lane_control" Or symL = "bike_passing" Or symL = "keep_right" Or symL = "truck" Or symL = "arrow_up" Then
                     ' Symbol at top -> legend in bottom band
                     DrawCenteredTextBox hdc, legTxt, x1 + tPadX, CLng(y2 - sh * 0.38), x2 - tPadX, y2 - tPadY, fgCol, CLng(sh * 0.17), fFace, fWeight, fWidthR
-                ElseIf symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback" Then
+                ElseIf symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "arrow_adv_diag" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback" Then
                     ' Symbol at bottom -> legend in top band
                     DrawCenteredTextBox hdc, legTxt, x1 + tPadX, y1 + tPadY, x2 - tPadX, CLng(y1 + sh * 0.46), fgCol, CLng(sh * 0.20), fFace, fWeight, fWidthR
                 Else

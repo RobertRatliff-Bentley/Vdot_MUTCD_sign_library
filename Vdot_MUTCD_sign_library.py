@@ -1731,7 +1731,7 @@ def build_sign_catalog() -> List[SignDefinition]:
               "VDOT Guide & Detour", 30, 24, shape="rect", symbol="turn_right",
               sec="VWAPM 6I.02", fw="48 x 36", mn="—"),
         _vdot("M4-V4", "Detour - Advance Turn Diagonal", "DETOUR",
-              "VDOT Guide & Detour", 30, 24, shape="rect", symbol="arrow_diag_up",
+              "VDOT Guide & Detour", 30, 24, shape="rect", symbol="arrow_adv_diag",
               sec="VWAPM 6I.02", fw="48 x 36", mn="—"),
         _vdot("M4-V6a", "TTC Business Entrance (1 Line)", "BUSINESS ENTRANCE",
               "VDOT Guide & Detour", 48, 24, shape="rect", bg=COL_BLUE, fg=COL_WHITE, border=COL_WHITE,
@@ -2166,6 +2166,30 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
             target = QRectF(inner.left(), inner.center().y() + inner.height() * 0.02,
                             inner.width(), inner.height() * 0.42)
         _draw_arrow(p, target, sym, fg)
+        return
+
+    if sym == "arrow_adv_diag":
+        p.save()
+        p.setPen(Qt.NoPen)
+        p.setBrush(QBrush(fg))
+        ad_x0 = cx - s * 0.10
+        ad_y0 = cy + h * 0.36 if sign.legend else cy + s * 0.28
+        ad_yb = cy + h * 0.19 if sign.legend else cy + s * 0.06
+        ad_w = s * 0.095
+        pen = QPen(fg, max(2.0, ad_w), Qt.SolidLine, Qt.FlatCap, Qt.RoundJoin)
+        p.setPen(pen)
+        p.drawLine(QPointF(ad_x0, ad_y0), QPointF(ad_x0, ad_yb))
+        p.drawLine(QPointF(ad_x0, ad_yb), QPointF(ad_x0 + s * 0.14, ad_yb - s * 0.14))
+        p.setPen(Qt.NoPen)
+        p.drawEllipse(QPointF(ad_x0, ad_yb), ad_w * 0.5, ad_w * 0.5)
+        hw = s * 0.115 * 0.70710678
+        bx, by = ad_x0 + s * 0.11, ad_yb - s * 0.11
+        p.drawPolygon(QPolygonF([
+            QPointF(ad_x0 + s * 0.22, ad_yb - s * 0.22),
+            QPointF(bx - hw, by - hw),
+            QPointF(bx + hw, by + hw),
+        ]))
+        p.restore()
         return
 
     if sym == "double_arrow_horiz":
@@ -4043,9 +4067,26 @@ def _add_dgn_symbol(
             if sign.shape == "diamond":
                 _add_poly(_dgn_arrow_pts(0.0, -h_uor * 0.09, w_uor * 0.44, h_uor * 0.22, sym))
             else:
-                _add_poly(_dgn_arrow_pts(0.0, -h_uor * 0.20, w_uor * 0.62, h_uor * 0.30, sym))
+                _add_poly(_dgn_arrow_pts(0.0, -h_uor * 0.19, w_uor * 0.62, h_uor * 0.34, sym))
         else:
             _add_poly(_dgn_arrow_pts(0.0, 0.0, w_uor * 0.72, h_uor * 0.64, sym))
+        return True
+
+    if sym == "arrow_adv_diag":
+        ad_y0 = -h_uor * 0.36 if has_legend else -s * 0.28
+        ad_yb = -h_uor * 0.19 if has_legend else -s * 0.06
+        ad_x0 = -s * 0.10
+        ad_w = s * 0.095
+        _add_bar(ad_x0, ad_y0, ad_x0, ad_yb, ad_w)
+        _add_poly(_dgn_circle_pts(ad_x0, ad_yb, ad_w * 0.5, 14))
+        _add_bar(ad_x0, ad_yb, ad_x0 + s * 0.14, ad_yb + s * 0.14, ad_w)
+        hw = s * 0.115 * 0.70710678
+        bx, by = ad_x0 + s * 0.11, ad_yb + s * 0.11
+        _add_poly([
+            (ad_x0 + s * 0.22, ad_yb + s * 0.22),
+            (bx - hw, by + hw),
+            (bx + hw, by - hw),
+        ])
         return True
 
     if sym in ("one_way_right", "one_way_left"):
@@ -4905,7 +4946,7 @@ def build_sign_cell(
             "bike", "bike_passing", "ev_charging", "no_phone", "speed_feedback",
             "truck", "deer",
             "arrow_right", "arrow_left", "arrow_up", "arrow_down",
-            "arrow_diag_up", "arrow_diag_down",
+            "arrow_diag_up", "arrow_diag_down", "arrow_adv_diag",
             "turn_right", "turn_left", "curve_right", "curve_left",
         ):
             if sign.shape == "diamond":
