@@ -2083,6 +2083,9 @@ Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
         AppendElem elems, cnt, MakeBarShape(-divX, divY, divX, divY, h * 0.022, origin, angRad, colWhite)
         GetShapeVertices "shield", w, h, 0.92, xs, ys, nPts
         AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, colWhite, bgCol, False, 2)
+            ElseIf LCase$(sDef.Shape) = "marker_striped" Then
+                ' MUTCD 2C.70 Type 3 Object Markers (OM3-L, OM3-C, OM3-R): no inner border;
+                ' exact 45-deg alternating 3" black/yellow stripes clipped to the 12x36 panel.
             Else
                 GetShapeVertices sDef.Shape, w, h, 0.90, xs, ys, nPts
                 AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, brdCol, bgCol, False, 2)
@@ -2091,12 +2094,10 @@ Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
     End If
 
     If LCase$(sDef.Shape) = "marker_striped" Then
-        Dim stIdx As Long, stY As Double, stSlope As Double
-        stSlope = IIf(InStr(1, sDef.Code, "OM3-R", vbTextCompare) > 0, -1#, 1#)
-        For stIdx = -2 To 2
-            stY = CDbl(stIdx) * h * 0.20
-            AppendElem elems, cnt, MakeBarShape(-w * 0.44, stY - stSlope * h * 0.08, w * 0.44, stY + stSlope * h * 0.08, h * 0.075, origin, angRad, colBlack)
-        Next stIdx
+        AddStripedMarkerElements elems, cnt, sDef.Code, w, h, origin, angRad, colBlack
+        ' Crisp outer black border over clipped stripes
+        GetShapeVertices "rect", w, h, 1#, xs, ys, nPts
+        AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, colBlack, bgCol, False, 2)
     End If
 
     ' 3. Vector Symbol
@@ -2575,4 +2576,123 @@ Public Sub AttachSignTagData(ByVal hostElem As Element, ByRef sDef As SignDef, _
         End If
     Next i
     On Error GoTo 0
+End Sub
+
+Private Sub ClipPolyToRect2D(ByRef inX() As Double, ByRef inY() As Double, ByVal inN As Long, _
+                             ByVal minX As Double, ByVal maxX As Double, _
+                             ByVal minY As Double, ByVal maxY As Double, _
+                             ByRef outX() As Double, ByRef outY() As Double, ByRef outN As Long)
+    ' Sutherland-Hodgman clip of a 2D polygon against [minX, maxX] x [minY, maxY]
+    Dim curX() As Double, curY() As Double, curN As Long
+    Dim nxtX() As Double, nxtY() As Double, nxtN As Long
+    ReDim curX(0 To inN + 16): ReDim curY(0 To inN + 16)
+    Dim i As Long
+    For i = 0 To inN - 1
+        curX(i) = inX(i): curY(i) = inY(i)
+    Next i
+    curN = inN
+
+    Dim edge As Long
+    For edge = 0 To 3
+        If curN < 3 Then Exit For
+        ReDim nxtX(0 To curN * 2 + 4): ReDim nxtY(0 To curN * 2 + 4)
+        nxtN = 0
+        Dim sx As Double, sy As Double, ex As Double, ey As Double
+        Dim sIn As Boolean, eIn As Boolean, t As Double, ix As Double, iy As Double
+        sx = curX(curN - 1): sy = curY(curN - 1)
+        For i = 0 To curN - 1
+            ex = curX(i): ey = curY(i)
+            Select Case edge
+                Case 0: sIn = (sx >= minX): eIn = (ex >= minX)
+                Case 1: sIn = (sx <= maxX): eIn = (ex <= maxX)
+                Case 2: sIn = (sy >= minY): eIn = (ey >= minY)
+                Case 3: sIn = (sy <= maxY): eIn = (ey <= maxY)
+            End Select
+            If sIn <> eIn Then
+                Select Case edge
+                    Case 0: t = (minX - sx) / (ex - sx): ix = minX: iy = sy + t * (ey - sy)
+                    Case 1: t = (maxX - sx) / (ex - sx): ix = maxX: iy = sy + t * (ey - sy)
+                    Case 2: t = (minY - sy) / (ey - sy): ix = sx + t * (ex - sx): iy = minY
+                    Case 3: t = (maxY - sy) / (ey - sy): ix = sx + t * (ex - sx): iy = maxY
+                End Select
+                nxtX(nxtN) = ix: nxtY(nxtN) = iy: nxtN = nxtN + 1
+            End If
+            If eIn Then
+                nxtX(nxtN) = ex: nxtY(nxtN) = ey: nxtN = nxtN + 1
+            End If
+            sx = ex: sy = ey
+        Next i
+        ReDim curX(0 To nxtN + 4): ReDim curY(0 To nxtN + 4)
+        For i = 0 To nxtN - 1
+            curX(i) = nxtX(i): curY(i) = nxtY(i)
+        Next i
+        curN = nxtN
+    Next edge
+
+    outN = curN
+    If outN > 0 Then
+        ReDim outX(0 To outN - 1): ReDim outY(0 To outN - 1)
+        For i = 0 To outN - 1
+            outX(i) = curX(i): outY(i) = curY(i)
+        Next i
+    End If
+End Sub
+
+Private Sub AddStripedMarkerElements(ByRef elems() As Element, ByRef cnt As Long, _
+                                     ByVal code As String, ByVal w As Double, ByVal h As Double, _
+                                     ByRef origin As Point3d, ByVal angRad As Double, _
+                                     ByVal colBlack As Long)
+    ' MUTCD 2C.70 Type 3 Object Markers (12x36): alternating 3" 45-deg black/yellow stripes
+    ' OM3-L: \ (downward to right), OM3-R: / (downward to left), OM3-C: ^ (chevron downward to both sides)
+    Dim hw As Double, hh As Double, bandY As Double, periodY As Double
+    hw = w * 0.5: hh = h * 0.5
+    bandY = w * 0.35355339   ' 3" * sqrt(2) for 12"-wide panel
+    periodY = 2# * bandY
+    Dim kMax As Long
+    kMax = CLng((h + w) / periodY) + 2
+
+    Dim isCenter As Boolean, isRight As Boolean
+    isCenter = (InStr(1, code, "OM3-C", vbTextCompare) > 0)
+    isRight = (InStr(1, code, "OM3-R", vbTextCompare) > 0)
+
+    Dim k As Long, y0 As Double, y1 As Double
+    Dim px(0 To 3) As Double, py(0 To 3) As Double
+    Dim cx() As Double, cy() As Double, cn As Long
+
+    For k = -kMax To kMax
+        y0 = CDbl(k) * periodY
+        y1 = y0 + bandY
+        If isCenter Then
+            ' Left half [-hw, 0]: / sloping down-left (y - x in [y0, y1])
+            px(0) = -hw: py(0) = y0 - hw
+            px(1) = 0#:  py(1) = y0
+            px(2) = 0#:  py(2) = y1
+            px(3) = -hw: py(3) = y1 - hw
+            ClipPolyToRect2D px, py, 4, -hw, 0#, -hh, hh, cx, cy, cn
+            If cn >= 3 Then AppendElem elems, cnt, MakePolyShape(cx, cy, cn, origin, angRad, colBlack, colBlack, True, 0)
+            ' Right half [0, +hw]: \ sloping down-right (y + x in [y0, y1])
+            px(0) = 0#: py(0) = y0
+            px(1) = hw: py(1) = y0 - hw
+            px(2) = hw: py(2) = y1 - hw
+            px(3) = 0#: py(3) = y1
+            ClipPolyToRect2D px, py, 4, 0#, hw, -hh, hh, cx, cy, cn
+            If cn >= 3 Then AppendElem elems, cnt, MakePolyShape(cx, cy, cn, origin, angRad, colBlack, colBlack, True, 0)
+        ElseIf isRight Then
+            ' OM3-R: / sloping downward to left (left lower, right higher in +Y up)
+            px(0) = -hw: py(0) = y0 - hw
+            px(1) = hw:  py(1) = y0 + hw
+            px(2) = hw:  py(2) = y1 + hw
+            px(3) = -hw: py(3) = y1 - hw
+            ClipPolyToRect2D px, py, 4, -hw, hw, -hh, hh, cx, cy, cn
+            If cn >= 3 Then AppendElem elems, cnt, MakePolyShape(cx, cy, cn, origin, angRad, colBlack, colBlack, True, 0)
+        Else
+            ' OM3-L: \ sloping downward to right (left higher, right lower in +Y up)
+            px(0) = -hw: py(0) = y0 + hw
+            px(1) = hw:  py(1) = y0 - hw
+            px(2) = hw:  py(2) = y1 - hw
+            px(3) = -hw: py(3) = y1 + hw
+            ClipPolyToRect2D px, py, 4, -hw, hw, -hh, hh, cx, cy, cn
+            If cn >= 3 Then AppendElem elems, cnt, MakePolyShape(cx, cy, cn, origin, angRad, colBlack, colBlack, True, 0)
+        End If
+    Next k
 End Sub

@@ -3256,16 +3256,63 @@ def render_sign_pixmap(
         inner = rect
 
     elif sign.shape == "marker_striped":
-        p.setPen(QPen(QColor(COL_BLACK), 1.5))
+        # MUTCD 2C.70 Type 3 Object Markers (12x36): alternating 3" 45-deg black/yellow stripes
+        # OM3-L: \ (downward to right), OM3-R: / (downward to left), OM3-C: ^ (chevron downward to both sides)
+        p.setPen(Qt.NoPen)
         p.setBrush(QBrush(bg))
         p.drawRect(rect)
         p.save()
         p.setClipRect(rect)
-        p.setPen(QPen(QColor(COL_BLACK), max(3.0, sw * 0.24)))
-        for k in range(-3, 6):
-            y0 = rect.top() + k * sh * 0.22
-            p.drawLine(QPointF(rect.left() - 6, y0), QPointF(rect.right() + 6, y0 + sw * 0.8))
+        p.setPen(Qt.NoPen)
+        p.setBrush(QBrush(QColor(COL_BLACK)))
+        code_u = sign.code.upper()
+        band_y = sw * 0.35355339  # 3" * sqrt(2) for 12"-wide marker
+        period_y = 2.0 * band_y
+        k_max = int((sh + sw) / period_y) + 2
+        if "OM3-C" in code_u:
+            cx_m = rect.center().x()
+            hw_m = sw * 0.5
+            for k in range(-k_max, k_max + 1):
+                y0 = rect.center().y() + k * period_y
+                y1 = y0 + band_y
+                # Chevron ^ (in Qt +Y down: apex at center is higher = smaller Y, outer edges lower = larger Y)
+                poly = QPolygonF([
+                    QPointF(rect.left(), y0 + hw_m),
+                    QPointF(cx_m, y0),
+                    QPointF(rect.right(), y0 + hw_m),
+                    QPointF(rect.right(), y1 + hw_m),
+                    QPointF(cx_m, y1),
+                    QPointF(rect.left(), y1 + hw_m),
+                ])
+                p.drawPolygon(poly)
+        elif "OM3-R" in code_u:
+            # / downward to the left (in Qt +Y down: left edge is larger Y, right edge is smaller Y)
+            for k in range(-k_max, k_max + 1):
+                y0 = rect.center().y() + k * period_y
+                y1 = y0 + band_y
+                poly = QPolygonF([
+                    QPointF(rect.left(), y0 + sw * 0.5),
+                    QPointF(rect.right(), y0 - sw * 0.5),
+                    QPointF(rect.right(), y1 - sw * 0.5),
+                    QPointF(rect.left(), y1 + sw * 0.5),
+                ])
+                p.drawPolygon(poly)
+        else:
+            # OM3-L: \ downward to the right (in Qt +Y down: left edge is smaller Y, right edge is larger Y)
+            for k in range(-k_max, k_max + 1):
+                y0 = rect.center().y() + k * period_y
+                y1 = y0 + band_y
+                poly = QPolygonF([
+                    QPointF(rect.left(), y0 - sw * 0.5),
+                    QPointF(rect.right(), y0 + sw * 0.5),
+                    QPointF(rect.right(), y1 + sw * 0.5),
+                    QPointF(rect.left(), y1 - sw * 0.5),
+                ])
+                p.drawPolygon(poly)
         p.restore()
+        p.setPen(QPen(QColor(COL_BLACK), 1.5))
+        p.setBrush(Qt.NoBrush)
+        p.drawRect(rect)
         inner = rect
 
     else:  # "rect"
@@ -4819,6 +4866,77 @@ def build_sign_cell(
                 sh_t = _create_poly_shape(pts_t, origin, angle_rad, is3d, dgn_model, s_col, f_col, weight=wt)
                 if sh_t is not None:
                     NormalCellHeaderHandler.AddChildElement(cell_eeh, sh_t)
+        elif sign.shape == "marker_striped":
+            # MUTCD 2C.70 Type 3 Object Markers (12x36): alternating 3" 45-deg black/yellow stripes
+            # OM3-L: \ (downward to right), OM3-R: / (downward to left), OM3-C: ^ (chevron downward to both sides)
+            hw_m = w_uor * 0.5
+            hh_m = h_uor * 0.5
+            col_blk_m = _get_dgn_color(COL_BLACK, dgn_file)
+            plate_pts = [(-hw_m, -hh_m), (hw_m, -hh_m), (hw_m, hh_m), (-hw_m, hh_m)]
+            plate_sh = _create_poly_shape(plate_pts, origin, angle_rad, is3d, dgn_model, col_blk_m, bg_col, weight=1)
+            if plate_sh is not None:
+                NormalCellHeaderHandler.AddChildElement(cell_eeh, plate_sh)
+
+            def _clip_rect_pts(poly_pts, min_x, max_x, min_y, max_y):
+                pts = list(poly_pts)
+                for edge in range(4):
+                    if len(pts) < 3:
+                        return []
+                    out = []
+                    sx, sy = pts[-1]
+                    for ex, ey in pts:
+                        if edge == 0:
+                            s_in, e_in = sx >= min_x, ex >= min_x
+                        elif edge == 1:
+                            s_in, e_in = sx <= max_x, ex <= max_x
+                        elif edge == 2:
+                            s_in, e_in = sy >= min_y, ey >= min_y
+                        else:
+                            s_in, e_in = sy <= max_y, ey <= max_y
+                        if s_in != e_in:
+                            if edge == 0:
+                                t = (min_x - sx) / (ex - sx)
+                                out.append((min_x, sy + t * (ey - sy)))
+                            elif edge == 1:
+                                t = (max_x - sx) / (ex - sx)
+                                out.append((max_x, sy + t * (ey - sy)))
+                            elif edge == 2:
+                                t = (min_y - sy) / (ey - sy)
+                                out.append((sx + t * (ex - sx), min_y))
+                            else:
+                                t = (max_y - sy) / (ey - sy)
+                                out.append((sx + t * (ex - sx), max_y))
+                        if e_in:
+                            out.append((ex, ey))
+                        sx, sy = ex, ey
+                    pts = out
+                return pts
+
+            band_y = w_uor * 0.35355339
+            period_y = 2.0 * band_y
+            k_max = int((h_uor + w_uor) / period_y) + 2
+            code_u = sign.code.upper()
+            for k in range(-k_max, k_max + 1):
+                y0 = k * period_y
+                y1 = y0 + band_y
+                if "OM3-C" in code_u:
+                    halves = [
+                        ([(-hw_m, y0 - hw_m), (0.0, y0), (0.0, y1), (-hw_m, y1 - hw_m)], -hw_m, 0.0),
+                        ([(0.0, y0), (hw_m, y0 - hw_m), (hw_m, y1 - hw_m), (0.0, y1)], 0.0, hw_m),
+                    ]
+                elif "OM3-R" in code_u:
+                    halves = [([(-hw_m, y0 - hw_m), (hw_m, y0 + hw_m), (hw_m, y1 + hw_m), (-hw_m, y1 - hw_m)], -hw_m, hw_m)]
+                else:
+                    halves = [([(-hw_m, y0 + hw_m), (hw_m, y0 - hw_m), (hw_m, y1 - hw_m), (-hw_m, y1 + hw_m)], -hw_m, hw_m)]
+                for raw_p, rx0, rx1 in halves:
+                    cp = _clip_rect_pts(raw_p, rx0, rx1, -hh_m, hh_m)
+                    if len(cp) >= 3:
+                        st_sh = _create_poly_shape(cp, origin, angle_rad, is3d, dgn_model, col_blk_m, col_blk_m, weight=0)
+                        if st_sh is not None:
+                            NormalCellHeaderHandler.AddChildElement(cell_eeh, st_sh)
+            border_sh = _create_poly_shape(plate_pts, origin, angle_rad, is3d, dgn_model, col_blk_m, None, weight=2)
+            if border_sh is not None:
+                NormalCellHeaderHandler.AddChildElement(cell_eeh, border_sh)
         else:
             outer_pts = _shape_vertices_local(sign.shape, w_uor, h_uor, 1.0)
             outer_shape = _create_poly_shape(outer_pts, origin, angle_rad, is3d, dgn_model, border_col, bg_col, weight=2)
@@ -4833,7 +4951,7 @@ def build_sign_cell(
                 NormalCellHeaderHandler.AddChildElement(cell_eeh, inner_shape)
 
     # 3. Vector MUTCD/VDOT symbol (if applicable)
-    sym_drawn = _add_dgn_symbol(
+    sym_drawn = (sign.shape == "marker_striped") or _add_dgn_symbol(
         cell_eeh, sign, origin, angle_rad, w_uor, h_uor, is3d, dgn_model, dgn_file, fg_col, bg_col
     )
 

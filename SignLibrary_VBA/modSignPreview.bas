@@ -1304,18 +1304,13 @@ Private Sub DrawSignGraphicOnDC(ByVal hdc As LongPtr, ByRef sDef As SignDef, ByV
 
         Case "marker_striped"
             DrawRectGdi hdc, cx, cy, sw, sh, bgCol
-            Dim mIdx As Long, mY As Double, mSlope As Double
-            mSlope = IIf(InStr(1, sDef.Code, "OM3-R", vbTextCompare) > 0, -1#, 1#)
-            For mIdx = -2 To 2
-                mY = cy + CDbl(mIdx) * sh * 0.20
-                DrawThickLine hdc, CLng(x1 + 3), CLng(mY + mSlope * sh * 0.08), CLng(x2 - 3), CLng(mY - mSlope * sh * 0.08), RGB(17, 17, 17), CLng(sh * 0.075)
-            Next mIdx
+            DrawStripedMarkerGdi hdc, sDef.Code, x1, y1, x2, y2, RGB(17, 17, 17)
             Dim hBrM As LongPtr, hOldBrM As LongPtr, hPenM As LongPtr, hOldPenM As LongPtr
             hBrM = GetStockObject(NULL_BRUSH)
             hPenM = CreatePen(PS_SOLID, 2, brdCol)
             hOldBrM = SelectObject(hdc, hBrM)
             hOldPenM = SelectObject(hdc, hPenM)
-            RoundRect hdc, x1, y1, x2, y2, 4, 4
+            Rectangle hdc, x1, y1, x2, y2
             SelectObject hdc, hOldBrM
             SelectObject hdc, hOldPenM
             DeleteObject hPenM
@@ -1527,4 +1522,127 @@ Private Sub DrawDiamondTextBox(ByVal hdc As LongPtr, ByVal txt As String, _
     Next i
     SelectObject hdc, hOldFont
     DeleteObject hFont
+End Sub
+
+Private Sub ClipPolyToRectGdi(ByRef inX() As Double, ByRef inY() As Double, ByVal inN As Long, _
+                              ByVal minX As Double, ByVal maxX As Double, _
+                              ByVal minY As Double, ByVal maxY As Double, _
+                              ByRef outPts() As POINTAPI, ByRef outN As Long)
+    Dim curX() As Double, curY() As Double, curN As Long
+    Dim nxtX() As Double, nxtY() As Double, nxtN As Long
+    ReDim curX(0 To inN + 16): ReDim curY(0 To inN + 16)
+    Dim i As Long
+    For i = 0 To inN - 1
+        curX(i) = inX(i): curY(i) = inY(i)
+    Next i
+    curN = inN
+
+    Dim edge As Long
+    For edge = 0 To 3
+        If curN < 3 Then Exit For
+        ReDim nxtX(0 To curN * 2 + 4): ReDim nxtY(0 To curN * 2 + 4)
+        nxtN = 0
+        Dim sx As Double, sy As Double, ex As Double, ey As Double
+        Dim sIn As Boolean, eIn As Boolean, t As Double, ix As Double, iy As Double
+        sx = curX(curN - 1): sy = curY(curN - 1)
+        For i = 0 To curN - 1
+            ex = curX(i): ey = curY(i)
+            Select Case edge
+                Case 0: sIn = (sx >= minX): eIn = (ex >= minX)
+                Case 1: sIn = (sx <= maxX): eIn = (ex <= maxX)
+                Case 2: sIn = (sy >= minY): eIn = (ey >= minY)
+                Case 3: sIn = (sy <= maxY): eIn = (ey <= maxY)
+            End Select
+            If sIn <> eIn Then
+                Select Case edge
+                    Case 0: t = (minX - sx) / (ex - sx): ix = minX: iy = sy + t * (ey - sy)
+                    Case 1: t = (maxX - sx) / (ex - sx): ix = maxX: iy = sy + t * (ey - sy)
+                    Case 2: t = (minY - sy) / (ey - sy): ix = sx + t * (ex - sx): iy = minY
+                    Case 3: t = (maxY - sy) / (ey - sy): ix = sx + t * (ex - sx): iy = maxY
+                End Select
+                nxtX(nxtN) = ix: nxtY(nxtN) = iy: nxtN = nxtN + 1
+            End If
+            If eIn Then
+                nxtX(nxtN) = ex: nxtY(nxtN) = ey: nxtN = nxtN + 1
+            End If
+            sx = ex: sy = ey
+        Next i
+        ReDim curX(0 To nxtN + 4): ReDim curY(0 To nxtN + 4)
+        For i = 0 To nxtN - 1
+            curX(i) = nxtX(i): curY(i) = nxtY(i)
+        Next i
+        curN = nxtN
+    Next edge
+
+    outN = curN
+    If outN >= 3 Then
+        ReDim outPts(0 To outN - 1)
+        For i = 0 To outN - 1
+            outPts(i).x = CLng(curX(i))
+            outPts(i).y = CLng(curY(i))
+        Next i
+    End If
+End Sub
+
+Private Sub DrawStripedMarkerGdi(ByVal hdc As LongPtr, ByVal code As String, _
+                                 ByVal x1 As Long, ByVal y1 As Long, _
+                                 ByVal x2 As Long, ByVal y2 As Long, _
+                                 ByVal colBlack As Long)
+    ' MUTCD 2C.70 Type 3 Object Markers (12x36) in GDI (+Y down)
+    ' OM3-L: \ (downward to right), OM3-R: / (downward to left), OM3-C: ^ (chevron downward to both sides)
+    Dim sw As Double, sh As Double, cx As Double, cy As Double, hw As Double
+    sw = CDbl(x2 - x1): sh = CDbl(y2 - y1)
+    cx = (CDbl(x1) + CDbl(x2)) * 0.5
+    cy = (CDbl(y1) + CDbl(y2)) * 0.5
+    hw = sw * 0.5
+    Dim bandY As Double, periodY As Double
+    bandY = sw * 0.35355339
+    periodY = 2# * bandY
+    Dim kMax As Long
+    kMax = CLng((sh + sw) / periodY) + 2
+
+    Dim isCenter As Boolean, isRight As Boolean
+    isCenter = (InStr(1, code, "OM3-C", vbTextCompare) > 0)
+    isRight = (InStr(1, code, "OM3-R", vbTextCompare) > 0)
+
+    Dim k As Long, sy0 As Double, sy1 As Double
+    Dim px(0 To 3) As Double, py(0 To 3) As Double
+    Dim pts() As POINTAPI, pn As Long
+
+    For k = -kMax To kMax
+        sy0 = cy + CDbl(k) * periodY
+        sy1 = sy0 + bandY
+        If isCenter Then
+            ' Left half [x1, cx]: / sloping down-left (left edge lower = larger Y, center higher = smaller Y)
+            px(0) = CDbl(x1): py(0) = sy0 + hw
+            px(1) = cx:       py(1) = sy0
+            px(2) = cx:       py(2) = sy1
+            px(3) = CDbl(x1): py(3) = sy1 + hw
+            ClipPolyToRectGdi px, py, 4, CDbl(x1), cx, CDbl(y1), CDbl(y2), pts, pn
+            If pn >= 3 Then DrawFilledPoly hdc, pts, pn, colBlack, -1, 0
+            ' Right half [cx, x2]: \ sloping down-right (center higher = smaller Y, right edge lower = larger Y)
+            px(0) = cx:       py(0) = sy0
+            px(1) = CDbl(x2): py(1) = sy0 + hw
+            px(2) = CDbl(x2): py(2) = sy1 + hw
+            px(3) = cx:       py(3) = sy1
+            ClipPolyToRectGdi px, py, 4, cx, CDbl(x2), CDbl(y1), CDbl(y2), pts, pn
+            If pn >= 3 Then DrawFilledPoly hdc, pts, pn, colBlack, -1, 0
+        ElseIf isRight Then
+            ' OM3-R: / downward to left (left edge larger Y, right edge smaller Y)
+            px(0) = CDbl(x1): py(0) = sy0 + hw
+            px(1) = CDbl(x2): py(1) = sy0 - hw
+            px(2) = CDbl(x2): py(2) = sy1 - hw
+            px(3) = CDbl(x1): py(3) = sy1 + hw
+            ClipPolyToRectGdi px, py, 4, CDbl(x1), CDbl(x2), CDbl(y1), CDbl(y2), pts, pn
+            If pn >= 3 Then DrawFilledPoly hdc, pts, pn, colBlack, -1, 0
+        Else
+            ' OM3-L: \ downward to right (left edge smaller Y, right edge larger Y)
+            px(0) = CDbl(x1): py(0) = sy0 - hw
+            px(1) = CDbl(x2): py(1) = sy0 + hw
+            px(2) = CDbl(x2): py(2) = sy1 + hw
+            px(3) = CDbl(x1): py(3) = sy1 - hw
+            ClipPolyToRectGdi px, py, 4, CDbl(x1), CDbl(x2), CDbl(y1), CDbl(y2), pts, pn
+            If pn >= 3 Then DrawFilledPoly hdc, pts, pn, colBlack, -1, 0
+        End If
+    Next k
 End Sub
