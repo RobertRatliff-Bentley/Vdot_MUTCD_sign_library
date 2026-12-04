@@ -20,7 +20,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $ScriptName = 'Vdot_MUTCD_sign_library.py'
 $VbaFileName = 'Vdot_MUTCD_sign_library.mvba'
-$ExtraFiles = @($VbaFileName, 'requirements.txt')
+$ExtraFiles = @($VbaFileName, 'requirements.txt', 'VDOT_MUTCD_Sign_Library_Contact_Sheet.pdf')
 $ExtraDirs = @('SignLibrary_VBA', 'assets')
 $LibDir = Join-Path $InstallDir 'lib'
 $PyVar = 'MS_USERADDEDPYTHONSCRIPTS'
