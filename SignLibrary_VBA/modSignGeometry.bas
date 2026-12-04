@@ -255,31 +255,44 @@ Private Function MakeArrowShape(ByVal cx As Double, ByVal cy As Double, ByVal aw
     Set MakeArrowShape = MakePolyShape(xs, ys, 7, origin, angRad, fillCol, fillCol, True, 0)
 End Function
 
-Private Function ResolveDgnFont(ByVal seriesName As String) As Font
+Private Function ResolveDgnFont(ByVal seriesName As String, ByRef wScaleOut As Double, _
+                                ByVal fallbackWidthRatio As Double) As Font
     Dim candidates As Variant
     Select Case seriesName
         Case "ClearviewHwy 5-W"
             candidates = Array("ClearviewHwy 5-W", "ClearviewHwy 5-W-R", "Bahnschrift SemiBold", "Segoe UI Semibold", "Arial")
         Case "FHWA Series B"
-            candidates = Array("Highway Gothic Narrow", "Roadgeek 2005 Series B", "FHWA Series B", "Arial Narrow", "Arial")
+            candidates = Array("Highway B", "Highway Gothic Narrow", "Roadgeek 2005 Series B", "FHWA Series B", "Arial Narrow", "Arial")
         Case "FHWA Series C"
-            candidates = Array("Highway Gothic Condensed", "Roadgeek 2005 Series C", "FHWA Series C", "Arial Narrow", "Arial")
+            candidates = Array("Highway C", "Highway Gothic Condensed", "Roadgeek 2005 Series C", "FHWA Series C", "Arial Narrow", "Arial")
         Case "FHWA Series E"
-            candidates = Array("Highway Gothic Wide", "Roadgeek 2005 Series E", "FHWA Series E", "Arial")
+            candidates = Array("Highway E", "Highway Gothic Wide", "Roadgeek 2005 Series E", "FHWA Series E", "Arial")
         Case "FHWA Series E(M)"
-            candidates = Array("Highway Gothic Expanded", "Roadgeek 2005 Series EM", "FHWA Series E(M)", "Arial")
+            candidates = Array("Highway E Mod", "Highway Gothic Expanded", "Roadgeek 2005 Series EM", "FHWA Series E(M)", "Arial")
         Case "FHWA Series F"
-            candidates = Array("Roadgeek 2005 Series F", "FHWA Series F", "Highway Gothic Wide", "Arial Black", "Arial")
+            candidates = Array("Highway F", "Roadgeek 2005 Series F", "FHWA Series F", "Highway Gothic Wide", "Arial Black", "Arial")
         Case Else ' FHWA Series D
-            candidates = Array("Highway Gothic", "Roadgeek 2005 Series D", "FHWA Series D", "Arial")
+            candidates = Array("Highway D", "Highway Gothic", "Roadgeek 2005 Series D", "FHWA Series D", "Arial")
     End Select
-    Dim i As Long, fnt As Font
+    wScaleOut = fallbackWidthRatio
+    Dim i As Long, fnt As Font, fam As String
     For i = LBound(candidates) To UBound(candidates)
+        fam = CStr(candidates(i))
         On Error Resume Next
         Set fnt = Nothing
-        Set fnt = ActiveDesignFile.Fonts(CStr(candidates(i)))
+        Set fnt = ActiveDesignFile.Fonts(fam)
         On Error GoTo 0
         If Not fnt Is Nothing Then
+            ' Native Highway/FHWA/Clearview/Roadgeek fonts already encode their series aspect ratio (1:1).
+            ' Arial Narrow is already ~0.82x condensed; compensate so glyphs are not double-narrowed.
+            If Left$(fam, 8) = "Highway " Or Left$(fam, 9) = "Clearview" Or Left$(fam, 8) = "Roadgeek" Or Left$(fam, 5) = "FHWA " Then
+                wScaleOut = 1#
+            ElseIf LCase$(fam) = "arial narrow" Then
+                wScaleOut = fallbackWidthRatio / 0.82
+                If wScaleOut > 1# Then wScaleOut = 1#
+            Else
+                wScaleOut = fallbackWidthRatio
+            End If
             Set ResolveDgnFont = fnt
             Exit Function
         End If
@@ -301,16 +314,17 @@ Private Function MakeTextElem(ByVal txt As String, ByVal lx As Double, ByVal ly 
     Dim winFace As String, widthRatio As Double, gdiWt As Long, isMix As Boolean
     GetFhwaFontRenderSpec seriesName, winFace, widthRatio, gdiWt, isMix
 
+    Dim wScale As Double, fnt As Font
+    Set fnt = ResolveDgnFont(seriesName, wScale, widthRatio)
+
     ' MicroStation VBA returns a copy from te.TextStyle; must mutate copy and assign back!
     Dim ts As TextStyle
     Set ts = te.TextStyle
     ts.Height = txtH
-    ts.Width = txtH * widthRatio
+    ts.Width = txtH * wScale
     ts.Justification = msdTextJustificationCenterCenter
     ts.NodeJustification = msdTextJustificationCenterCenter
-    ts.IsBold = (seriesName <> "ClearviewHwy 5-W")
-    Dim fnt As Font
-    Set fnt = ResolveDgnFont(seriesName)
+    ts.IsBold = (seriesName <> "ClearviewHwy 5-W" And wScale < 0.999)
     If Not fnt Is Nothing Then Set ts.Font = fnt
     te.TextStyle = ts
     te.Origin = pt
@@ -902,6 +916,687 @@ ErrHandler:
     AssignSelectedToTedLevel = 0
 End Function
 
+Public Function GetRegulatoryTextSpec(ByRef sDef As SignDef, ByVal lineCount As Long, _
+                                      ByRef lineHeightsIn() As Double, ByRef seriesOut As String) As Boolean
+    ' Returns official FHWA Standard Highway Signs (regulatory.pdf) per-line letter heights (inches)
+    ' and FHWA series for Regulatory signs, scaling proportionally if a non-listed panel size is active.
+    Dim baseCode As String, pPos As Long
+    baseCode = Trim$(sDef.Code)
+    pPos = InStr(1, baseCode, "(")
+    If pPos > 0 Then baseCode = Trim$(Left$(baseCode, pPos - 1))
+
+    Dim wI As Long, hI As Long
+    wI = CLng(Round(sDef.WidthIn, 0))
+    hI = CLng(Round(sDef.HeightIn, 0))
+    If hI <= 0 Then hI = 24
+
+    Dim h1 As Double, h2 As Double, h3 As Double
+    Dim refH As Double
+    h1 = 0#: h2 = 0#: h3 = 0#: refH = CDbl(hI)
+    seriesOut = ""
+
+    Select Case UCase$(baseCode)
+        Case "R1-1"
+            seriesOut = "FHWA Series C"
+            Select Case hI
+                Case 18: h1 = 6#
+                Case 24: h1 = 8#
+                Case 30: h1 = 10#
+                Case 36: h1 = 12#
+                Case 48: h1 = 16#
+                Case Else: h1 = 12#: refH = 36#
+            End Select
+        Case "R1-2"
+            seriesOut = "FHWA Series C"
+            Select Case hI
+                Case 18: h1 = 1.5
+                Case 24: h1 = 2#
+                Case 30: h1 = 2.5
+                Case 36: h1 = 3#
+                Case 48: h1 = 4#
+                Case 60: h1 = 5#
+                Case Else: h1 = 3#: refH = 36#
+            End Select
+        Case "R1-3P"
+            seriesOut = "FHWA Series C"
+            Select Case hI
+                Case 6: h1 = 3#
+                Case 9: h1 = 5#
+                Case 12: h1 = 6#
+                Case 15: h1 = 8#
+                Case 18: h1 = 9#
+                Case 24: h1 = 12#
+                Case Else: h1 = 6#: refH = 12#
+            End Select
+        Case "R2-1"
+            seriesOut = "FHWA Series E"
+            Select Case hI
+                Case 24: h1 = 3#: h2 = 3#: h3 = 8#
+                Case 30: h1 = 4#: h2 = 4#: h3 = 10#
+                Case 48: h1 = 6#: h2 = 6#: h3 = 14#
+                Case 60: h1 = 8#: h2 = 8#: h3 = 16#
+                Case Else: h1 = 4#: h2 = 4#: h3 = 10#: refH = 30#
+            End Select
+        Case "R2-6P", "R2-6AP"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 18: h1 = 4#
+                Case 24: h1 = 6#
+                Case 36: h1 = 8#
+                Case Else: h1 = 6#: refH = 24#
+            End Select
+        Case "R2-10", "R2-11"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 30: h1 = 4#
+                Case 48: h1 = 6#
+                Case 60: h1 = 8#
+                Case Else: h1 = 6#: refH = 48#
+            End Select
+        Case "R2-12"
+            seriesOut = "FHWA Series D"
+            If hI = 36 Then h1 = 4# Else If hI = 54 Then h1 = 6# Else h1 = 6#: refH = 54#
+        Case "R3-5L", "R3-5R"
+            seriesOut = "FHWA Series D"
+            If hI = 36 Then h1 = 6# Else If hI = 48 Then h1 = 8# Else h1 = 6#: refH = 36#
+        Case "R3-7L", "R3-7R"
+            seriesOut = "FHWA Series C"
+            If hI = 30 Then
+                h1 = 4#: h2 = 5#: h3 = 4#
+            ElseIf hI = 36 Then
+                h1 = 5#: h2 = 6#: h3 = 5#
+            Else
+                h1 = 4#: h2 = 5#: h3 = 4#: refH = 30#
+            End If
+        Case "R4-1"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 18: h1 = 2.75
+                Case 24: h1 = 4#
+                Case 30: h1 = 6#
+                Case 48: h1 = 8#
+                Case 60: h1 = 10#
+                Case Else: h1 = 6#: refH = 30#
+            End Select
+        Case "R4-2"
+            seriesOut = "FHWA Series C"
+            Select Case hI
+                Case 18: h1 = 3#
+                Case 24: h1 = 4#
+                Case 30: h1 = 6#
+                Case 48: h1 = 8#
+                Case 60: h1 = 10#
+                Case Else: h1 = 6#: refH = 30#
+            End Select
+        Case "R4-9"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 24: h1 = 4#
+                Case 30: h1 = 5#
+                Case 48: h1 = 7#
+                Case 60: h1 = 10#
+                Case Else: h1 = 5#: refH = 30#
+            End Select
+        Case "R5-1"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 30: h1 = 4#
+                Case 36: h1 = 5#
+                Case 48: h1 = 6#
+                Case Else: h1 = 5#: refH = 36#
+            End Select
+        Case "R5-1A"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 18: h1 = 5#
+                Case 24: h1 = 6#
+                Case 30: h1 = 8#
+                Case Else: h1 = 6#: refH = 24#
+            End Select
+        Case "R6-1L", "R6-1R"
+            seriesOut = "FHWA Series D"
+            If hI = 12 Then h1 = 4# Else If hI = 18 Then h1 = 5# Else h1 = 4#: refH = 12#
+        Case "R6-2"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 16: h1 = 3#
+                Case 24: h1 = 5#
+                Case 30: h1 = 6#
+                Case 48: h1 = 10#
+                Case 60: h1 = 12#
+                Case Else: h1 = 6#: refH = 30#
+            End Select
+        Case "R7-1"
+            seriesOut = "FHWA Series C"
+            If hI = 18 Then
+                h1 = 3#: h2 = 3#: h3 = 2#
+            ElseIf hI = 24 Then
+                h1 = 4#: h2 = 4#: h3 = 3#
+            Else
+                h1 = 3#: h2 = 3#: h3 = 2#: refH = 18#
+            End If
+        Case "R8-3"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 24: h1 = 4#
+                Case 30: h1 = 6#
+                Case 36: h1 = 8#
+                Case 48: h1 = 10#
+                Case Else: h1 = 6#: refH = 30#
+            End Select
+        Case "R8-4", "R8-7"
+            seriesOut = "FHWA Series D"
+            If hI = 24 Then h1 = 4# Else If hI = 36 Then h1 = 6# Else h1 = 4#: refH = 24#
+        Case "R8-5", "R8-6"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 24: h1 = 3#: h2 = 3#: h3 = 2#
+                Case 30: h1 = 5#: h2 = 5#: h3 = 3#
+                Case 48: h1 = 7#: h2 = 7#: h3 = 4#
+                Case 60: h1 = 9#: h2 = 9#: h3 = 5#
+                Case Else: h1 = 5#: h2 = 5#: h3 = 3#: refH = 30#
+            End Select
+        Case "R8-8"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 30: h1 = 4#
+                Case 48: h1 = 6#
+                Case 60: h1 = 8#
+                Case Else: h1 = 4#: refH = 30#
+            End Select
+        Case "R8-9"
+            seriesOut = "FHWA Series C"
+            Select Case hI
+                Case 18: h1 = 3#
+                Case 24: h1 = 4#
+                Case 36: h1 = 6#
+                Case 48: h1 = 8#
+                Case Else: h1 = 4#: refH = 24#
+            End Select
+        Case "R9-8"
+            seriesOut = "FHWA Series D": h1 = 4#: refH = 18#
+        Case "R9-9"
+            seriesOut = "FHWA Series D"
+            If hI = 12 Then h1 = 3# Else If hI = 18 Then h1 = 4# Else h1 = 3#: refH = 12#
+        Case "R9-10", "R9-11A"
+            seriesOut = "FHWA Series C"
+            If hI = 12 Then h1 = 2# Else If hI = 24 Then h1 = 4# Else h1 = 2#: refH = 12#
+        Case "R9-11"
+            seriesOut = "FHWA Series C"
+            If hI = 12 Then h1 = 1.5 Else If hI = 36 Then h1 = 4# Else h1 = 1.5: refH = 12#
+        Case "R10-6"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 30: h1 = 4#: h2 = 3#: h3 = 4#
+                Case 36: h1 = 5#: h2 = 3#: h3 = 5#
+                Case 48: h1 = 6#: h2 = 4#: h3 = 6#
+                Case Else: h1 = 5#: h2 = 3#: h3 = 5#: refH = 36#
+            End Select
+        Case "R10-7"
+            seriesOut = "FHWA Series C"
+            If hI = 30 Then
+                h1 = 6#: h2 = 6#: h3 = 4#
+            ElseIf hI = 48 Then
+                h1 = 8#: h2 = 8#: h3 = 6#
+            Else
+                h1 = 6#: h2 = 6#: h3 = 4#: refH = 30#
+            End If
+        Case "R10-10L", "R10-10R"
+            seriesOut = "FHWA Series C"
+            If hI = 30 Then h1 = 5# Else If hI = 48 Then h1 = 7# Else h1 = 5#: refH = 30#
+        Case "R10-11", "R10-11A"
+            seriesOut = "FHWA Series E"
+            Select Case hI
+                Case 24: h1 = 4#: h2 = 3#: h3 = 3#
+                Case 30: h1 = 5#: h2 = 4#: h3 = 4#
+                Case 48: h1 = 8#: h2 = 6#: h3 = 6#
+                Case Else: h1 = 5#: h2 = 4#: h3 = 4#: refH = 30#
+            End Select
+        Case "R10-12"
+            seriesOut = "FHWA Series C"
+            If hI = 30 Then
+                h1 = 3#: h2 = 4#: h3 = 3#
+            ElseIf hI = 48 Then
+                h1 = 4.5: h2 = 6#: h3 = 4.5
+            Else
+                h1 = 3#: h2 = 4#: h3 = 3#: refH = 30#
+            End If
+        Case "R10-13"
+            seriesOut = "FHWA Series C"
+            If hI = 24 Then h1 = 4.75 Else If hI = 36 Then h1 = 6.5 Else h1 = 4.75: refH = 24#
+        Case "R10-15L", "R10-15R"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 30: h1 = 2.5: h2 = 3.5: h3 = 3.5
+                Case 36: h1 = 3#: h2 = 4#: h3 = 4#
+                Case 42: h1 = 3.5: h2 = 4.5: h3 = 4.5
+                Case Else: h1 = 2.5: h2 = 3.5: h3 = 3.5: refH = 30#
+            End Select
+        Case "R10-17A"
+            seriesOut = "FHWA Series D"
+            If hI = 36 Then h1 = 4# Else If hI = 48 Then h1 = 5# Else h1 = 4#: refH = 36#
+        Case "R10-18"
+            seriesOut = "FHWA Series C"
+            Select Case hI
+                Case 12: h1 = 2#
+                Case 18: h1 = 3#
+                Case 30: h1 = 4#
+                Case 36: h1 = 6#
+                Case Else: h1 = 2#: refH = 12#
+            End Select
+        Case "R10-19P"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 18: h1 = 3#
+                Case 30: h1 = 4#
+                Case 36: h1 = 6#
+                Case Else: h1 = 3#: refH = 18#
+            End Select
+        Case "R11-2"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 24: h1 = 6#
+                Case 30: h1 = 8#
+                Case 36: h1 = 10#
+                Case Else: h1 = 8#: refH = 30#
+            End Select
+        Case "R11-3A", "R11-3B"
+            seriesOut = "FHWA Series C"
+            Select Case hI
+                Case 24: h1 = 5#: h2 = 4#: h3 = 3.5
+                Case 30: h1 = 6#: h2 = 5#: h3 = 4#
+                Case 36: h1 = 7#: h2 = 6#: h3 = 5#
+                Case Else: h1 = 6#: h2 = 5#: h3 = 4#: refH = 30#
+            End Select
+        Case "R11-4"
+            seriesOut = "FHWA Series C"
+            Select Case hI
+                Case 24: h1 = 5#: h2 = 4#: h3 = 5#
+                Case 30: h1 = 6#: h2 = 5#: h3 = 6#
+                Case 36: h1 = 7#: h2 = 6#: h3 = 7#
+                Case Else: h1 = 6#: h2 = 5#: h3 = 6#: refH = 30#
+            End Select
+        Case "R12-1", "R12-2"
+            seriesOut = "FHWA Series D"
+            If hI = 30 Then
+                h1 = 4#: h2 = 4#: h3 = 5#
+            ElseIf hI = 48 Then
+                h1 = 6#: h2 = 6#: h3 = 8#
+            Else
+                h1 = 4#: h2 = 4#: h3 = 5#: refH = 30#
+            End If
+        Case "R12-3"
+            seriesOut = "FHWA Series D"
+            If hI = 36 Then
+                h1 = 6#: h2 = 5#: h3 = 3#
+            ElseIf hI = 48 Then
+                h1 = 8#: h2 = 6.5: h3 = 4#
+            Else
+                h1 = 6#: h2 = 5#: h3 = 3#: refH = 36#
+            End If
+        Case "R12-4"
+            seriesOut = "FHWA Series C"
+            If hI = 24 Then h1 = 4# Else If hI = 36 Then h1 = 6# Else h1 = 4#: refH = 24#
+        Case "R12-5"
+            seriesOut = "FHWA Series E"
+            Select Case hI
+                Case 36: h1 = 4#
+                Case 42: h1 = 4.5
+                Case 48: h1 = 5#
+                Case 60: h1 = 6#
+                Case Else: h1 = 4#: refH = 36#
+            End Select
+        Case "R13-1"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 54: h1 = 6#
+                Case 72: h1 = 8#
+                Case 90: h1 = 10#
+                Case Else: h1 = 6#: refH = 54#
+            End Select
+        Case "R14-1"
+            seriesOut = "FHWA Series D"
+            If hI = 18 Then h1 = 5# Else If hI = 24 Then h1 = 7# Else h1 = 5#: refH = 18#
+        Case "R14-2", "R14-3"
+            seriesOut = "FHWA Series C"
+            Select Case hI
+                Case 24: h1 = 8#
+                Case 30: h1 = 10#
+                Case 36: h1 = 12#
+                Case 42: h1 = 14#
+                Case Else: h1 = 8#: refH = 24#
+            End Select
+        Case "R15-1"
+            seriesOut = "FHWA Series D": h1 = 5.5: refH = 48#
+        Case "R15-2"
+            seriesOut = "FHWA Series D": h1 = 4#: refH = 18#
+        Case "R15-3P"
+            seriesOut = "FHWA Series D"
+            If hI = 12 Then h1 = 4# Else If hI = 18 Then h1 = 6# Else h1 = 4#: refH = 12#
+        Case "R15-4A", "R15-4B", "R15-4C"
+            seriesOut = "FHWA Series F"
+            If hI = 30 Then h1 = 3# Else If hI = 48 Then h1 = 4.5 Else h1 = 3#: refH = 30#
+        Case "R15-6A"
+            seriesOut = "FHWA Series C"
+            If hI = 30 Then h1 = 4# Else If hI = 48 Then h1 = 6# Else h1 = 4#: refH = 30#
+        Case "R15-8"
+            seriesOut = "FHWA Series F"
+            If hI = 18 Then h1 = 4# Else If hI = 24 Then h1 = 5# Else h1 = 4#: refH = 18#
+        ' --- FHWA SHS 2012 Supplement (shs_2004_2012_sup.pdf) additions ---
+        Case "R10-14B"
+            seriesOut = "FHWA Series D"
+            If hI = 36 Then
+                h1 = 5#: h2 = 3#: h3 = 4#
+            ElseIf hI = 48 Then
+                h1 = 7#: h2 = 4#: h3 = 6#
+            Else
+                h1 = 5#: h2 = 3#: h3 = 4#: refH = 36#
+            End If
+        Case "R16-4"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 24: h1 = 4#
+                Case 42: h1 = 6#
+                Case 54: h1 = 8#
+                Case Else: h1 = 4#: refH = 24#
+            End Select
+        Case "R16-5", "R16-6"
+            seriesOut = "FHWA Series C"
+            Select Case hI
+                Case 30: h1 = 4#
+                Case 48: h1 = 6#
+                Case 60: h1 = 8#
+                Case Else: h1 = 4#: refH = 30#
+            End Select
+        Case "R16-7", "R16-8", "R16-9", "R16-10", "R16-11"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 18: h1 = 4#
+                Case 30: h1 = 6#
+                Case 36: h1 = 8#
+                Case Else: h1 = 4#: refH = 18#
+            End Select
+        Case "D1-1"
+            seriesOut = "FHWA Series D"
+            If hI = 18 Then h1 = 6# Else If hI = 24 Then h1 = 8# Else h1 = 6#: refH = 18#
+        Case "D3-1"
+            seriesOut = "FHWA Series C"
+            Select Case hI
+                Case 9, 15: h1 = 4#
+                Case 24: h1 = 6#
+                Case 33: h1 = 8#
+                Case 48: h1 = 12#
+                Case Else: h1 = 4#: refH = 15#
+            End Select
+        Case "D5-1"
+            seriesOut = "FHWA Series E"
+            Select Case hI
+                Case 36: h1 = 8#
+                Case 48: h1 = 10#: h2 = 8#: h3 = 8#
+                Case 60: h1 = 12#: h2 = 10#: h3 = 10#
+                Case Else: h1 = 8#: refH = 36#
+            End Select
+        Case "D9-11B"
+            seriesOut = "FHWA Series E"
+            If hI = 24 Then h1 = 4# Else If hI = 30 Then h1 = 5# Else h1 = 4#: refH = 24#
+        Case "D9-11BP"
+            seriesOut = "FHWA Series C"
+            If hI = 18 Then h1 = 3# Else If hI = 24 Then h1 = 4# Else h1 = 3#: refH = 18#
+        Case "G20-5AP"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 18: h1 = 4#
+                Case 24: h1 = 6#
+                Case 36: h1 = 8#
+                Case Else: h1 = 6#: refH = 24#
+            End Select
+        Case "M3-1", "M3-2", "M3-3", "M3-4"
+            seriesOut = "FHWA Series C"
+            If hI = 12 Then h1 = 6# Else If hI = 18 Then h1 = 8# Else h1 = 6#: refH = 12#
+        Case "W5-2", "W8-12", "W20-2"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 18: h1 = 3#
+                Case 30: h1 = 5#
+                Case 36: h1 = 6#
+                Case 48: h1 = 8#
+                Case Else: h1 = 6#: refH = 36#
+            End Select
+        Case "W8-3", "W8-4", "W8-15"
+            seriesOut = "FHWA Series C"
+            Select Case hI
+                Case 18: h1 = 3#
+                Case 24: h1 = 4#
+                Case 30: h1 = 5#
+                Case 36: h1 = 6#
+                Case 48: h1 = 8#
+                Case Else: h1 = 5#: refH = 30#
+            End Select
+        Case "W8-24", "W20-3"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 30: h1 = 4#
+                Case 36: h1 = 5#
+                Case 48: h1 = 7#
+                Case Else: h1 = 5#: refH = 36#
+            End Select
+        Case "W14-1", "W14-2"
+            seriesOut = "FHWA Series D"
+            Select Case hI
+                Case 24: h1 = 5#
+                Case 30: h1 = 6#
+                Case 36: h1 = 7#
+                Case 48: h1 = 10#
+                Case Else: h1 = 6#: refH = 30#
+            End Select
+        Case "W16-9P"
+            seriesOut = "FHWA Series C"
+            Select Case hI
+                Case 12: h1 = 5#
+                Case 18: h1 = 7#
+                Case 24: h1 = 8#
+                Case 36: h1 = 10#
+                Case Else: h1 = 5#: refH = 12#
+            End Select
+        Case "W20-4", "W22-1"
+            seriesOut = "FHWA Series C"
+            Select Case hI
+                Case 30: h1 = 4#
+                Case 36: h1 = 5#
+                Case 48: h1 = 7#
+                Case Else: h1 = 5#: refH = 36#
+            End Select
+        Case "W20-5L", "W20-5R"
+            seriesOut = "FHWA Series C"
+            Select Case hI
+                Case 30: h1 = 4#
+                Case 36: h1 = 5#
+                Case 48: h1 = 6#
+                Case Else: h1 = 5#: refH = 36#
+            End Select
+        Case "W20-5A"
+            seriesOut = "FHWA Series C"
+            Select Case hI
+                Case 30: h1 = 5#: h2 = 3.75: h3 = 3.75
+                Case 36: h1 = 6#: h2 = 4.5: h3 = 4.5
+                Case 48: h1 = 8#: h2 = 6#: h3 = 6#
+                Case Else: h1 = 6#: h2 = 4.5: h3 = 4.5: refH = 36#
+            End Select
+        Case "W22-3"
+            seriesOut = "FHWA Series C"
+            If hI = 30 Then h1 = 6# Else If hI = 36 Then h1 = 7# Else h1 = 6#: refH = 30#
+        Case Else
+            GetRegulatoryTextSpec = False
+            Exit Function
+    End Select
+
+    If h1 <= 0# Then
+        GetRegulatoryTextSpec = False
+        Exit Function
+    End If
+
+    Dim ratio As Double
+    ratio = CDbl(hI) / refH
+    h1 = h1 * ratio
+    If h2 > 0# Then h2 = h2 * ratio Else h2 = h1
+    If h3 > 0# Then h3 = h3 * ratio Else h3 = h2
+
+    Dim n As Long, i As Long
+    n = IIf(lineCount < 1, 1, lineCount)
+    ReDim lineHeightsIn(0 To n - 1)
+    For i = 0 To n - 1
+        If i = 0 Then
+            lineHeightsIn(i) = h1
+        ElseIf i = 1 Then
+            lineHeightsIn(i) = h2
+        Else
+            lineHeightsIn(i) = h3
+        End If
+    Next i
+    GetRegulatoryTextSpec = True
+End Function
+
+Public Sub GetShsOutlineSpec(ByRef sDef As SignDef, ByRef marginIn As Double, _
+                             ByRef borderIn As Double, ByRef radiusIn As Double)
+    ' Official FHWA Standard Highway Signs (regulatory.pdf & shs_2004_2012_sup.pdf)
+    ' Margin (edge-to-border), Border stroke width, and Corner Radius in inches.
+    Dim wIn As Double, hIn As Double, refIn As Double
+    wIn = IIf(sDef.WidthIn > 0#, sDef.WidthIn, 24#)
+    hIn = IIf(sDef.HeightIn > 0#, sDef.HeightIn, 24#)
+    refIn = IIf(wIn < hIn, wIn, hIn)
+
+    Dim isWhiteBrd As Boolean
+    isWhiteBrd = (UCase$(Trim$(sDef.BorderColor)) = "#FFFFFF" Or UCase$(Trim$(sDef.BorderColor)) = "#FFF")
+
+    If LCase$(sDef.Shape) = "octagon" Then
+        radiusIn = 0#
+        If refIn <= 24# Then
+            marginIn = 0.375: borderIn = 0.625
+        ElseIf refIn <= 30# Then
+            marginIn = 0.5: borderIn = 0.75
+        ElseIf refIn <= 36# Then
+            marginIn = 0.625: borderIn = 0.875
+        Else
+            marginIn = 0.75: borderIn = 1.25
+        End If
+        Exit Sub
+    End If
+
+    If isWhiteBrd And LCase$(sDef.Shape) = "rect" Then
+        marginIn = 0#
+        If hIn <= 18# Then
+            borderIn = 0.625: radiusIn = 1.5
+        ElseIf hIn <= 24# Then
+            borderIn = 0.75: radiusIn = 1.5
+        ElseIf hIn <= 36# Then
+            borderIn = 1#: radiusIn = 2.25
+        ElseIf hIn <= 48# Then
+            borderIn = 1.5: radiusIn = 2.5
+        Else
+            borderIn = 2#: radiusIn = 3#
+        End If
+        If radiusIn > refIn * 0.22 Then radiusIn = refIn * 0.22
+        Exit Sub
+    End If
+
+    If refIn <= 24# Then
+        marginIn = 0.375: borderIn = 0.625: radiusIn = 1.5
+    ElseIf refIn <= 30# Then
+        marginIn = 0.5: borderIn = 0.75: radiusIn = 1.875
+    ElseIf refIn <= 36# Then
+        marginIn = 0.625: borderIn = 0.875: radiusIn = 2.25
+    Else
+        marginIn = 0.75: borderIn = 1.25: radiusIn = 3#
+    End If
+    If radiusIn > refIn * 0.22 Then radiusIn = refIn * 0.22
+End Sub
+
+Private Sub GetRoundedRectVerts(ByVal hw As Double, ByVal hh As Double, ByVal rad As Double, _
+                                ByRef xs() As Double, ByRef ys() As Double, ByRef nPts As Long)
+    Dim r As Double: r = rad
+    If r > hw * 0.45 Then r = hw * 0.45
+    If r > hh * 0.45 Then r = hh * 0.45
+    If r <= 0.000001 Then
+        nPts = 4
+        ReDim xs(0 To 3): ReDim ys(0 To 3)
+        xs(0) = -hw: ys(0) = -hh
+        xs(1) = hw: ys(1) = -hh
+        xs(2) = hw: ys(2) = hh
+        xs(3) = -hw: ys(3) = hh
+        Exit Sub
+    End If
+    Const SEGS As Long = 4
+    nPts = 4 * (SEGS + 1)
+    ReDim xs(0 To nPts - 1): ReDim ys(0 To nPts - 1)
+    Dim c As Long, i As Long, k As Long
+    Dim cx As Double, cy As Double, a0 As Double, a1 As Double, ang As Double
+    k = 0
+    For c = 0 To 3
+        Select Case c
+            Case 0: cx = hw - r: cy = -hh + r: a0 = -PI_VAL / 2#: a1 = 0#
+            Case 1: cx = hw - r: cy = hh - r: a0 = 0#: a1 = PI_VAL / 2#
+            Case 2: cx = -hw + r: cy = hh - r: a0 = PI_VAL / 2#: a1 = PI_VAL
+            Case 3: cx = -hw + r: cy = -hh + r: a0 = PI_VAL: a1 = 1.5 * PI_VAL
+        End Select
+        For i = 0 To SEGS
+            ang = a0 + (a1 - a0) * (CDbl(i) / CDbl(SEGS))
+            xs(k) = cx + r * Cos(ang)
+            ys(k) = cy + r * Sin(ang)
+            k = k + 1
+        Next i
+    Next c
+End Sub
+
+Private Sub GetShsShapeVertices(ByVal shapeName As String, ByVal w As Double, ByVal h As Double, _
+                                ByVal insetMu As Double, ByVal radiusMu As Double, _
+                                ByRef xs() As Double, ByRef ys() As Double, ByRef nPts As Long)
+    Dim hw As Double, hh As Double, rEff As Double
+    hw = (w / 2#) - insetMu: If hw < 0.001 Then hw = 0.001
+    hh = (h / 2#) - insetMu: If hh < 0.001 Then hh = 0.001
+    rEff = radiusMu - insetMu: If rEff < 0# Then rEff = 0#
+
+    Select Case LCase$(shapeName)
+        Case "rect", "marker_striped"
+            GetRoundedRectVerts hw, hh, rEff, xs, ys, nPts
+        Case "diamond"
+            Dim hs As Double, c45 As Double, i As Long, rx As Double, ry As Double
+            c45 = Sqr(0.5)
+            hs = IIf(hw < hh, hw, hh) * c45
+            GetRoundedRectVerts hs, hs, rEff, xs, ys, nPts
+            For i = 0 To nPts - 1
+                rx = xs(i) * c45 - ys(i) * c45
+                ry = xs(i) * c45 + ys(i) * c45
+                xs(i) = rx: ys(i) = ry
+            Next i
+        Case "octagon"
+            Dim rOct As Double, cOct As Double
+            rOct = IIf(hw < hh, hw, hh)
+            cOct = rOct * Tan(PI_VAL / 8#)
+            nPts = 8
+            ReDim xs(0 To 7): ReDim ys(0 To 7)
+            xs(0) = -cOct: ys(0) = hh
+            xs(1) = cOct: ys(1) = hh
+            xs(2) = rOct: ys(2) = cOct
+            xs(3) = rOct: ys(3) = -cOct
+            xs(4) = cOct: ys(4) = -hh
+            xs(5) = -cOct: ys(5) = -hh
+            xs(6) = -rOct: ys(6) = -cOct
+            xs(7) = -rOct: ys(7) = cOct
+        Case "circle"
+            Dim rCir As Double, j As Long, aC As Double
+            rCir = IIf(hw < hh, hw, hh)
+            nPts = 32
+            ReDim xs(0 To 31): ReDim ys(0 To 31)
+            For j = 0 To 31
+                aC = 2# * PI_VAL * CDbl(j) / 32#
+                xs(j) = rCir * Cos(aC)
+                ys(j) = rCir * Sin(aC)
+            Next j
+        Case Else
+            GetShapeVertices shapeName, w - 2# * insetMu, h - 2# * insetMu, 1#, xs, ys, nPts
+    End Select
+End Sub
+
 Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
                               Optional ByVal scaleFactor As Double = 1#, _
                               Optional ByVal rotationDeg As Double = 0#, _
@@ -996,14 +1691,27 @@ Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
             End If
         Next usLyr
     Else
-        GetShapeVertices sDef.Shape, w, h, 1#, xs, ys, nPts
-        AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, brdCol, bgCol, True, 2)
+        Dim shL As String: shL = LCase$(sDef.Shape)
+        If shL = "rect" Or shL = "diamond" Or shL = "octagon" Or shL = "circle" Then
+            ' Exact FHWA SHS outer plate + exact-width border band (marginIn, borderIn, radiusIn)
+            Dim shsM As Double, shsB As Double, shsR As Double
+            GetShsOutlineSpec sDef, shsM, shsB, shsR
+            Dim muPerIn As Double: muPerIn = uPerIn * scaleFactor
+            GetShsShapeVertices shL, w, h, 0#, shsR * muPerIn, xs, ys, nPts
+            AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, brdCol, bgCol, True, 1)
+            GetShsShapeVertices shL, w, h, shsM * muPerIn, shsR * muPerIn, xs, ys, nPts
+            AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, brdCol, brdCol, True, 0)
+            GetShsShapeVertices shL, w, h, (shsM + shsB) * muPerIn, shsR * muPerIn, xs, ys, nPts
+            AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, bgCol, bgCol, True, 0)
+        Else
+            GetShapeVertices sDef.Shape, w, h, 1#, xs, ys, nPts
+            AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, brdCol, bgCol, True, 2)
 
-        ' 2. Inner MUTCD border (Yield uses solid white inner triangle; M1-1 gets exact-clipped red crown)
-        If LCase$(sDef.Shape) = "yield" Then
-        GetShapeVertices "yield", w, h, 0.74, xs, ys, nPts
-        AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, colWhite, colWhite, True, 1)
-    ElseIf LCase$(sDef.Shape) = "shield" And (LCase$(sDef.Symbol) = "interstate" Or InStr(1, sDef.Code, "M1-1", vbTextCompare) > 0) Then
+            ' 2. Inner MUTCD border (Yield uses solid white inner triangle; M1-1 gets exact-clipped red crown)
+            If shL = "yield" Then
+                GetShapeVertices "yield", w, h, 0.74, xs, ys, nPts
+                AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, colWhite, colWhite, True, 1)
+            ElseIf shL = "shield" And (LCase$(sDef.Symbol) = "interstate" Or InStr(1, sDef.Code, "M1-1", vbTextCompare) > 0) Then
         Dim colRedCrown As Long
         colRedCrown = DgnColorFromHex("#C8102E")
         Dim hwIn As Double, hhIn As Double, divY As Double, tLo As Double, tHi As Double, tMid As Double, uMid As Double, yMid As Double
@@ -1050,10 +1758,11 @@ Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
         AppendElem elems, cnt, MakeBarShape(-divX, divY, divX, divY, h * 0.022, origin, angRad, colWhite)
         GetShapeVertices "shield", w, h, 0.92, xs, ys, nPts
         AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, colWhite, bgCol, False, 2)
-    Else
-        GetShapeVertices sDef.Shape, w, h, 0.90, xs, ys, nPts
-        AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, brdCol, bgCol, False, 2)
-    End If
+            Else
+                GetShapeVertices sDef.Shape, w, h, 0.90, xs, ys, nPts
+                AppendElem elems, cnt, MakePolyShape(xs, ys, nPts, origin, angRad, brdCol, bgCol, False, 2)
+            End If
+        End If
     End If
 
     If LCase$(sDef.Shape) = "marker_striped" Then
@@ -1089,8 +1798,15 @@ Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
         AppendElem elems, cnt, MakeTextElem("CROSSING", 0#, 0#, origin, angRad, cbH, fgCol, PI_VAL / 4#, serName)
     ElseIf Len(Trim$(leg)) > 0 Then
         If sym = "do_not_enter" Then
-            AppendElem elems, cnt, MakeTextElem("DO NOT", 0#, sMin * 0.185, origin, angRad, sMin * 0.115, colWhite, 0#, serName)
-            AppendElem elems, cnt, MakeTextElem("ENTER", 0#, -sMin * 0.185, origin, angRad, sMin * 0.115, colWhite, 0#, serName)
+            Dim dneH As Double, dneArr() As Double, dneSer As String
+            dneH = sMin * 0.115
+            If GetRegulatoryTextSpec(sDef, 2, dneArr, dneSer) And sDef.HeightIn > 0# Then
+                serName = dneSer
+                dneH = dneArr(0) * (h / sDef.HeightIn)
+                If dneH > sMin * 0.165 Then dneH = sMin * 0.165
+            End If
+            AppendElem elems, cnt, MakeTextElem("DO NOT", 0#, sMin * 0.185, origin, angRad, dneH, colWhite, 0#, serName)
+            AppendElem elems, cnt, MakeTextElem("ENTER", 0#, -sMin * 0.185, origin, angRad, dneH, colWhite, 0#, serName)
         ElseIf sym = "rr" Then
             AppendElem elems, cnt, MakeTextElem("R", -sMin * 0.26, 0#, origin, angRad, sMin * 0.22, fgCol, 0#, serName)
             AppendElem elems, cnt, MakeTextElem("R", sMin * 0.26, 0#, origin, angRad, sMin * 0.22, fgCol, 0#, serName)
@@ -1109,71 +1825,133 @@ Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
             AppendElem elems, cnt, MakeTextElem("US", 0#, h * 0.25, origin, angRad, sMin * 0.16, colBlack, 0#, "FHWA Series D")
             AppendElem elems, cnt, MakeTextElem(usNum, 0#, -h * 0.11, origin, angRad, usNumH, colBlack, 0#, serName)
         ElseIf sym = "one_way_left" Or sym = "one_way_right" Then
-            Dim owX As Double
+            Dim owX As Double, owH As Double, owArr() As Double, owSer As String
             owX = IIf(sym = "one_way_left", w * 0.12, -w * 0.12)
-            AppendElem elems, cnt, MakeTextElem(Replace$(leg, vbLf, " "), owX, 0#, origin, angRad, h * 0.30, colBlack, 0#, serName)
+            owH = h * 0.30
+            If GetRegulatoryTextSpec(sDef, 1, owArr, owSer) And sDef.HeightIn > 0# Then
+                serName = owSer
+                owH = owArr(0) * (h / sDef.HeightIn)
+                If owH > h * 0.42 Then owH = h * 0.42
+            End If
+            AppendElem elems, cnt, MakeTextElem(Replace$(leg, vbLf, " "), owX, 0#, origin, angRad, owH, colBlack, 0#, serName)
         Else
             Dim lns() As String, nL As Long, idx As Long
             lns = Split(leg, vbLf)
             nL = UBound(lns) - LBound(lns) + 1
-            Dim maxChars As Long
-            maxChars = 1
-            For idx = 0 To nL - 1
-                If Len(lns(idx)) > maxChars Then maxChars = Len(lns(idx))
-            Next idx
-            Dim zoneH As Double, yCenter As Double, xOff As Double, widthFrac As Double
-            xOff = 0#
-            widthFrac = IIf(LCase$(sDef.Shape) = "diamond", 0.56, 0.78)
-            If LCase$(sDef.Shape) = "yield" Then
-                zoneH = h * 0.24: yCenter = h * 0.14: widthFrac = 0.44
-            ElseIf LCase$(sDef.Shape) = "pennant" Then
-                zoneH = h * 0.46: yCenter = 0#: xOff = -w * 0.14: widthFrac = 0.46
-            ElseIf Len(sym) > 0 And sym <> "interstate" And sym <> "us_route" And sym <> "no_parking" And sym <> "hm_green" And sym <> "hm_no" And sym <> "low_clearance" Then
-                If sym = "keep_right" Or sym = "ev_charging" Or sym = "no_phone" Or sym = "bike" Or sym = "bike_lane_control" Or sym = "bike_passing" Then
-                    zoneH = h * IIf(LCase$(sDef.Shape) = "diamond", 0.26, 0.34)
-                    yCenter = -h * IIf(LCase$(sDef.Shape) = "diamond", 0.18, 0.24)
-                ElseIf sym = "speed_feedback" Then
-                    zoneH = h * 0.28: yCenter = h * 0.26
+            Dim shsHIn() As Double, shsSer As String
+            If Len(sym) = 0 And sDef.HeightIn > 0# And GetRegulatoryTextSpec(sDef, nL, shsHIn, shsSer) Then
+                serName = shsSer
+                GetFhwaFontRenderSpec serName, sWinFace, sWidthR, sGdiWt, sMixed
+                Dim unitPerIn As Double: unitPerIn = h / sDef.HeightIn
+                Dim shsAvailW As Double, shsAvailH As Double
+                If LCase$(sDef.Shape) = "yield" Or LCase$(sDef.Shape) = "circle" Or LCase$(sDef.Shape) = "diamond" Then
+                    shsAvailW = w * 0.72
                 Else
-                    zoneH = h * 0.42: yCenter = h * 0.20
+                    shsAvailW = w * 0.86
                 End If
+                shsAvailH = h * IIf(LCase$(sDef.Shape) = "yield", 0.62, 0.84)
+                Dim isCustomLeg As Boolean
+                isCustomLeg = (Len(Trim$(customLegend)) > 0 And StrComp(Trim$(customLegend), Trim$(sDef.Legend), vbTextCompare) <> 0)
+                Dim lhMu() As Double
+                ReDim lhMu(0 To nL - 1)
+                Dim minLh As Double: minLh = 1E+30
+                For idx = 0 To nL - 1
+                    Dim rawMu As Double, estW As Double
+                    rawMu = shsHIn(idx) * unitPerIn
+                    If isCustomLeg Then
+                        estW = CDbl(IIf(Len(lns(idx)) < 1, 1, Len(lns(idx)))) * rawMu * sWidthR * 0.82
+                        If estW > shsAvailW And estW > 0# Then rawMu = rawMu * (shsAvailW / estW)
+                    End If
+                    lhMu(idx) = rawMu
+                    If rawMu < minLh Then minLh = rawMu
+                Next idx
+                Dim gapMu As Double: gapMu = minLh * 0.38
+                Dim sumLhMu As Double: sumLhMu = 0#
+                For idx = 0 To nL - 1
+                    sumLhMu = sumLhMu + lhMu(idx)
+                Next idx
+                Dim totMu As Double: totMu = sumLhMu
+                If nL > 1 Then totMu = totMu + gapMu * CDbl(nL - 1)
+                If totMu > shsAvailH And totMu > 0# Then
+                    If isCustomLeg Then
+                        Dim kV As Double: kV = shsAvailH / totMu
+                        For idx = 0 To nL - 1
+                            lhMu(idx) = lhMu(idx) * kV
+                        Next idx
+                        gapMu = gapMu * kV
+                        totMu = shsAvailH
+                    ElseIf nL > 1 Then
+                        gapMu = (shsAvailH - sumLhMu) / CDbl(nL - 1)
+                        If gapMu < 0# Then gapMu = 0#
+                        totMu = sumLhMu + gapMu * CDbl(nL - 1)
+                    End If
+                End If
+                Dim shsYCur As Double
+                shsYCur = IIf(LCase$(sDef.Shape) = "yield", h * 0.14, 0#) + totMu / 2#
+                For idx = 0 To nL - 1
+                    AppendElem elems, cnt, MakeTextElem(lns(idx), 0#, shsYCur - lhMu(idx) / 2#, origin, angRad, lhMu(idx), fgCol, 0#, serName)
+                    shsYCur = shsYCur - (lhMu(idx) + gapMu)
+                Next idx
             Else
-                zoneH = h * IIf(LCase$(sDef.Shape) = "diamond", 0.54, 0.72)
-                yCenter = 0#
+                Dim maxChars As Long
+                maxChars = 1
+                For idx = 0 To nL - 1
+                    If Len(lns(idx)) > maxChars Then maxChars = Len(lns(idx))
+                Next idx
+                Dim zoneH As Double, yCenter As Double, xOff As Double, widthFrac As Double
+                xOff = 0#
+                widthFrac = IIf(LCase$(sDef.Shape) = "diamond", 0.56, 0.78)
+                If LCase$(sDef.Shape) = "yield" Then
+                    zoneH = h * 0.24: yCenter = h * 0.14: widthFrac = 0.44
+                ElseIf LCase$(sDef.Shape) = "pennant" Then
+                    zoneH = h * 0.46: yCenter = 0#: xOff = -w * 0.14: widthFrac = 0.46
+                ElseIf Len(sym) > 0 And sym <> "interstate" And sym <> "us_route" And sym <> "no_parking" And sym <> "hm_green" And sym <> "hm_no" And sym <> "low_clearance" Then
+                    If sym = "keep_right" Or sym = "ev_charging" Or sym = "no_phone" Or sym = "bike" Or sym = "bike_lane_control" Or sym = "bike_passing" Then
+                        zoneH = h * IIf(LCase$(sDef.Shape) = "diamond", 0.26, 0.34)
+                        yCenter = -h * IIf(LCase$(sDef.Shape) = "diamond", 0.18, 0.24)
+                    ElseIf sym = "speed_feedback" Then
+                        zoneH = h * 0.28: yCenter = h * 0.26
+                    Else
+                        zoneH = h * 0.42: yCenter = h * 0.20
+                    End If
+                Else
+                    zoneH = h * IIf(LCase$(sDef.Shape) = "diamond", 0.54, 0.72)
+                    yCenter = 0#
+                End If
+                Dim th As Double, thW As Double
+                th = (zoneH / CDbl(nL)) * 0.72
+                thW = (w * widthFrac) / (CDbl(maxChars) * sWidthR)
+                If thW < th Then th = thW
+                ' On diamonds, enforce true inscribed horizontal width for every line y_i
+                If LCase$(sDef.Shape) = "diamond" Then
+                    Dim iter As Long
+                    For iter = 1 To 6
+                        Dim dStep As Double, dStart As Double, dOk As Boolean
+                        dStep = th * 1.24
+                        dStart = yCenter + ((CDbl(nL) - 1#) * dStep) / 2#
+                        dOk = True
+                        For idx = 0 To nL - 1
+                            Dim lyLine As Double, maxWLine As Double, needWLine As Double
+                            lyLine = dStart - idx * dStep
+                            maxWLine = w * (0.78 - 2# * ((Abs(lyLine) + th * 0.45) / h))
+                            needWLine = CDbl(Len(lns(idx))) * th * sWidthR
+                            If maxWLine <= 0# Or needWLine > maxWLine Then
+                                th = th * 0.85
+                                dOk = False
+                                Exit For
+                            End If
+                        Next idx
+                        If dOk Then Exit For
+                    Next iter
+                End If
+                If th < sMin * 0.045 Then th = sMin * 0.045
+                Dim stepY As Double, startY As Double
+                stepY = th * 1.24
+                startY = yCenter + ((CDbl(nL) - 1#) * stepY) / 2#
+                For idx = 0 To nL - 1
+                    AppendElem elems, cnt, MakeTextElem(lns(idx), xOff, startY - idx * stepY, origin, angRad, th, fgCol, 0#, serName)
+                Next idx
             End If
-            Dim th As Double, thW As Double
-            th = (zoneH / CDbl(nL)) * 0.72
-            thW = (w * widthFrac) / (CDbl(maxChars) * sWidthR)
-            If thW < th Then th = thW
-            ' On diamonds, enforce true inscribed horizontal width for every line y_i
-            If LCase$(sDef.Shape) = "diamond" Then
-                Dim iter As Long
-                For iter = 1 To 6
-                    Dim dStep As Double, dStart As Double, dOk As Boolean
-                    dStep = th * 1.24
-                    dStart = yCenter + ((CDbl(nL) - 1#) * dStep) / 2#
-                    dOk = True
-                    For idx = 0 To nL - 1
-                        Dim lyLine As Double, maxWLine As Double, needWLine As Double
-                        lyLine = dStart - idx * dStep
-                        maxWLine = w * (0.78 - 2# * ((Abs(lyLine) + th * 0.45) / h))
-                        needWLine = CDbl(Len(lns(idx))) * th * sWidthR
-                        If maxWLine <= 0# Or needWLine > maxWLine Then
-                            th = th * 0.85
-                            dOk = False
-                            Exit For
-                        End If
-                    Next idx
-                    If dOk Then Exit For
-                Next iter
-            End If
-            If th < sMin * 0.045 Then th = sMin * 0.045
-            Dim stepY As Double, startY As Double
-            stepY = th * 1.24
-            startY = yCenter + ((CDbl(nL) - 1#) * stepY) / 2#
-            For idx = 0 To nL - 1
-                AppendElem elems, cnt, MakeTextElem(lns(idx), xOff, startY - idx * stepY, origin, angRad, th, fgCol, 0#, serName)
-            Next idx
         End If
     End If
 

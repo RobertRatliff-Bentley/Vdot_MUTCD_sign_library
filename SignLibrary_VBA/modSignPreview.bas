@@ -1360,7 +1360,46 @@ Private Sub DrawSignGraphicOnDC(ByVal hdc As LongPtr, ByRef sDef As SignDef, ByV
                     DrawCenteredTextBox hdc, legTxt, x1 + tPadX, y1 + tPadY, x2 - tPadX, y2 - tPadY, fgCol, CLng(sh * 0.26), fFace, fWeight, fWidthR
                 End If
             Else
-                DrawCenteredTextBox hdc, legTxt, x1 + tPadX, y1 + tPadY, x2 - tPadX, y2 - tPadY, fgCol, CLng(sh * 0.28), fFace, fWeight, fWidthR
+                Dim pvShsH() As Double, pvShsSer As String, pvLns() As String, pvNL As Long
+                pvLns = Split(Replace$(legTxt, vbCrLf, vbLf), vbLf)
+                pvNL = UBound(pvLns) - LBound(pvLns) + 1
+                If sDef.HeightIn > 0# And GetRegulatoryTextSpec(sDef, pvNL, pvShsH, pvShsSer) Then
+                    Dim pFace As String, pWR As Double, pWt As Long, pMix As Boolean
+                    GetFhwaFontRenderSpec pvShsSer, pFace, pWR, pWt, pMix
+                    Dim boxL As Long, boxT As Long, boxR As Long, boxB As Long
+                    boxL = x1 + tPadX: boxT = y1 + tPadY: boxR = x2 - tPadX: boxB = y2 - tPadY
+                    Dim pxPerIn As Double: pxPerIn = CDbl(sh) / sDef.HeightIn
+                    Dim pPx() As Double: ReDim pPx(0 To pvNL - 1)
+                    Dim pMinPx As Double: pMinPx = 1E+30
+                    Dim pi As Long
+                    For pi = 0 To pvNL - 1
+                        pPx(pi) = pvShsH(pi) * pxPerIn * 1.18
+                        If pPx(pi) < 5# Then pPx(pi) = 5#
+                        If pPx(pi) < pMinPx Then pMinPx = pPx(pi)
+                    Next pi
+                    Dim pGap As Double: pGap = pMinPx * 0.22
+                    If pGap < 1# Then pGap = 1#
+                    Dim pTotH As Double: pTotH = 0#
+                    For pi = 0 To pvNL - 1: pTotH = pTotH + pPx(pi): Next pi
+                    If pvNL > 1 Then pTotH = pTotH + pGap * CDbl(pvNL - 1)
+                    Dim maxBoxH As Double: maxBoxH = CDbl(boxB - boxT) * 0.96
+                    If pTotH > maxBoxH And pTotH > 0# Then
+                        Dim pKV As Double: pKV = maxBoxH / pTotH
+                        For pi = 0 To pvNL - 1
+                            pPx(pi) = pPx(pi) * pKV
+                            If pPx(pi) < 5# Then pPx(pi) = 5#
+                        Next pi
+                        pGap = pGap * pKV
+                        pTotH = maxBoxH
+                    End If
+                    Dim pY As Double: pY = CDbl(boxT + boxB) / 2# - pTotH / 2#
+                    For pi = 0 To pvNL - 1
+                        DrawCenteredTextBox hdc, pvLns(pi), boxL, CLng(pY), boxR, CLng(pY + pPx(pi) * 1.08), fgCol, CLng(pPx(pi)), pFace, pWt, pWR
+                        pY = pY + pPx(pi) + pGap
+                    Next pi
+                Else
+                    DrawCenteredTextBox hdc, legTxt, x1 + tPadX, y1 + tPadY, x2 - tPadX, y2 - tPadY, fgCol, CLng(sh * 0.28), fFace, fWeight, fWidthR
+                End If
             End If
         End If
     End If

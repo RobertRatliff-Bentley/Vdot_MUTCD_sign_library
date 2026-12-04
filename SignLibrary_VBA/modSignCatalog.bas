@@ -303,7 +303,7 @@ End Sub
 Private Sub InitCatalogPart1()
     AddSign "R1-1", "Stop", "MUTCD", "", "Regulatory", "octagon", "#C8102E", "#FFFFFF", "#FFFFFF", "", "STOP", 36, 36, "", "2B.05 / 6G.02", "intersection halt"
     AddSign "R1-2", "Yield", "MUTCD", "", "Regulatory", "yield", "#FFFFFF", "#C8102E", "#C8102E", "", "YIELD", 36, 36, "", "2B.08 / 6G.02", "triangle give way"
-    AddSign "R1-3P", "All Way (Plaque)", "MUTCD", "", "Regulatory", "rect", "#C8102E", "#FFFFFF", "#FFFFFF", "", "ALL WAY", 18, 6, "", "2B.05", "4-way stop plaque"
+    AddSign "R1-3P", "All Way (Plaque)", "MUTCD", "", "Regulatory", "rect", "#C8102E", "#FFFFFF", "#FFFFFF", "", "ALL WAY", 18, 9, "", "2B.05", "4-way stop plaque"
     AddSign "R1-7", "Wait on Stop", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "WAIT" & vbLf & "ON" & vbLf & "STOP", 24, 30, "", "6L.03", "afad flagger"
     AddSign "R1-8", "Go on Slow", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "GO" & vbLf & "ON" & vbLf & "SLOW", 24, 30, "", "6L.03", "afad flagger"
     AddSign "R2-1 (25)", "Speed Limit 25", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "SPEED" & vbLf & "LIMIT" & vbLf & "25", 24, 30, "", "2B.13 / 6G.08", "mph"
@@ -311,8 +311,8 @@ Private Sub InitCatalogPart1()
     AddSign "R2-1 (45)", "Speed Limit 45", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "SPEED" & vbLf & "LIMIT" & vbLf & "45", 36, 48, "", "2B.13 / 6G.08", "mph"
     AddSign "R2-1 (55)", "Speed Limit 55", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "SPEED" & vbLf & "LIMIT" & vbLf & "55", 36, 48, "", "2B.13 / 6G.08", "mph"
     AddSign "R2-1 (65)", "Speed Limit 65", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "SPEED" & vbLf & "LIMIT" & vbLf & "65", 48, 60, "", "2B.13 / 6G.08", "mph"
-    AddSign "R2-6P", "Fines Higher (Plaque)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "FINES" & vbLf & "HIGHER", 48, 36, "", "6G.08", ""
-    AddSign "R2-6aP", "Fines Double (Plaque)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "FINES" & vbLf & "DOUBLE", 48, 36, "", "6G.08", ""
+    AddSign "R2-6P", "Fines Higher (Plaque)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "FINES" & vbLf & "HIGHER", 36, 24, "", "6G.08", ""
+    AddSign "R2-6aP", "Fines Double (Plaque)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "FINES" & vbLf & "DOUBLE", 36, 24, "", "6G.08", ""
     AddSign "R2-10", "Begin Higher Fines Zone", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "BEGIN" & vbLf & "HIGHER" & vbLf & "FINES" & vbLf & "ZONE", 36, 48, "", "6G.08", ""
     AddSign "R2-11", "End Higher Fines Zone", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "END" & vbLf & "HIGHER" & vbLf & "FINES" & vbLf & "ZONE", 36, 48, "", "6G.08", ""
     AddSign "R2-12", "End Work Zone Speed Limit", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "END" & vbLf & "WORK ZONE" & vbLf & "SPEED LIMIT", 36, 54, "", "6G.08", ""
@@ -339,7 +339,7 @@ Private Sub InitCatalogPart1()
     AddSign "R9-8", "Pedestrian Crosswalk", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "PEDESTRIAN" & vbLf & "CROSSWALK", 36, 18, "", "6G.09", "ped"
     AddSign "R9-9", "Sidewalk Closed", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "SIDEWALK" & vbLf & "CLOSED", 24, 12, "", "6G.10", "pedestrian"
     AddSign "R9-10", "Sidewalk Closed Use Other Side", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "SIDEWALK CLOSED" & vbLf & "USE OTHER SIDE", 24, 12, "", "6G.10", "pedestrian"
-    AddSign "R9-11", "Sidewalk Closed Ahead Cross Here", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "SIDEWALK CLOSED" & vbLf & "AHEAD" & vbLf & "CROSS HERE", 24, 18, "", "6G.10", "pedestrian"
+    AddSign "R9-11", "Sidewalk Closed Ahead Cross Here", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "SIDEWALK CLOSED" & vbLf & "AHEAD" & vbLf & "CROSS HERE", 24, 12, "", "6G.10", "pedestrian"
     AddSign "R9-11a", "Sidewalk Closed Cross Here", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "SIDEWALK CLOSED" & vbLf & "CROSS HERE", 24, 12, "", "6G.10", "pedestrian"
     AddSign "R9-12", "Bike Lane Closed", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "BIKE LANE" & vbLf & "CLOSED", 24, 12, "", "6P.01", "bicycle"
     AddSign "R8-4", "Emergency Parking Only", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "EMERGENCY" & vbLf & "PARKING" & vbLf & "ONLY", 30, 24, "", "2B.46", ""
@@ -349,27 +349,27 @@ Private Sub InitCatalogPart1()
     AddSign "R8-9", "Tracks Out of Service", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "TRACKS" & vbLf & "OUT OF" & vbLf & "SERVICE", 24, 24, "", "8B.10", "railroad"
     AddSign "R10-6", "Stop Here on Red", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "STOP" & vbLf & "HERE" & vbLf & "ON RED", 24, 36, "", "6L.04", "signal"
     AddSign "R10-7", "Do Not Block Intersection", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "DO NOT" & vbLf & "BLOCK" & vbLf & "INTERSECTION", 24, 30, "", "2B.53", ""
-    AddSign "R10-10L", "Left Turn Signal", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "LEFT" & vbLf & "TURN" & vbLf & "SIGNAL", 30, 36, "", "2B.53", "signal"
-    AddSign "R10-10R", "Right Turn Signal", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "RIGHT" & vbLf & "TURN" & vbLf & "SIGNAL", 30, 36, "", "2B.53", "signal"
+    AddSign "R10-10L", "Left Turn Signal", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "LEFT" & vbLf & "TURN" & vbLf & "SIGNAL", 24, 30, "", "2B.53", "signal"
+    AddSign "R10-10R", "Right Turn Signal", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "RIGHT" & vbLf & "TURN" & vbLf & "SIGNAL", 24, 30, "", "2B.53", "signal"
     AddSign "R10-11", "No Turn on Red (Ball)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "NO" & vbLf & "TURN" & vbLf & "ON RED", 24, 30, "", "2B.54", "signal"
-    AddSign "R10-11a", "No Turn on Red", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "NO" & vbLf & "TURN" & vbLf & "ON RED", 30, 36, "", "2B.54", "signal"
-    AddSign "R10-12", "Left Turn Yield on Green", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "LEFT TURN" & vbLf & "YIELD" & vbLf & "ON GREEN", 30, 36, "", "2B.53", "signal"
-    AddSign "R10-13", "Emergency Signal", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "EMERGENCY" & vbLf & "SIGNAL", 42, 30, "", "2B.53", ""
-    AddSign "R10-15L", "Turning Vehicles Yield to Pedestrians (L)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "TURNING" & vbLf & "VEHICLES" & vbLf & "YIELD TO PEDS", 30, 30, "", "2B.53", "pedestrian"
-    AddSign "R10-15R", "Turning Vehicles Yield to Pedestrians (R)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "TURNING" & vbLf & "VEHICLES" & vbLf & "YIELD TO PEDS", 30, 30, "", "2B.53", "pedestrian"
-    AddSign "R10-17a", "Right on Red Arrow After Stop", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "RIGHT" & vbLf & "ON RED" & vbLf & "ARROW" & vbLf & "AFTER" & vbLf & "STOP", 36, 48, "", "2B.54", ""
+    AddSign "R10-11a", "No Turn on Red", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "NO" & vbLf & "TURN" & vbLf & "ON RED", 24, 30, "", "2B.54", "signal"
+    AddSign "R10-12", "Left Turn Yield on Green", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "LEFT TURN" & vbLf & "YIELD" & vbLf & "ON GREEN", 24, 30, "", "2B.53", "signal"
+    AddSign "R10-13", "Emergency Signal", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "EMERGENCY" & vbLf & "SIGNAL", 36, 24, "", "2B.53", ""
+    AddSign "R10-15L", "Turning Vehicles Yield to Pedestrians (L)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "TURNING" & vbLf & "VEHICLES" & vbLf & "YIELD TO PEDS", 30, 36, "", "2B.53", "pedestrian"
+    AddSign "R10-15R", "Turning Vehicles Yield to Pedestrians (R)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "TURNING" & vbLf & "VEHICLES" & vbLf & "YIELD TO PEDS", 30, 36, "", "2B.53", "pedestrian"
+    AddSign "R10-17a", "Right on Red Arrow After Stop", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "RIGHT" & vbLf & "ON RED" & vbLf & "ARROW" & vbLf & "AFTER" & vbLf & "STOP", 30, 36, "", "2B.54", ""
     AddSign "R10-18", "Traffic Laws Photo Enforced", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "TRAFFIC LAWS" & vbLf & "PHOTO ENFORCED", 36, 24, "", "2B.55", ""
-    AddSign "R10-19P", "Photo Enforced (Plaque)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "PHOTO" & vbLf & "ENFORCED", 24, 18, "", "2B.55", ""
+    AddSign "R10-19P", "Photo Enforced (Plaque)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "PHOTO" & vbLf & "ENFORCED", 24, 12, "", "2B.55", ""
     AddSign "R11-2", "Road Closed", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "ROAD" & vbLf & "CLOSED", 48, 30, "", "2B.58 / 6G.04", ""
     AddSign "R11-3a", "Road Closed Local Traffic Only", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "ROAD CLOSED" & vbLf & "XX MILES AHEAD" & vbLf & "LOCAL TRAFFIC ONLY", 60, 30, "", "6G.05", ""
     AddSign "R11-3b", "Bridge Out Local Traffic Only", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "BRIDGE OUT" & vbLf & "XX MILES AHEAD" & vbLf & "LOCAL TRAFFIC ONLY", 60, 30, "", "2B.58", ""
     AddSign "R11-4", "Road Closed to Thru Traffic", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "ROAD CLOSED" & vbLf & "TO" & vbLf & "THRU TRAFFIC", 60, 30, "", "2B.58", ""
-    AddSign "R12-1", "Weight Limit", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "WEIGHT" & vbLf & "LIMIT" & vbLf & "10 TONS", 36, 48, "", "2B.59 / 6G.06", ""
+    AddSign "R12-1", "Weight Limit", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "WEIGHT" & vbLf & "LIMIT" & vbLf & "10 TONS", 24, 30, "", "2B.59 / 6G.06", ""
     AddSign "R12-2", "Axle Weight Limit", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "AXLE" & vbLf & "WEIGHT" & vbLf & "LIMIT" & vbLf & "5 TONS", 24, 30, "", "2B.59", ""
     AddSign "R12-3", "No Trucks Over Weight", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "NO" & vbLf & "TRUCKS" & vbLf & "OVER 7000 LBS" & vbLf & "EMPTY WT", 24, 36, "", "2B.59", ""
     AddSign "R12-4", "Weight Limit Per Axle / Gross", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "WEIGHT LIMIT" & vbLf & "2 TONS PER AXLE" & vbLf & "10 TONS GROSS", 36, 24, "", "2B.59", ""
     AddSign "R12-5", "Weight Limit (Truck Silhouettes)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "WEIGHT" & vbLf & "LIMIT" & vbLf & "8T / 12T / 16T", 24, 36, "", "2B.59", "trucks"
-    AddSign "R13-1", "Weigh Station", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "TRUCKS" & vbLf & "OVER 10 TONS" & vbLf & "MUST ENTER" & vbLf & "WEIGH STATION" & vbLf & "NEXT RIGHT", 72, 48, "", "2B.60", ""
+    AddSign "R13-1", "Weigh Station", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "TRUCKS" & vbLf & "OVER 10 TONS" & vbLf & "MUST ENTER" & vbLf & "WEIGH STATION" & vbLf & "NEXT RIGHT", 72, 54, "", "2B.60", ""
     AddSign "R14-1", "Truck Route", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "TRUCK" & vbLf & "ROUTE", 24, 18, "", "2B.61", ""
     AddSign "R14-2", "Hazardous Material Route", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "HM", 24, 24, "hm_green", "2B.62", "hazmat"
     AddSign "R14-3", "Hazardous Material Prohibited", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "#C8102E", "HM", 24, 24, "hm_no", "2B.62", "hazmat"
@@ -386,14 +386,14 @@ End Sub
 Private Sub InitCatalogPart2()
     AddSign "R15-6a", "Do Not Pass Stopped Train", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "DO NOT" & vbLf & "PASS" & vbLf & "STOPPED" & vbLf & "TRAIN", 24, 30, "", "8B.12", "railroad"
     AddSign "R15-8", "Look (Railroad)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "LOOK", 36, 18, "double_arrow_horiz", "8B.16", "railroad"
-    AddSign "R16-4", "Fender Bender Move Vehicles", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "FENDER BENDER" & vbLf & "MOVE VEHICLES" & vbLf & "FROM TRAVEL LANES", 36, 24, "", "2B.65", "crash"
+    AddSign "R16-4", "Fender Bender Move Vehicles", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "FENDER BENDER" & vbLf & "MOVE VEHICLES" & vbLf & "FROM TRAVEL LANES", 54, 24, "", "2B.65", "crash"
     AddSign "R16-5", "Lights On When Using Wipers", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "LIGHTS" & vbLf & "ON WHEN" & vbLf & "USING" & vbLf & "WIPERS", 24, 30, "", "2B.64", "headlights"
     AddSign "R16-6", "Lights On When Raining", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "LIGHTS" & vbLf & "ON" & vbLf & "WHEN" & vbLf & "RAINING", 24, 30, "", "2B.64", "headlights"
-    AddSign "R16-7", "Turn On Headlights Next 15 Miles", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "TURN ON HEADLIGHTS" & vbLf & "NEXT 15 MILES", 48, 24, "", "2B.64", ""
-    AddSign "R16-8", "Turn On Headlights", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "TURN ON" & vbLf & "HEADLIGHTS", 48, 24, "", "2B.64", ""
-    AddSign "R16-9", "Check Headlights", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "CHECK" & vbLf & "HEADLIGHTS", 48, 24, "", "2B.64", ""
-    AddSign "R16-10", "Begin Daytime Headlight Section", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "BEGIN DAYTIME" & vbLf & "HEADLIGHT SECTION", 48, 24, "", "2B.64", ""
-    AddSign "R16-11", "End Daytime Headlight Section", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "END DAYTIME" & vbLf & "HEADLIGHT SECTION", 48, 24, "", "2B.64", ""
+    AddSign "R16-7", "Turn On Headlights Next 15 Miles", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "TURN ON HEADLIGHTS" & vbLf & "NEXT 15 MILES", 60, 18, "", "2B.64", ""
+    AddSign "R16-8", "Turn On Headlights", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "TURN ON" & vbLf & "HEADLIGHTS", 42, 18, "", "2B.64", ""
+    AddSign "R16-9", "Check Headlights", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "CHECK" & vbLf & "HEADLIGHTS", 42, 18, "", "2B.64", ""
+    AddSign "R16-10", "Begin Daytime Headlight Section", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "BEGIN DAYTIME" & vbLf & "HEADLIGHT SECTION", 60, 18, "", "2B.64", ""
+    AddSign "R16-11", "End Daytime Headlight Section", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "END DAYTIME" & vbLf & "HEADLIGHT SECTION", 60, 18, "", "2B.64", ""
     AddSign "R3-7bP", "Except Bicycles (Plaque)", "MUTCD", "11th Ed. New", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "EXCEPT" & vbLf & "BICYCLES", 24, 12, "", "9B.05", "11th edition bicycle bike turn lane plaque"
     AddSign "R3-8xa", "Advance Intersection Lane Control w/ Bike Lane", "MUTCD", "11th Ed. New", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "BIKE" & vbLf & "LANE", 36, 30, "bike_lane_control", "9B.05", "11th edition bicycle lane control"
     AddSign "R4-19", "Bicycle Passing Clearance (3 FT)", "MUTCD", "11th Ed. New", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "PASS" & vbLf & "3 FT MIN", 30, 36, "bike_passing", "9B.15", "11th edition bicycle passing clearance"
@@ -402,7 +402,7 @@ Private Sub InitCatalogPart2()
     AddSign "R10-12b", "Left Turn Yield to Bicycles", "MUTCD", "11th Ed. New", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "LEFT TURN" & vbLf & "YIELD TO" & vbLf & "BICYCLES", 30, 36, "bike", "9B.22", "11th edition bicycle signal yield"
     AddSign "R10-14", "Emergency Vehicle Hybrid Beacon (Stop Here on Flashing Red)", "MUTCD", "11th Ed. New", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "EMERGENCY" & vbLf & "SIGNAL" & vbLf & "STOP HERE ON" & vbLf & "FLASHING RED", 36, 48, "", "4N.02", "11th edition hybrid beacon emergency"
     AddSign "R10-14a", "Emergency Vehicle Hybrid Beacon (Stop on Flashing Red)", "MUTCD", "11th Ed. New", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "EMERGENCY" & vbLf & "SIGNAL" & vbLf & "STOP ON" & vbLf & "FLASHING RED", 36, 36, "", "4N.02", "11th edition hybrid beacon emergency"
-    AddSign "R10-14b", "Stop Here on Flashing Red (Emergency Beacon)", "MUTCD", "11th Ed. New", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "STOP HERE" & vbLf & "ON FLASHING" & vbLf & "RED", 30, 36, "", "4N.02", "11th edition hybrid beacon emergency"
+    AddSign "R10-14b", "Stop Here on Flashing Red (Emergency Beacon)", "MUTCD", "11th Ed. New", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "STOP HERE" & vbLf & "ON FLASHING" & vbLf & "RED", 24, 36, "", "4N.02", "11th edition hybrid beacon emergency"
     AddSign "R10-23a", "Crosswalk Stop on Steady Red / Yield on Flashing Red", "MUTCD", "11th Ed. New", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "CROSSWALK" & vbLf & "STOP ON RED" & vbLf & "YIELD ON FLASHING" & vbLf & "RED AFTER STOP", 24, 36, "", "4J.02", "11th edition hawk pedestrian hybrid beacon"
     AddSign "R3-33a", "Right (Left) Lane Must Exit", "MUTCD", "11th Ed. New", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "RIGHT LANE" & vbLf & "MUST EXIT", 48, 36, "", "2B.31", "11th edition lane drop exit"
     AddSign "R3-44b", "Priced Managed Lane Operation (Overhead)", "MUTCD", "11th Ed. New", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "EXPRESS LANE" & vbLf & "TOLL ONLY" & vbLf & "OR HOV 3+", 96, 60, "", "2G.17", "11th edition priced managed lane toll hov"
@@ -487,13 +487,13 @@ Private Sub InitCatalogPart3()
     AddSign "W13-20aP (MUTCD)", "Vehicle Speed Feedback (Plaque)", "MUTCD", "11th Ed. New", "Warning", "rect", "#FFFFFF", "#111111", "#111111", "", "YOUR SPEED" & vbLf & "35 MPH", 24, 24, "speed_feedback", "2B.21", "11th edition radar speed feedback plaque"
     AddSign "W18-1", "No Traffic Signs", "MUTCD", "11th Ed. New", "Warning", "diamond", "#FFCD00", "#111111", "#111111", "", "NO" & vbLf & "TRAFFIC" & vbLf & "SIGNS", 30, 30, "", "2C.66", "11th edition low volume rural road"
     AddSign "W20-1", "Road Work Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "ROAD" & vbLf & "WORK" & vbLf & "AHEAD", 48, 48, "", "6H.03", "construction advance"
-    AddSign "W20-2", "Detour Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "DETOUR" & vbLf & "AHEAD", 48, 48, "", "6H.04", "detour advance"
-    AddSign "W20-3", "Road Closed Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "ROAD" & vbLf & "CLOSED" & vbLf & "AHEAD", 48, 48, "", "6H.05", "closure advance"
-    AddSign "W20-4", "One Lane Road Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "ONE LANE" & vbLf & "ROAD" & vbLf & "AHEAD", 48, 48, "", "6H.06", "closure advance"
-    AddSign "W20-5L", "Left Lane Closed Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "LEFT LANE" & vbLf & "CLOSED" & vbLf & "AHEAD", 48, 48, "", "6H.07", "closure"
-    AddSign "W20-5R", "Right Lane Closed Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "RIGHT LANE" & vbLf & "CLOSED" & vbLf & "AHEAD", 48, 48, "", "6H.07", "closure"
-    AddSign "W20-5a", "Right Two Lanes Closed", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "RIGHT TWO" & vbLf & "LANES" & vbLf & "CLOSED", 48, 48, "", "6H.07", "closure"
-    AddSign "W20-7", "Flagger (Symbol)", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "", 48, 48, "flagger", "6H.15", "flagman advance"
+    AddSign "W20-2", "Detour Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "DETOUR" & vbLf & "AHEAD", 36, 36, "", "6H.04", "detour advance"
+    AddSign "W20-3", "Road Closed Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "ROAD" & vbLf & "CLOSED" & vbLf & "AHEAD", 36, 36, "", "6H.05", "closure advance"
+    AddSign "W20-4", "One Lane Road Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "ONE LANE" & vbLf & "ROAD" & vbLf & "AHEAD", 36, 36, "", "6H.06", "closure advance"
+    AddSign "W20-5L", "Left Lane Closed Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "LEFT LANE" & vbLf & "CLOSED" & vbLf & "AHEAD", 36, 36, "", "6H.07", "closure"
+    AddSign "W20-5R", "Right Lane Closed Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "RIGHT LANE" & vbLf & "CLOSED" & vbLf & "AHEAD", 36, 36, "", "6H.07", "closure"
+    AddSign "W20-5a", "Right Two Lanes Closed", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "RIGHT TWO" & vbLf & "LANES" & vbLf & "CLOSED", 36, 36, "", "6H.07", "closure"
+    AddSign "W20-7", "Flagger (Symbol)", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "", 36, 36, "flagger", "6H.15", "flagman advance"
     AddSign "W21-1", "Workers (Symbol)", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "", 48, 48, "workers", "6H.18", "men working"
     AddSign "W21-2", "Fresh Oil / Tar", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "FRESH" & vbLf & "TAR", 48, 48, "", "6H.19", ""
     AddSign "W21-3", "Road Machinery Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "ROAD" & vbLf & "MACHINERY" & vbLf & "AHEAD", 48, 48, "", "6H.20", ""
@@ -501,8 +501,8 @@ Private Sub InitCatalogPart3()
     AddSign "W21-5a", "Right Shoulder Closed", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "RIGHT" & vbLf & "SHOULDER" & vbLf & "CLOSED", 48, 48, "", "6H.22", ""
     AddSign "W21-5b", "Right Shoulder Closed Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "RIGHT" & vbLf & "SHOULDER" & vbLf & "CLOSED AHEAD", 48, 48, "", "6H.22", ""
     AddSign "W21-7", "Utility Work Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "UTILITY" & vbLf & "WORK" & vbLf & "AHEAD", 48, 48, "", "6H.24", ""
-    AddSign "W22-1", "Blasting Zone Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "BLASTING" & vbLf & "ZONE" & vbLf & "AHEAD", 48, 48, "", "6H.25", ""
-    AddSign "W22-3", "End Blasting Zone", "MUTCD", "", "Temporary Traffic Control", "rect", "#FF6A13", "#111111", "#111111", "", "END" & vbLf & "BLASTING" & vbLf & "ZONE", 42, 36, "", "6H.25", ""
+    AddSign "W22-1", "Blasting Zone Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "BLASTING" & vbLf & "ZONE" & vbLf & "AHEAD", 36, 36, "", "6H.25", ""
+    AddSign "W22-3", "End Blasting Zone", "MUTCD", "", "Temporary Traffic Control", "rect", "#FF6A13", "#111111", "#111111", "", "END" & vbLf & "BLASTING" & vbLf & "ZONE", 36, 30, "", "6H.25", ""
     AddSign "W23-2", "New Traffic Pattern Ahead", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "NEW" & vbLf & "TRAFFIC" & vbLf & "PATTERN" & vbLf & "AHEAD", 48, 48, "", "6H.14", ""
     AddSign "W24-1", "Double Reverse Curve", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "", 48, 48, "reverse_curve_right", "6H.31", ""
     AddSign "W11-10 (TTC)", "Trucks (Work Zone)", "MUTCD", "", "Temporary Traffic Control", "diamond", "#FF6A13", "#111111", "#111111", "", "", 48, 48, "truck", "6H.21", "trucks orange"
@@ -536,7 +536,7 @@ Private Sub InitCatalogPart3()
     AddSign "W16-9P", "Ahead (Plaque)", "MUTCD", "", "School Area", "rect", "#C4D600", "#111111", "#111111", "", "AHEAD", 24, 12, "", "7B.11", ""
     AddSign "D1-1", "Destination Sign", "MUTCD", "", "Guide & Services", "rect", "#006B54", "#FFFFFF", "#FFFFFF", "", "RICHMOND  12", 72, 18, "arrow_right", "2D.37", ""
     AddSign "D3-1", "Street Name", "MUTCD", "", "Guide & Services", "rect", "#006B54", "#FFFFFF", "#FFFFFF", "", "MAIN ST", 36, 9, "", "2D.43", ""
-    AddSign "D5-1", "Rest Area 1 Mile", "MUTCD", "", "Guide & Services", "rect", "#003DA5", "#FFFFFF", "#FFFFFF", "", "REST AREA" & vbLf & "1 MILE", 48, 36, "", "2I.05", ""
+    AddSign "D5-1", "Rest Area 1 Mile", "MUTCD", "", "Guide & Services", "rect", "#003DA5", "#FFFFFF", "#FFFFFF", "", "REST AREA" & vbLf & "1 MILE", 78, 36, "", "2I.05", ""
     AddSign "D8-1", "Weigh Station 1 Mile", "MUTCD", "", "Guide & Services", "rect", "#006B54", "#FFFFFF", "#FFFFFF", "", "WEIGH" & vbLf & "STATION" & vbLf & "1 MILE", 78, 60, "", "2D.49", ""
     AddSign "D10-1", "Milepost (Reference Location)", "MUTCD", "", "Guide & Services", "rect", "#006B54", "#FFFFFF", "#FFFFFF", "", "MILE" & vbLf & "42", 10, 18, "", "2H.05", ""
     AddSign "M1-1", "Interstate Route Shield", "MUTCD", "", "Guide & Services", "shield", "#003DA5", "#FFFFFF", "#FFFFFF", "#C8102E", "95", 24, 24, "interstate", "2D.11", ""
@@ -566,7 +566,7 @@ Private Sub InitCatalogPart4()
     AddSign "D11-10f", "Shared-Use Path Destination (Multi-Line)", "MUTCD", "11th Ed. New", "Guide & Services", "rect", "#006B54", "#FFFFFF", "#FFFFFF", "", "NORTH TRAIL  3" & vbLf & "WEST PARK  1", 36, 24, "arrow_left", "9D.11", "11th edition shared-use path directional"
     AddSign "D11-20", "Shared-Use Path Mode & Destination Guide", "MUTCD", "11th Ed. New", "Guide & Services", "rect", "#006B54", "#FFFFFF", "#FFFFFF", "", "SHARED-USE" & vbLf & "PATH  2 MI", 36, 24, "bike", "9D.11", "11th edition shared-use path mode guide"
     AddSign "D9-11b", "Electric Vehicle Charging (General Service)", "MUTCD", "11th Ed. New", "Guide & Services", "rect", "#003DA5", "#FFFFFF", "#FFFFFF", "", "EV", 24, 24, "ev_charging", "2I.02", "11th edition ev electric vehicle charging service"
-    AddSign "D9-11bP", "EV Charging Directional (Plaque)", "MUTCD", "11th Ed. New", "Guide & Services", "rect", "#003DA5", "#FFFFFF", "#FFFFFF", "", "EV CHARGING", 24, 12, "arrow_right", "2I.02", "11th edition ev electric vehicle charging plaque"
+    AddSign "D9-11bP", "EV Charging Directional (Plaque)", "MUTCD", "11th Ed. New", "Guide & Services", "rect", "#003DA5", "#FFFFFF", "#FFFFFF", "", "EV CHARGING", 24, 18, "arrow_right", "2I.02", "11th edition ev electric vehicle charging plaque"
     AddSign "I-2 (Future)", "Future Interstate Corridor", "MUTCD", "11th Ed. New", "Guide & Services", "rect", "#006B54", "#FFFFFF", "#FFFFFF", "", "FUTURE" & vbLf & "I-XX" & vbLf & "CORRIDOR", 48, 36, "", "2H.07", "11th edition future interstate corridor"
     AddSign "I2-5", "Highway Construction Project Information", "MUTCD", "11th Ed. New", "Guide & Services", "rect", "#006B54", "#FFFFFF", "#FFFFFF", "", "HIGHWAY" & vbLf & "PROJECT" & vbLf & "INFO", 60, 36, "", "2H.08", "11th edition project information construction"
     AddSign "D4-1a", "Parking Area Advance", "MUTCD", "11th Ed. New", "Guide & Services", "rect", "#006B54", "#FFFFFF", "#FFFFFF", "", "PARKING" & vbLf & "AHEAD", 30, 24, "", "2D.47", "11th edition public parking area advance"
@@ -860,16 +860,53 @@ Public Sub GetMutcdSignSizes(ByRef s As SignDef, _
     overW = convW: overH = convH
     tableRef = "MUTCD"
 
+    ' --- FHWA SHS 2012 Supplement exact sizes (shs_2004_2012_sup.pdf) ---
+    Select Case UCase$(Trim$(s.Code))
+        Case "D5-1": convW = 78: convH = 36: minW = 78: minH = 36: overW = 132: overH = 60: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "D9-11BP": convW = 24: convH = 18: minW = 24: minH = 18: overW = 30: overH = 24: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "R2-6P": convW = 36: convH = 24: minW = 24: minH = 18: overW = 48: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "R2-6AP": convW = 36: convH = 24: minW = 24: minH = 18: overW = 48: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "R2-10": convW = 36: convH = 48: minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "R2-11": convW = 36: convH = 48: minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "R2-12": convW = 36: convH = 54: minW = 24: minH = 36: overW = 36: overH = 54: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "R10-14B": convW = 24: convH = 36: minW = 24: minH = 36: overW = 36: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "R10-18": convW = 36: convH = 24: minW = 36: minH = 24: overW = 54: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "R10-19P": convW = 24: convH = 12: minW = 24: minH = 12: overW = 48: overH = 24: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "R13-1": convW = 72: convH = 54: minW = 72: minH = 54: overW = 120: overH = 90: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "R16-4": convW = 54: convH = 24: minW = 54: minH = 24: overW = 120: overH = 54: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "R16-7": convW = 60: convH = 18: minW = 60: minH = 18: overW = 132: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "R16-8": convW = 42: convH = 18: minW = 42: minH = 18: overW = 78: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "R16-9": convW = 42: convH = 18: minW = 42: minH = 18: overW = 78: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "R16-10": convW = 60: convH = 18: minW = 60: minH = 18: overW = 120: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "R16-11": convW = 60: convH = 18: minW = 60: minH = 18: overW = 120: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "W8-4": convW = 30: convH = 30: minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "W8-12": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "W8-15": convW = 30: convH = 30: minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "W8-17": convW = 30: convH = 30: minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "W8-24": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "W16-9P": convW = 24: convH = 12: minW = 24: minH = 12: overW = 48: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "W20-2": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "W20-3": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "W20-4": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "W20-5A": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "W20-5L": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "W20-5R": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "W20-7": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "W22-1": convW = 36: convH = 36: minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "SHS 2012 Sup": Exit Sub
+        Case "W22-3": convW = 36: convH = 30: minW = 36: minH = 30: overW = 42: overH = 36: tableRef = "SHS 2012 Sup": Exit Sub
+    End Select
+
     Select Case UCase$(Trim$(s.Code))
         ' --- Table 2B-1: Regulatory Signs and Plaques ---
         Case "R1-1":      minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "Table 2B-1": Exit Sub
         Case "R1-2":      minW = 30: minH = 30: overW = 60: overH = 60: tableRef = "Table 2B-1": Exit Sub
-        Case "R1-3P":     minW = 18: minH = 6:  overW = 30: overH = 12: tableRef = "Table 2B-1": Exit Sub
+        Case "R1-3P":     minW = 12: minH = 6:  overW = 30: overH = 15: tableRef = "Table 2B-1": Exit Sub
         Case "R1-7", "R1-8": minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 6G-1": Exit Sub
         Case "R2-1 (25)", "R2-1 (35)": minW = 18: minH = 24: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
         Case "R2-1 (45)", "R2-1 (55)": minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
         Case "R2-1 (65)": minW = 36: minH = 48: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
-        Case "R2-6P", "R2-6AP": minW = 24: minH = 18: overW = 60: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R2-6P":     minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R2-6AP":    minW = 24: minH = 18: overW = 60: overH = 48: tableRef = "Table 2B-1": Exit Sub
         Case "R2-10", "R2-11": minW = 24: minH = 30: overW = 48: overH = 64: tableRef = "Table 2B-1": Exit Sub
         Case "R2-12":     minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "Table 6G-1": Exit Sub
         Case "R3-1", "R3-2", "R3-4": minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "Table 2B-1": Exit Sub
@@ -889,40 +926,44 @@ Public Sub GetMutcdSignSizes(ByRef s As SignDef, _
         Case "R4-20", "R4-21": minW = 18: minH = 24: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
         Case "R5-1":      minW = 30: minH = 30: overW = 48: overH = 48: tableRef = "Table 2B-1": Exit Sub
         Case "R5-1A":     minW = 30: minH = 18: overW = 42: overH = 30: tableRef = "Table 2B-1": Exit Sub
-        Case "R5-2":      minW = 24: minH = 24: overW = 36: overH = 36: tableRef = "Table 2B-1": Exit Sub
+        Case "R5-2":      minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "Table 2B-1": Exit Sub
         Case "R5-2B", "R5-12": minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
         Case "R6-1L", "R6-1R": minW = 36: minH = 12: overW = 54: overH = 18: tableRef = "Table 2B-1": Exit Sub
         Case "R6-2":      minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
         Case "R7-1", "R7-111", "R7-111A", "R7-111B": minW = 12: minH = 18: overW = 18: overH = 24: tableRef = "Table 2B-1": Exit Sub
         Case "R7-112P":   minW = 12: minH = 9:  overW = 18: overH = 12: tableRef = "Table 2B-1": Exit Sub
-        Case "R8-3":      minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "Table 2B-1": Exit Sub
-        Case "R8-4", "R8-7": minW = 24: minH = 18: overW = 48: overH = 36: tableRef = "Table 2B-1": Exit Sub
-        Case "R8-5", "R8-6": minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R8-3":      minW = 18: minH = 24: overW = 48: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R8-4", "R8-7": minW = 30: minH = 24: overW = 48: overH = 36: tableRef = "Table 2B-1": Exit Sub
+        Case "R8-5", "R8-6": minW = 18: minH = 24: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
         Case "R8-8":      minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "Table 8B-1": Exit Sub
-        Case "R8-9":      minW = 24: minH = 24: overW = 36: overH = 36: tableRef = "Table 8B-1": Exit Sub
-        Case "R9-8":      minW = 24: minH = 12: overW = 48: overH = 24: tableRef = "Table 6G-1": Exit Sub
-        Case "R9-9", "R9-10", "R9-11A", "R9-12": minW = 24: minH = 12: overW = 36: overH = 18: tableRef = "Table 6G-1": Exit Sub
-        Case "R9-11":     minW = 24: minH = 18: overW = 36: overH = 24: tableRef = "Table 6G-1": Exit Sub
+        Case "R8-9":      minW = 18: minH = 18: overW = 48: overH = 48: tableRef = "Table 8B-1": Exit Sub
+        Case "R9-8":      minW = 36: minH = 18: overW = 36: overH = 18: tableRef = "Table 6G-1": Exit Sub
+        Case "R9-9":      minW = 24: minH = 12: overW = 30: overH = 18: tableRef = "Table 6G-1": Exit Sub
+        Case "R9-10", "R9-11A": minW = 24: minH = 12: overW = 48: overH = 24: tableRef = "Table 6G-1": Exit Sub
+        Case "R9-12":     minW = 24: minH = 12: overW = 36: overH = 18: tableRef = "Table 6G-1": Exit Sub
+        Case "R9-11":     minW = 24: minH = 12: overW = 48: overH = 36: tableRef = "Table 6G-1": Exit Sub
         Case "R9-20":     minW = 24: minH = 24: overW = 36: overH = 36: tableRef = "Table 9B-1": Exit Sub
         Case "R9-21":     minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 9B-1": Exit Sub
-        Case "R10-6", "R10-7", "R10-10L", "R10-10R", "R10-11", "R10-11A", "R10-12", "R10-12B", "R10-14B", "R10-23A":
+        Case "R10-11":    minW = 18: minH = 24: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R10-6", "R10-7", "R10-10L", "R10-10R", "R10-11A", "R10-12", "R10-12B", "R10-14B", "R10-23A":
             minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
         Case "R10-13":    minW = 36: minH = 24: overW = 48: overH = 36: tableRef = "Table 2B-1": Exit Sub
         Case "R10-14":    minW = 24: minH = 36: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
         Case "R10-14A":   minW = 24: minH = 24: overW = 48: overH = 48: tableRef = "Table 2B-1": Exit Sub
-        Case "R10-15L", "R10-15R": minW = 24: minH = 24: overW = 36: overH = 36: tableRef = "Table 2B-1": Exit Sub
-        Case "R10-17A":   minW = 30: minH = 36: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
-        Case "R10-18":    minW = 24: minH = 18: overW = 48: overH = 30: tableRef = "Table 2B-1": Exit Sub
-        Case "R10-19P":   minW = 24: minH = 12: overW = 36: overH = 24: tableRef = "Table 2B-1": Exit Sub
+        Case "R10-15L", "R10-15R": minW = 24: minH = 30: overW = 36: overH = 42: tableRef = "Table 2B-1": Exit Sub
+        Case "R10-17A":   minW = 30: minH = 36: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R10-18":    minW = 24: minH = 12: overW = 72: overH = 36: tableRef = "Table 2B-1": Exit Sub
+        Case "R10-19P":   minW = 24: minH = 18: overW = 48: overH = 36: tableRef = "Table 2B-1": Exit Sub
         Case "R11-2":     minW = 36: minH = 24: overW = 60: overH = 36: tableRef = "Table 2B-1": Exit Sub
         Case "R11-3A", "R11-3B", "R11-4": minW = 48: minH = 24: overW = 72: overH = 36: tableRef = "Table 2B-1": Exit Sub
-        Case "R12-1":     minW = 24: minH = 30: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
+        Case "R12-1":     minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
         Case "R12-2":     minW = 24: minH = 30: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
-        Case "R12-3", "R12-5": minW = 24: minH = 36: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
-        Case "R12-4":     minW = 30: minH = 24: overW = 48: overH = 36: tableRef = "Table 2B-1": Exit Sub
-        Case "R13-1":     minW = 48: minH = 36: overW = 96: overH = 60: tableRef = "Table 2B-1": Exit Sub
+        Case "R12-3":     minW = 24: minH = 36: overW = 36: overH = 48: tableRef = "Table 2B-1": Exit Sub
+        Case "R12-5":     minW = 24: minH = 36: overW = 48: overH = 60: tableRef = "Table 2B-1": Exit Sub
+        Case "R12-4":     minW = 36: minH = 24: overW = 48: overH = 36: tableRef = "Table 2B-1": Exit Sub
+        Case "R13-1":     minW = 72: minH = 48: overW = 120: overH = 84: tableRef = "Table 2B-1": Exit Sub
         Case "R14-1":     minW = 24: minH = 18: overW = 36: overH = 24: tableRef = "Table 2B-1": Exit Sub
-        Case "R14-2", "R14-3", "R14-4", "R14-5": minW = 24: minH = 24: overW = 36: overH = 36: tableRef = "Table 2B-1": Exit Sub
+        Case "R14-2", "R14-3", "R14-4", "R14-5": minW = 24: minH = 24: overW = 42: overH = 42: tableRef = "Table 2B-1": Exit Sub
         Case "R15-1":     minW = 48: minH = 48: overW = 48: overH = 48: tableRef = "Table 8B-1": Exit Sub
         Case "R15-2":     minW = 27: minH = 18: overW = 27: overH = 18: tableRef = "Table 8B-1": Exit Sub
         Case "R15-3P":    minW = 24: minH = 12: overW = 36: overH = 18: tableRef = "Table 8B-1": Exit Sub

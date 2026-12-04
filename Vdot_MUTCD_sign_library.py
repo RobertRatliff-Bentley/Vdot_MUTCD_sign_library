@@ -421,7 +421,7 @@ MUTCD_SIGN_SIZES: Dict[str, Tuple[Tuple[float, float], Tuple[float, float], str]
     # --- Table 2B-1: Regulatory Signs and Plaques ---
     "R1-1":      ((30, 30), (48, 48), "Table 2B-1"),
     "R1-2":      ((30, 30), (60, 60), "Table 2B-1"),
-    "R1-3P":     ((18, 6),  (30, 12), "Table 2B-1"),
+    "R1-3P":     ((12, 6), (30, 15), "Table 2B-1"),
     "R1-7":      ((24, 30), (36, 48), "Table 6G-1"),
     "R1-8":      ((24, 30), (36, 48), "Table 6G-1"),
     "R2-1 (25)": ((18, 24), (48, 60), "Table 2B-1"),
@@ -429,11 +429,11 @@ MUTCD_SIGN_SIZES: Dict[str, Tuple[Tuple[float, float], Tuple[float, float], str]
     "R2-1 (45)": ((24, 30), (48, 60), "Table 2B-1"),
     "R2-1 (55)": ((24, 30), (48, 60), "Table 2B-1"),
     "R2-1 (65)": ((36, 48), (48, 60), "Table 2B-1"),
-    "R2-6P":     ((24, 18), (60, 48), "Table 2B-1"),
-    "R2-6aP":    ((24, 18), (60, 48), "Table 2B-1"),
-    "R2-10":     ((24, 30), (48, 64), "Table 2B-1"),
-    "R2-11":     ((24, 30), (48, 64), "Table 2B-1"),
-    "R2-12":     ((24, 30), (48, 60), "Table 6G-1"),
+    "R2-6P":     ((24, 18), (48, 36), "SHS 2012 Sup"),
+    "R2-6aP":    ((24, 18), (48, 36), "SHS 2012 Sup"),
+    "R2-10":     ((24, 30), (48, 60), "SHS 2012 Sup"),
+    "R2-11":     ((24, 30), (48, 60), "SHS 2012 Sup"),
+    "R2-12":     ((24, 36), (36, 54), "SHS 2012 Sup"),
     "R3-1":      ((24, 24), (48, 48), "Table 2B-1"),
     "R3-2":      ((24, 24), (48, 48), "Table 2B-1"),
     "R3-4":      ((24, 24), (48, 48), "Table 2B-1"),
@@ -462,7 +462,7 @@ MUTCD_SIGN_SIZES: Dict[str, Tuple[Tuple[float, float], Tuple[float, float], str]
     "R4-21":     ((18, 24), (36, 48), "Table 2B-1"),
     "R5-1":      ((30, 30), (48, 48), "Table 2B-1"),
     "R5-1a":     ((30, 18), (42, 30), "Table 2B-1"),
-    "R5-2":      ((24, 24), (36, 36), "Table 2B-1"),
+    "R5-2":      ((24, 24), (48, 48), "Table 2B-1"),
     "R5-2b":     ((24, 30), (36, 48), "Table 2B-1"),
     "R5-12":     ((24, 30), (36, 48), "Table 2B-1"),
     "R6-1L":     ((36, 12), (54, 18), "Table 2B-1"),
@@ -473,18 +473,18 @@ MUTCD_SIGN_SIZES: Dict[str, Tuple[Tuple[float, float], Tuple[float, float], str]
     "R7-111a":   ((12, 18), (18, 24), "Table 2B-1"),
     "R7-111b":   ((12, 18), (18, 24), "Table 2B-1"),
     "R7-112P":   ((12, 9),  (18, 12), "Table 2B-1"),
-    "R8-3":      ((24, 24), (48, 48), "Table 2B-1"),
-    "R8-4":      ((24, 18), (48, 36), "Table 2B-1"),
-    "R8-5":      ((24, 30), (36, 48), "Table 2B-1"),
-    "R8-6":      ((24, 30), (36, 48), "Table 2B-1"),
-    "R8-7":      ((24, 18), (48, 36), "Table 2B-1"),
+    "R8-3":      ((18, 24), (48, 48), "Table 2B-1"),
+    "R8-4":      ((30, 24), (48, 36), "Table 2B-1"),
+    "R8-5":      ((18, 24), (48, 60), "Table 2B-1"),
+    "R8-6":      ((18, 24), (48, 60), "Table 2B-1"),
+    "R8-7":      ((30, 24), (48, 36), "Table 2B-1"),
     "R8-8":      ((24, 30), (48, 60), "Table 8B-1"),
-    "R8-9":      ((24, 24), (36, 36), "Table 8B-1"),
-    "R9-8":      ((24, 12), (48, 24), "Table 6G-1"),
-    "R9-9":      ((24, 12), (36, 18), "Table 6G-1"),
-    "R9-10":     ((24, 12), (36, 18), "Table 6G-1"),
-    "R9-11":     ((24, 18), (36, 24), "Table 6G-1"),
-    "R9-11a":    ((24, 12), (36, 18), "Table 6G-1"),
+    "R8-9":      ((18, 18), (48, 48), "Table 8B-1"),
+    "R9-8":      ((36, 18), (36, 18), "Table 6G-1"),
+    "R9-9":      ((24, 12), (30, 18), "Table 6G-1"),
+    "R9-10":     ((24, 12), (48, 24), "Table 6G-1"),
+    "R9-11":     ((24, 12), (48, 36), "Table 6G-1"),
+    "R9-11a":    ((24, 12), (48, 24), "Table 6G-1"),
     "R9-12":     ((24, 12), (36, 18), "Table 6G-1"),
     "R9-20":     ((24, 24), (36, 36), "Table 9B-1"),
     "R9-21":     ((24, 30), (36, 48), "Table 9B-1"),
@@ -492,35 +492,35 @@ MUTCD_SIGN_SIZES: Dict[str, Tuple[Tuple[float, float], Tuple[float, float], str]
     "R10-7":     ((24, 30), (36, 48), "Table 2B-1"),
     "R10-10L":   ((24, 30), (36, 48), "Table 2B-1"),
     "R10-10R":   ((24, 30), (36, 48), "Table 2B-1"),
-    "R10-11":    ((24, 30), (36, 48), "Table 2B-1"),
+    "R10-11":    ((18, 24), (36, 48), "Table 2B-1"),
     "R10-11a":   ((24, 30), (36, 48), "Table 2B-1"),
     "R10-12":    ((24, 30), (36, 48), "Table 2B-1"),
     "R10-12b":   ((24, 30), (36, 48), "Table 2B-1"),
     "R10-13":    ((36, 24), (48, 36), "Table 2B-1"),
     "R10-14":    ((24, 36), (48, 60), "Table 2B-1"),
     "R10-14a":   ((24, 24), (48, 48), "Table 2B-1"),
-    "R10-14b":   ((24, 30), (36, 48), "Table 2B-1"),
-    "R10-15L":   ((24, 24), (36, 36), "Table 2B-1"),
-    "R10-15R":   ((24, 24), (36, 36), "Table 2B-1"),
-    "R10-17a":   ((30, 36), (48, 60), "Table 2B-1"),
-    "R10-18":    ((24, 18), (48, 30), "Table 2B-1"),
-    "R10-19P":   ((24, 12), (36, 24), "Table 2B-1"),
+    "R10-14b":   ((24, 36), (36, 48), "SHS 2012 Sup"),
+    "R10-15L":   ((24, 30), (36, 42), "Table 2B-1"),
+    "R10-15R":   ((24, 30), (36, 42), "Table 2B-1"),
+    "R10-17a":   ((30, 36), (36, 48), "Table 2B-1"),
+    "R10-18":    ((36, 24), (54, 36), "SHS 2012 Sup"),
+    "R10-19P":   ((24, 12), (48, 24), "SHS 2012 Sup"),
     "R10-23a":   ((24, 30), (36, 48), "Table 2B-1"),
     "R11-2":     ((36, 24), (60, 36), "Table 2B-1"),
     "R11-3a":    ((48, 24), (72, 36), "Table 2B-1"),
     "R11-3b":    ((48, 24), (72, 36), "Table 2B-1"),
     "R11-4":     ((48, 24), (72, 36), "Table 2B-1"),
-    "R12-1":     ((24, 30), (48, 60), "Table 2B-1"),
+    "R12-1":     ((24, 30), (36, 48), "Table 2B-1"),
     "R12-2":     ((24, 30), (36, 48), "Table 2B-1"),
     "R12-3":     ((24, 36), (36, 48), "Table 2B-1"),
-    "R12-4":     ((30, 24), (48, 36), "Table 2B-1"),
-    "R12-5":     ((24, 36), (36, 48), "Table 2B-1"),
-    "R13-1":     ((48, 36), (96, 60), "Table 2B-1"),
+    "R12-4":     ((36, 24), (48, 36), "Table 2B-1"),
+    "R12-5":     ((24, 36), (48, 60), "Table 2B-1"),
+    "R13-1":     ((72, 54), (120, 90), "SHS 2012 Sup"),
     "R14-1":     ((24, 18), (36, 24), "Table 2B-1"),
-    "R14-2":     ((24, 24), (36, 36), "Table 2B-1"),
-    "R14-3":     ((24, 24), (36, 36), "Table 2B-1"),
-    "R14-4":     ((24, 24), (36, 36), "Table 2B-1"),
-    "R14-5":     ((24, 24), (36, 36), "Table 2B-1"),
+    "R14-2":     ((24, 24), (42, 42), "Table 2B-1"),
+    "R14-3":     ((24, 24), (42, 42), "Table 2B-1"),
+    "R14-4":     ((24, 24), (42, 42), "Table 2B-1"),
+    "R14-5":     ((24, 24), (42, 42), "Table 2B-1"),
     "R15-1":     ((48, 48), (48, 48), "Table 8B-1"),
     "R15-2":     ((27, 18), (27, 18), "Table 8B-1"),
     "R15-3P":    ((24, 12), (36, 18), "Table 8B-1"),
@@ -529,14 +529,14 @@ MUTCD_SIGN_SIZES: Dict[str, Tuple[Tuple[float, float], Tuple[float, float], str]
     "R15-4c":    ((24, 30), (36, 48), "Table 8B-1"),
     "R15-6a":    ((24, 30), (36, 48), "Table 8B-1"),
     "R15-8":     ((36, 18), (48, 24), "Table 8B-1"),
-    "R16-4":     ((24, 18), (48, 36), "Table 2B-1"),
+    "R16-4":     ((54, 24), (120, 54), "SHS 2012 Sup"),
     "R16-5":     ((24, 30), (36, 48), "Table 2B-1"),
     "R16-6":     ((24, 30), (36, 48), "Table 2B-1"),
-    "R16-7":     ((36, 18), (60, 30), "Table 2B-1"),
-    "R16-8":     ((36, 18), (60, 30), "Table 2B-1"),
-    "R16-9":     ((36, 18), (60, 30), "Table 2B-1"),
-    "R16-10":    ((36, 18), (60, 30), "Table 2B-1"),
-    "R16-11":    ((36, 18), (60, 30), "Table 2B-1"),
+    "R16-7":     ((60, 18), (132, 36), "SHS 2012 Sup"),
+    "R16-8":     ((42, 18), (78, 36), "SHS 2012 Sup"),
+    "R16-9":     ((42, 18), (78, 36), "SHS 2012 Sup"),
+    "R16-10":    ((60, 18), (120, 36), "SHS 2012 Sup"),
+    "R16-11":    ((60, 18), (120, 36), "SHS 2012 Sup"),
     "R16-15":    ((24, 30), (48, 60), "Table 2B-1"),
     "R16-15a":   ((24, 30), (48, 60), "Table 2B-1"),
     # --- Table 2C-1 / 6G-1 Rectangular Warning & TTC Signs / Plaques ---
@@ -562,20 +562,20 @@ MUTCD_SIGN_SIZES: Dict[str, Tuple[Tuple[float, float], Tuple[float, float], str]
     "S5-1":      ((24, 48), (36, 72), "Table 7B-1"),
     "S5-2":      ((24, 30), (36, 48), "Table 7B-1"),
     "W16-7P":    ((24, 12), (36, 18), "Table 7B-1"),
-    "W16-9P":    ((24, 12), (36, 18), "Table 7B-1"),
+    "W16-9P":    ((24, 12), (48, 36), "SHS 2012 Sup"),
     # --- Table 2D-1 / 2I-1: Guide & Motorist Services ---
     "D1-1":      ((48, 12), (96, 24), "Table 2D-1"),
     "D3-1":      ((24, 6),  (48, 12), "Table 2D-1"),
     "D4-1a":     ((24, 18), (36, 30), "Table 2D-1"),
     "D4-1b":     ((24, 18), (36, 30), "Table 2D-1"),
-    "D5-1":      ((36, 24), (60, 48), "Table 2I-1"),
+    "D5-1":      ((78, 36), (132, 60), "SHS 2012 Sup"),
     "D8-1":      ((60, 48), (96, 72), "Table 2D-1"),
     "D9-2":      ((24, 24), (30, 30), "Table 2I-1"),
     "D9-7":      ((24, 24), (30, 30), "Table 2I-1"),
     "D9-8":      ((24, 24), (30, 30), "Table 2I-1"),
     "D9-9":      ((24, 24), (30, 30), "Table 2I-1"),
     "D9-11b":    ((24, 24), (30, 30), "Table 2I-1"),
-    "D9-11bP":   ((24, 12), (30, 15), "Table 2I-1"),
+    "D9-11bP":   ((24, 18), (30, 24), "SHS 2012 Sup"),
     "D10-1":     ((10, 18), (12, 24), "Table 2H-1"),
     "D11-1c":    ((18, 12), (36, 24), "Table 9B-1"),
     "D11-1bP":   ((18, 6),  (36, 9),  "Table 9B-1"),
@@ -624,6 +624,21 @@ MUTCD_SIGN_SIZES: Dict[str, Tuple[Tuple[float, float], Tuple[float, float], str]
     "EM-7b":     ((24, 18), (36, 30), "Table 2N-1"),
     "EM-7c":     ((24, 18), (36, 30), "Table 2N-1"),
     "EM-7d":     ((24, 18), (36, 30), "Table 2N-1"),
+    "W8-4": ((24, 24), (48, 48), "SHS 2012 Sup"),
+    "W8-12": ((30, 30), (48, 48), "SHS 2012 Sup"),
+    "W8-15": ((24, 24), (48, 48), "SHS 2012 Sup"),
+    "W8-17": ((24, 24), (48, 48), "SHS 2012 Sup"),
+    "W8-24": ((30, 30), (48, 48), "SHS 2012 Sup"),
+    "W20-2": ((30, 30), (48, 48), "SHS 2012 Sup"),
+    "W20-3": ((30, 30), (48, 48), "SHS 2012 Sup"),
+    "W20-4": ((30, 30), (48, 48), "SHS 2012 Sup"),
+    "W20-5a": ((30, 30), (48, 48), "SHS 2012 Sup"),
+    "W20-5L": ((30, 30), (48, 48), "SHS 2012 Sup"),
+    "W20-5R": ((30, 30), (48, 48), "SHS 2012 Sup"),
+    "W20-7": ((30, 30), (48, 48), "SHS 2012 Sup"),
+    "W22-1": ((30, 30), (48, 48), "SHS 2012 Sup"),
+    "W22-3": ((36, 30), (42, 36), "SHS 2012 Sup"),
+
 }
 
 
@@ -740,6 +755,187 @@ def sign_with_mutcd_size(sign: "SignDefinition", size_class: str) -> "SignDefini
     return replace(sign, width_in=w, height_in=h, size_class=size_class)
 
 
+# =============================================================================
+# FHWA Standard Highway Signs (regulatory.pdf) Official Letter Heights & Series
+# Maps base sign code -> (series_name, { (W, H): tuple_of_line_heights_in })
+# When a single-value tuple (h,) is given, all lines use height h (in inches).
+# When multiple values are given (e.g. R2-1: (4.0, 4.0, 10.0)), each line uses
+# its corresponding height (last value repeats if extra lines exist).
+# =============================================================================
+REGULATORY_TEXT_SPECS: Dict[str, Tuple[str, Dict[Tuple[int, int], Tuple[float, ...]]]] = {
+    "R1-1":    ("Series C", {(18, 18): (6.0,), (24, 24): (8.0,), (30, 30): (10.0,), (36, 36): (12.0,), (48, 48): (16.0,)}),
+    "R1-2":    ("Series C", {(18, 18): (1.5,), (24, 24): (2.0,), (30, 30): (2.5,), (36, 36): (3.0,), (48, 48): (4.0,), (60, 60): (5.0,)}),
+    "R1-3P":   ("Series C", {(12, 6): (3.0,), (18, 9): (5.0,), (24, 12): (6.0,), (30, 15): (8.0,), (36, 18): (9.0,), (48, 24): (12.0,)}),
+    "R2-1":    ("Series E", {(18, 24): (3.0, 3.0, 8.0), (24, 30): (4.0, 4.0, 10.0), (36, 48): (6.0, 6.0, 14.0), (48, 60): (8.0, 8.0, 16.0)}),
+    "R2-6P":   ("Series D", {(24, 18): (4.0,), (36, 24): (6.0,), (48, 36): (8.0,)}),
+    "R3-5L":   ("Series D", {(30, 36): (6.0,), (36, 48): (8.0,)}),
+    "R3-5R":   ("Series D", {(30, 36): (6.0,), (36, 48): (8.0,)}),
+    "R3-7L":   ("Series C", {(30, 30): (4.0, 5.0, 4.0), (36, 36): (5.0, 6.0, 5.0)}),
+    "R3-7R":   ("Series C", {(30, 30): (4.0, 5.0, 4.0), (36, 36): (5.0, 6.0, 5.0)}),
+    "R4-1":    ("Series D", {(12, 18): (2.75,), (18, 24): (4.0,), (24, 30): (6.0,), (36, 48): (8.0,), (48, 60): (10.0,)}),
+    "R4-2":    ("Series C", {(12, 18): (3.0,), (18, 24): (4.0,), (24, 30): (6.0,), (36, 48): (8.0,), (48, 60): (10.0,)}),
+    "R4-9":    ("Series D", {(18, 24): (4.0,), (24, 30): (5.0,), (36, 48): (7.0,), (48, 60): (10.0,)}),
+    "R5-1":    ("Series D", {(30, 30): (4.0,), (36, 36): (5.0,), (48, 48): (6.0,)}),
+    "R5-1a":   ("Series D", {(30, 18): (5.0,), (36, 24): (6.0,), (42, 30): (8.0,)}),
+    "R6-1L":   ("Series D", {(36, 12): (4.0,), (54, 18): (5.0,)}),
+    "R6-1R":   ("Series D", {(36, 12): (4.0,), (54, 18): (5.0,)}),
+    "R6-2":    ("Series D", {(12, 16): (3.0,), (18, 24): (5.0,), (24, 30): (6.0,), (36, 48): (10.0,), (48, 60): (12.0,)}),
+    "R7-1":    ("Series C", {(12, 18): (3.0, 3.0, 2.0), (18, 24): (4.0, 4.0, 3.0)}),
+    "R8-3":    ("Series D", {(18, 24): (4.0,), (24, 30): (6.0,), (36, 36): (8.0,), (48, 48): (10.0,)}),
+    "R8-4":    ("Series D", {(30, 24): (4.0,), (48, 36): (6.0,)}),
+    "R8-5":    ("Series D", {(18, 24): (3.0, 3.0, 2.0), (24, 30): (5.0, 5.0, 3.0), (36, 48): (7.0, 7.0, 4.0), (48, 60): (9.0, 9.0, 5.0)}),
+    "R8-6":    ("Series D", {(18, 24): (3.0, 3.0, 2.0), (24, 30): (5.0, 5.0, 3.0), (36, 48): (7.0, 7.0, 4.0), (48, 60): (9.0, 9.0, 5.0)}),
+    "R8-7":    ("Series D", {(30, 24): (4.0,), (48, 36): (6.0,)}),
+    "R8-8":    ("Series D", {(24, 30): (4.0,), (36, 48): (6.0,), (48, 60): (8.0,)}),
+    "R8-9":    ("Series C", {(18, 18): (3.0,), (24, 24): (4.0,), (36, 36): (6.0,), (48, 48): (8.0,)}),
+    "R9-8":    ("Series D", {(36, 18): (4.0,)}),
+    "R9-9":    ("Series D", {(24, 12): (3.0,), (30, 18): (4.0,)}),
+    "R9-10":   ("Series C", {(24, 12): (2.0,), (48, 24): (4.0,)}),
+    "R9-11":   ("Series C", {(24, 12): (1.5,), (48, 36): (4.0,)}),
+    "R9-11a":  ("Series C", {(24, 12): (2.0,), (48, 24): (4.0,)}),
+    "R10-6":   ("Series D", {(24, 36): (5.0, 3.0, 5.0), (24, 30): (4.0, 3.0, 4.0), (36, 48): (6.0, 4.0, 6.0)}),
+    "R10-7":   ("Series C", {(24, 30): (6.0, 6.0, 4.0), (36, 48): (8.0, 8.0, 6.0)}),
+    "R10-10L": ("Series C", {(24, 30): (5.0,), (36, 48): (7.0,)}),
+    "R10-10R": ("Series C", {(24, 30): (5.0,), (36, 48): (7.0,)}),
+    "R10-11":  ("Series E", {(18, 24): (4.0, 3.0), (24, 30): (5.0, 4.0), (36, 48): (8.0, 6.0)}),
+    "R10-11a": ("Series E", {(24, 30): (5.0, 4.0), (36, 48): (8.0, 6.0)}),
+    "R10-12":  ("Series C", {(24, 30): (3.0, 4.0, 3.0), (36, 48): (4.5, 6.0, 4.5)}),
+    "R10-13":  ("Series C", {(36, 24): (4.75,), (48, 36): (6.5,)}),
+    "R10-15L": ("Series D", {(24, 30): (2.5, 3.5), (30, 36): (3.0, 4.0), (36, 42): (3.5, 4.5)}),
+    "R10-15R": ("Series D", {(24, 30): (2.5, 3.5), (30, 36): (3.0, 4.0), (36, 42): (3.5, 4.5)}),
+    "R10-17a": ("Series D", {(30, 36): (4.0,), (36, 48): (5.0,)}),
+    "R10-18":  ("Series C", {(24, 12): (2.0,), (36, 18): (3.0,), (48, 30): (4.0,), (72, 36): (6.0,)}),
+    "R10-19P": ("Series D", {(24, 18): (3.0,), (36, 30): (4.0,), (48, 36): (6.0,)}),
+    "R11-2":   ("Series D", {(36, 24): (6.0,), (48, 30): (8.0,), (60, 36): (10.0,)}),
+    "R11-3a":  ("Series C", {(48, 24): (5.0, 4.0, 3.5), (60, 30): (6.0, 5.0, 4.0), (72, 36): (7.0, 6.0, 5.0)}),
+    "R11-3b":  ("Series C", {(48, 24): (5.0, 4.0, 3.5), (60, 30): (6.0, 5.0, 4.0), (72, 36): (7.0, 6.0, 5.0)}),
+    "R11-4":   ("Series C", {(48, 24): (5.0, 4.0, 5.0), (60, 30): (6.0, 5.0, 6.0), (72, 36): (7.0, 6.0, 7.0)}),
+    "R12-1":   ("Series D", {(24, 30): (4.0, 4.0, 5.0), (36, 48): (6.0, 6.0, 8.0)}),
+    "R12-2":   ("Series D", {(24, 30): (4.0, 4.0, 5.0), (36, 48): (6.0, 6.0, 8.0)}),
+    "R12-3":   ("Series D", {(24, 36): (6.0, 5.0, 3.0), (36, 48): (8.0, 6.5, 4.0)}),
+    "R12-4":   ("Series C", {(36, 24): (4.0,), (48, 36): (6.0,)}),
+    "R12-5":   ("Series E", {(24, 36): (4.0,), (30, 42): (4.5,), (36, 48): (5.0,), (48, 60): (6.0,)}),
+    "R13-1":   ("Series D", {(72, 54): (6.0,), (96, 72): (8.0,), (120, 90): (10.0,)}),
+    "R14-1":   ("Series D", {(24, 18): (5.0,), (36, 24): (7.0,)}),
+    "R14-2":   ("Series C", {(24, 24): (8.0,), (30, 30): (10.0,), (36, 36): (12.0,), (42, 42): (14.0,)}),
+    "R14-3":   ("Series C", {(24, 24): (8.0,), (30, 30): (10.0,), (36, 36): (12.0,), (42, 42): (14.0,)}),
+    "R15-1":   ("Series D", {(48, 48): (5.5,)}),
+    "R15-2":   ("Series D", {(27, 18): (4.0,)}),
+    "R15-3P":  ("Series D", {(24, 12): (4.0,), (36, 18): (6.0,)}),
+    "R15-4a":  ("Series F", {(24, 30): (3.0,), (36, 48): (4.5,)}),
+    "R15-4b":  ("Series F", {(24, 30): (3.0,), (36, 48): (4.5,)}),
+    "R15-4c":  ("Series F", {(24, 30): (3.0,), (36, 48): (4.5,)}),
+    "R15-6a":  ("Series C", {(24, 30): (4.0,), (36, 48): (6.0,)}),
+    "R15-8":   ("Series F", {(36, 18): (4.0,), (48, 24): (5.0,)}),
+    # --- 2012 Supplement (shs_2004_2012_sup.pdf) additions across all series ---
+    "R2-6aP":  ("Series D", {(24, 18): (4.0,), (36, 24): (6.0,), (48, 36): (8.0,)}),
+    "R2-10":   ("Series D", {(24, 30): (4.0,), (36, 48): (6.0,), (48, 60): (8.0,)}),
+    "R2-11":   ("Series D", {(24, 30): (4.0,), (36, 48): (6.0,), (48, 60): (8.0,)}),
+    "R2-12":   ("Series D", {(24, 36): (4.0,), (36, 54): (6.0,)}),
+    "R10-14b": ("Series D", {(24, 36): (5.0, 3.0, 3.0, 4.0), (36, 48): (7.0, 4.0, 4.0, 6.0)}),
+    "R16-4":   ("Series D", {(54, 24): (4.0,), (84, 42): (6.0,), (120, 54): (8.0,)}),
+    "R16-5":   ("Series C", {(24, 30): (4.0,), (36, 48): (6.0,), (48, 60): (8.0,)}),
+    "R16-6":   ("Series C", {(24, 30): (4.0,), (36, 48): (6.0,), (48, 60): (8.0,)}),
+    "R16-7":   ("Series D", {(60, 18): (4.0,), (96, 30): (6.0,), (132, 36): (8.0,)}),
+    "R16-8":   ("Series D", {(42, 18): (4.0,), (60, 30): (6.0,), (78, 36): (8.0,)}),
+    "R16-9":   ("Series D", {(42, 18): (4.0,), (60, 30): (6.0,), (78, 36): (8.0,)}),
+    "R16-10":  ("Series D", {(60, 18): (4.0,), (96, 30): (6.0,), (120, 36): (8.0,)}),
+    "R16-11":  ("Series D", {(60, 18): (4.0,), (96, 30): (6.0,), (120, 36): (8.0,)}),
+    "D1-1":    ("Series D", {(72, 18): (6.0,), (96, 24): (8.0,)}),
+    "D3-1":    ("Series C", {(36, 9): (4.0,), (48, 15): (4.0,), (60, 24): (6.0,), (72, 33): (8.0,)}),
+    "D5-1":    ("Series E", {(78, 36): (8.0,), (114, 48): (10.0, 8.0), (132, 60): (12.0, 10.0)}),
+    "D9-11b":  ("Series E", {(24, 24): (4.0,), (30, 30): (5.0,)}),
+    "D9-11bP": ("Series C", {(24, 18): (3.0,), (30, 24): (4.0,)}),
+    "G20-5aP": ("Series D", {(24, 18): (4.0,), (36, 24): (6.0,), (48, 36): (8.0,)}),
+    "M3-1":    ("Series C", {(24, 12): (6.0,), (36, 18): (8.0,)}),
+    "M3-2":    ("Series C", {(24, 12): (6.0,), (36, 18): (8.0,)}),
+    "M3-3":    ("Series C", {(24, 12): (6.0,), (36, 18): (8.0,)}),
+    "M3-4":    ("Series C", {(24, 12): (6.0,), (36, 18): (8.0,)}),
+    "W5-2":    ("Series D", {(18, 18): (3.0,), (30, 30): (5.0,), (36, 36): (6.0,), (48, 48): (8.0,)}),
+    "W8-3":    ("Series C", {(18, 18): (3.0,), (30, 30): (5.0,), (36, 36): (6.0,), (48, 48): (8.0,)}),
+    "W8-4":    ("Series C", {(18, 18): (3.0,), (24, 24): (4.0,), (30, 30): (5.0,), (36, 36): (6.0,), (48, 48): (8.0,)}),
+    "W8-12":   ("Series D", {(30, 30): (5.0,), (36, 36): (6.0,), (48, 48): (8.0,)}),
+    "W8-15":   ("Series C", {(24, 24): (4.0,), (30, 30): (5.0,), (36, 36): (6.0,), (48, 48): (8.0,)}),
+    "W8-24":   ("Series D", {(30, 30): (4.0,), (36, 36): (5.0,), (48, 48): (7.0,)}),
+    "W14-1":   ("Series D", {(24, 24): (5.0,), (30, 30): (6.0,), (36, 36): (7.0,), (48, 48): (10.0,)}),
+    "W14-2":   ("Series D", {(24, 24): (5.0,), (30, 30): (6.0,), (36, 36): (7.0,), (48, 48): (10.0,)}),
+    "W16-9P":  ("Series C", {(24, 12): (5.0,), (30, 18): (7.0,), (36, 24): (8.0,), (48, 36): (10.0,)}),
+    "W20-2":   ("Series D", {(30, 30): (5.0,), (36, 36): (6.0,), (48, 48): (8.0,)}),
+    "W20-3":   ("Series D", {(30, 30): (4.0,), (36, 36): (5.0,), (48, 48): (7.0,)}),
+    "W20-4":   ("Series C", {(30, 30): (4.0,), (36, 36): (5.0,), (48, 48): (7.0,)}),
+    "W20-5L":  ("Series C", {(30, 30): (4.0,), (36, 36): (5.0,), (48, 48): (6.0,)}),
+    "W20-5R":  ("Series C", {(30, 30): (4.0,), (36, 36): (5.0,), (48, 48): (6.0,)}),
+    "W20-5a":  ("Series C", {(30, 30): (5.0, 3.75, 3.75), (36, 36): (6.0, 4.5, 4.5), (48, 48): (8.0, 6.0, 6.0)}),
+    "W22-1":   ("Series C", {(30, 30): (4.0,), (36, 36): (5.0,), (48, 48): (7.0,)}),
+    "W22-3":   ("Series C", {(36, 30): (6.0,), (42, 36): (7.0,)}),
+}
+
+
+def get_shs_outline_spec(sign: "SignDefinition") -> Tuple[float, float, float]:
+    """Return official FHWA Standard Highway Signs (margin_in, border_in, corner_radius_in)
+    in inches for `sign` at its current (width_in, height_in)."""
+    w = float(sign.width_in or 24.0)
+    h = float(sign.height_in or 24.0)
+    ref = min(w, h)
+    # White-border guide/info/recreation/stop signs use flush or light-inset border per SHS
+    is_white_border = (sign.border_color or "").upper() in ("#FFFFFF", "#FFF")
+    if sign.shape == "octagon":
+        # R1-1 STOP: white border 0.625"/0.75"/0.875"/1.25"
+        if ref <= 24.0:
+            return 0.375, 0.625, 0.0
+        elif ref <= 30.0:
+            return 0.500, 0.750, 0.0
+        elif ref <= 36.0:
+            return 0.625, 0.875, 0.0
+        return 0.750, 1.250, 0.0
+    if is_white_border and sign.shape == "rect":
+        # SHS white-on-green / white-on-blue / white-on-brown guide signs
+        if h <= 18.0:
+            return 0.0, 0.625, min(1.5, ref * 0.20)
+        elif h <= 24.0:
+            return 0.0, 0.750, 1.5
+        elif h <= 36.0:
+            return 0.0, 1.000, 2.25
+        elif h <= 48.0:
+            return 0.0, 1.500, 2.5
+        return 0.0, 2.000, 3.0
+    # Standard FHWA SHS table (regulatory.pdf & shs_2004_2012_sup.pdf)
+    if ref <= 24.0:
+        margin, border, radius = 0.375, 0.625, 1.5
+    elif ref <= 30.0:
+        margin, border, radius = 0.500, 0.750, 1.875
+    elif ref <= 36.0:
+        margin, border, radius = 0.625, 0.875, 2.25
+    else:
+        margin, border, radius = 0.750, 1.250, 3.0
+    radius = min(radius, ref * 0.22)
+    return margin, border, radius
+
+
+def get_regulatory_text_spec(sign: "SignDefinition", line_count: int) -> Optional[Tuple[List[float], str]]:
+    """Return (per_line_heights_in, series_name) from FHWA regulatory.pdf for `sign` at its
+    current (width_in, height_in), scaling proportionally if a non-listed size is used."""
+    base_code = sign.code.split("(")[0].strip()
+    entry = REGULATORY_TEXT_SPECS.get(base_code)
+    if entry is None:
+        return None
+    series_name, size_map = entry
+    key = (int(round(sign.width_in)), int(round(sign.height_in)))
+    if key in size_map:
+        raw_heights = size_map[key]
+    else:
+        ref_k = min(size_map.keys(), key=lambda k: abs(k[0] - sign.width_in) + abs(k[1] - sign.height_in))
+        ratio = sign.height_in / max(1.0, float(ref_k[1]))
+        raw_heights = tuple(round(h * ratio * 4.0) / 4.0 for h in size_map[ref_k])
+    n = max(1, int(line_count))
+    if len(raw_heights) == 1:
+        heights = [float(raw_heights[0])] * n
+    else:
+        heights = [float(raw_heights[min(i, len(raw_heights) - 1)]) for i in range(n)]
+    series_key = series_name.replace("FHWA Series ", "").replace("Series ", "").strip()
+    return heights, series_key
+
+
 def _reg(code, name, legend, w=36, h=48, shape="rect", bg=COL_WHITE, fg=COL_BLACK,
          border=COL_BLACK, symbol="", std="MUTCD", sec="", fw="", mn="", kw="", accent="", ed=""):
     return SignDefinition(
@@ -841,7 +1037,7 @@ def build_sign_catalog() -> List[SignDefinition]:
              sec="2B.05 / 6G.02", fw="48 x 48", mn="30 x 30", kw="intersection halt"),
         _reg("R1-2", "Yield", "YIELD", 36, 36, shape="yield", bg=COL_WHITE, fg=COL_RED, border=COL_RED,
              sec="2B.08 / 6G.02", fw="48 x 48", mn="30 x 30", kw="triangle give way"),
-        _reg("R1-3P", "All Way (Plaque)", "ALL WAY", 18, 6, bg=COL_RED, fg=COL_WHITE, border=COL_WHITE,
+        _reg("R1-3P", "All Way (Plaque)", "ALL WAY", 18, 9, bg=COL_RED, fg=COL_WHITE, border=COL_WHITE,
              sec="2B.05", kw="4-way stop plaque"),
         _reg("R1-7", "Wait on Stop", "WAIT\nON\nSTOP", 24, 30, sec="6L.03", fw="24 x 30", kw="afad flagger"),
         _reg("R1-8", "Go on Slow", "GO\nON\nSLOW", 24, 30, sec="6L.03", fw="24 x 30", kw="afad flagger"),
@@ -850,8 +1046,8 @@ def build_sign_catalog() -> List[SignDefinition]:
         _reg("R2-1 (45)", "Speed Limit 45", "SPEED\nLIMIT\n45", 36, 48, sec="2B.13 / 6G.08", fw="48 x 60", kw="mph"),
         _reg("R2-1 (55)", "Speed Limit 55", "SPEED\nLIMIT\n55", 36, 48, sec="2B.13 / 6G.08", fw="48 x 60", kw="mph"),
         _reg("R2-1 (65)", "Speed Limit 65", "SPEED\nLIMIT\n65", 48, 60, sec="2B.13 / 6G.08", fw="48 x 60", kw="mph"),
-        _reg("R2-6P", "Fines Higher (Plaque)", "FINES\nHIGHER", 48, 36, sec="6G.08", fw="48 x 36", mn="36 x 24"),
-        _reg("R2-6aP", "Fines Double (Plaque)", "FINES\nDOUBLE", 48, 36, sec="6G.08", fw="48 x 36", mn="36 x 24"),
+        _reg("R2-6P", "Fines Higher (Plaque)", "FINES\nHIGHER", 36, 24, sec="6G.08", fw="48 x 36", mn="36 x 24"),
+        _reg("R2-6aP", "Fines Double (Plaque)", "FINES\nDOUBLE", 36, 24, sec="6G.08", fw="48 x 36", mn="36 x 24"),
         _reg("R2-10", "Begin Higher Fines Zone", "BEGIN\nHIGHER\nFINES\nZONE", 36, 48, sec="6G.08", fw="48 x 64", mn="24 x 30"),
         _reg("R2-11", "End Higher Fines Zone", "END\nHIGHER\nFINES\nZONE", 36, 48, sec="6G.08", fw="48 x 64", mn="24 x 30"),
         _reg("R2-12", "End Work Zone Speed Limit", "END\nWORK ZONE\nSPEED LIMIT", 36, 54, sec="6G.08", fw="48 x 60", mn="24 x 30"),
@@ -878,7 +1074,7 @@ def build_sign_catalog() -> List[SignDefinition]:
         _reg("R9-8", "Pedestrian Crosswalk", "PEDESTRIAN\nCROSSWALK", 36, 18, sec="6G.09", kw="ped"),
         _reg("R9-9", "Sidewalk Closed", "SIDEWALK\nCLOSED", 24, 12, sec="6G.10", kw="pedestrian"),
         _reg("R9-10", "Sidewalk Closed Use Other Side", "SIDEWALK CLOSED\nUSE OTHER SIDE", 24, 12, sec="6G.10", kw="pedestrian"),
-        _reg("R9-11", "Sidewalk Closed Ahead Cross Here", "SIDEWALK CLOSED\nAHEAD\nCROSS HERE", 24, 18, sec="6G.10", kw="pedestrian"),
+        _reg("R9-11", "Sidewalk Closed Ahead Cross Here", "SIDEWALK CLOSED\nAHEAD\nCROSS HERE", 24, 12, sec="6G.10", kw="pedestrian"),
         _reg("R9-11a", "Sidewalk Closed Cross Here", "SIDEWALK CLOSED\nCROSS HERE", 24, 12, sec="6G.10", kw="pedestrian"),
         _reg("R9-12", "Bike Lane Closed", "BIKE LANE\nCLOSED", 24, 12, sec="6P.01", kw="bicycle"),
         _reg("R8-4", "Emergency Parking Only", "EMERGENCY\nPARKING\nONLY", 30, 24, sec="2B.46"),
@@ -888,27 +1084,27 @@ def build_sign_catalog() -> List[SignDefinition]:
         _reg("R8-9", "Tracks Out of Service", "TRACKS\nOUT OF\nSERVICE", 24, 24, sec="8B.10", kw="railroad"),
         _reg("R10-6", "Stop Here on Red", "STOP\nHERE\nON RED", 24, 36, sec="6L.04", kw="signal"),
         _reg("R10-7", "Do Not Block Intersection", "DO NOT\nBLOCK\nINTERSECTION", 24, 30, sec="2B.53"),
-        _reg("R10-10L", "Left Turn Signal", "LEFT\nTURN\nSIGNAL", 30, 36, sec="2B.53", kw="signal"),
-        _reg("R10-10R", "Right Turn Signal", "RIGHT\nTURN\nSIGNAL", 30, 36, sec="2B.53", kw="signal"),
+        _reg("R10-10L", "Left Turn Signal", "LEFT\nTURN\nSIGNAL", 24, 30, sec="2B.53", kw="signal"),
+        _reg("R10-10R", "Right Turn Signal", "RIGHT\nTURN\nSIGNAL", 24, 30, sec="2B.53", kw="signal"),
         _reg("R10-11", "No Turn on Red (Ball)", "NO\nTURN\nON RED", 24, 30, sec="2B.54", kw="signal"),
-        _reg("R10-11a", "No Turn on Red", "NO\nTURN\nON RED", 30, 36, sec="2B.54", kw="signal"),
-        _reg("R10-12", "Left Turn Yield on Green", "LEFT TURN\nYIELD\nON GREEN", 30, 36, sec="2B.53", kw="signal"),
-        _reg("R10-13", "Emergency Signal", "EMERGENCY\nSIGNAL", 42, 30, sec="2B.53"),
-        _reg("R10-15L", "Turning Vehicles Yield to Pedestrians (L)", "TURNING\nVEHICLES\nYIELD TO PEDS", 30, 30, sec="2B.53", kw="pedestrian"),
-        _reg("R10-15R", "Turning Vehicles Yield to Pedestrians (R)", "TURNING\nVEHICLES\nYIELD TO PEDS", 30, 30, sec="2B.53", kw="pedestrian"),
-        _reg("R10-17a", "Right on Red Arrow After Stop", "RIGHT\nON RED\nARROW\nAFTER\nSTOP", 36, 48, sec="2B.54"),
+        _reg("R10-11a", "No Turn on Red", "NO\nTURN\nON RED", 24, 30, sec="2B.54", kw="signal"),
+        _reg("R10-12", "Left Turn Yield on Green", "LEFT TURN\nYIELD\nON GREEN", 24, 30, sec="2B.53", kw="signal"),
+        _reg("R10-13", "Emergency Signal", "EMERGENCY\nSIGNAL", 36, 24, sec="2B.53"),
+        _reg("R10-15L", "Turning Vehicles Yield to Pedestrians (L)", "TURNING\nVEHICLES\nYIELD TO PEDS", 30, 36, sec="2B.53", kw="pedestrian"),
+        _reg("R10-15R", "Turning Vehicles Yield to Pedestrians (R)", "TURNING\nVEHICLES\nYIELD TO PEDS", 30, 36, sec="2B.53", kw="pedestrian"),
+        _reg("R10-17a", "Right on Red Arrow After Stop", "RIGHT\nON RED\nARROW\nAFTER\nSTOP", 30, 36, sec="2B.54"),
         _reg("R10-18", "Traffic Laws Photo Enforced", "TRAFFIC LAWS\nPHOTO ENFORCED", 36, 24, sec="2B.55"),
-        _reg("R10-19P", "Photo Enforced (Plaque)", "PHOTO\nENFORCED", 24, 18, sec="2B.55"),
+        _reg("R10-19P", "Photo Enforced (Plaque)", "PHOTO\nENFORCED", 24, 12, sec="2B.55"),
         _reg("R11-2", "Road Closed", "ROAD\nCLOSED", 48, 30, sec="2B.58 / 6G.04"),
         _reg("R11-3a", "Road Closed Local Traffic Only", "ROAD CLOSED\nXX MILES AHEAD\nLOCAL TRAFFIC ONLY", 60, 30, sec="6G.05"),
         _reg("R11-3b", "Bridge Out Local Traffic Only", "BRIDGE OUT\nXX MILES AHEAD\nLOCAL TRAFFIC ONLY", 60, 30, sec="2B.58"),
         _reg("R11-4", "Road Closed to Thru Traffic", "ROAD CLOSED\nTO\nTHRU TRAFFIC", 60, 30, sec="2B.58"),
-        _reg("R12-1", "Weight Limit", "WEIGHT\nLIMIT\n10 TONS", 36, 48, sec="2B.59 / 6G.06", fw="36 x 48"),
+        _reg("R12-1", "Weight Limit", "WEIGHT\nLIMIT\n10 TONS", 24, 30, sec="2B.59 / 6G.06", fw="36 x 48"),
         _reg("R12-2", "Axle Weight Limit", "AXLE\nWEIGHT\nLIMIT\n5 TONS", 24, 30, sec="2B.59"),
         _reg("R12-3", "No Trucks Over Weight", "NO\nTRUCKS\nOVER 7000 LBS\nEMPTY WT", 24, 36, sec="2B.59"),
         _reg("R12-4", "Weight Limit Per Axle / Gross", "WEIGHT LIMIT\n2 TONS PER AXLE\n10 TONS GROSS", 36, 24, sec="2B.59"),
         _reg("R12-5", "Weight Limit (Truck Silhouettes)", "WEIGHT\nLIMIT\n8T / 12T / 16T", 24, 36, sec="2B.59", kw="trucks"),
-        _reg("R13-1", "Weigh Station", "TRUCKS\nOVER 10 TONS\nMUST ENTER\nWEIGH STATION\nNEXT RIGHT", 72, 48, sec="2B.60"),
+        _reg("R13-1", "Weigh Station", "TRUCKS\nOVER 10 TONS\nMUST ENTER\nWEIGH STATION\nNEXT RIGHT", 72, 54, sec="2B.60"),
         _reg("R14-1", "Truck Route", "TRUCK\nROUTE", 24, 18, sec="2B.61"),
         _reg("R14-2", "Hazardous Material Route", "HM", 24, 24, symbol="hm_green", sec="2B.62", kw="hazmat"),
         _reg("R14-3", "Hazardous Material Prohibited", "HM", 24, 24, symbol="hm_no", accent=COL_RED, sec="2B.62", kw="hazmat"),
@@ -922,14 +1118,14 @@ def build_sign_catalog() -> List[SignDefinition]:
         _reg("R15-4c", "Center Lane Only (Light Rail)", "CENTER\nLANE\nONLY", 24, 30, sec="8B.11", kw="railroad"),
         _reg("R15-6a", "Do Not Pass Stopped Train", "DO NOT\nPASS\nSTOPPED\nTRAIN", 24, 30, sec="8B.12", kw="railroad"),
         _reg("R15-8", "Look (Railroad)", "LOOK", 36, 18, symbol="double_arrow_horiz", sec="8B.16", kw="railroad"),
-        _reg("R16-4", "Fender Bender Move Vehicles", "FENDER BENDER\nMOVE VEHICLES\nFROM TRAVEL LANES", 36, 24, sec="2B.65", kw="crash"),
+        _reg("R16-4", "Fender Bender Move Vehicles", "FENDER BENDER\nMOVE VEHICLES\nFROM TRAVEL LANES", 54, 24, sec="2B.65", kw="crash"),
         _reg("R16-5", "Lights On When Using Wipers", "LIGHTS\nON WHEN\nUSING\nWIPERS", 24, 30, sec="2B.64", kw="headlights"),
         _reg("R16-6", "Lights On When Raining", "LIGHTS\nON\nWHEN\nRAINING", 24, 30, sec="2B.64", kw="headlights"),
-        _reg("R16-7", "Turn On Headlights Next 15 Miles", "TURN ON HEADLIGHTS\nNEXT 15 MILES", 48, 24, sec="2B.64"),
-        _reg("R16-8", "Turn On Headlights", "TURN ON\nHEADLIGHTS", 48, 24, sec="2B.64"),
-        _reg("R16-9", "Check Headlights", "CHECK\nHEADLIGHTS", 48, 24, sec="2B.64"),
-        _reg("R16-10", "Begin Daytime Headlight Section", "BEGIN DAYTIME\nHEADLIGHT SECTION", 48, 24, sec="2B.64"),
-        _reg("R16-11", "End Daytime Headlight Section", "END DAYTIME\nHEADLIGHT SECTION", 48, 24, sec="2B.64"),
+        _reg("R16-7", "Turn On Headlights Next 15 Miles", "TURN ON HEADLIGHTS\nNEXT 15 MILES", 60, 18, sec="2B.64"),
+        _reg("R16-8", "Turn On Headlights", "TURN ON\nHEADLIGHTS", 42, 18, sec="2B.64"),
+        _reg("R16-9", "Check Headlights", "CHECK\nHEADLIGHTS", 42, 18, sec="2B.64"),
+        _reg("R16-10", "Begin Daytime Headlight Section", "BEGIN DAYTIME\nHEADLIGHT SECTION", 60, 18, sec="2B.64"),
+        _reg("R16-11", "End Daytime Headlight Section", "END DAYTIME\nHEADLIGHT SECTION", 60, 18, sec="2B.64"),
 
         # =====================================================================
         # MUTCD 11TH EDITION (REV. 1 / 2024 SHS) — NEW REGULATORY SIGNS
@@ -1105,13 +1301,13 @@ def build_sign_catalog() -> List[SignDefinition]:
         # MUTCD TEMPORARY TRAFFIC CONTROL (Chart Right - Orange)
         # =====================================================================
         _ttc("W20-1", "Road Work Ahead", "ROAD\nWORK\nAHEAD", 48, 48, sec="6H.03", kw="construction advance"),
-        _ttc("W20-2", "Detour Ahead", "DETOUR\nAHEAD", 48, 48, sec="6H.04", kw="detour advance"),
-        _ttc("W20-3", "Road Closed Ahead", "ROAD\nCLOSED\nAHEAD", 48, 48, sec="6H.05", kw="closure advance"),
-        _ttc("W20-4", "One Lane Road Ahead", "ONE LANE\nROAD\nAHEAD", 48, 48, sec="6H.06", kw="closure advance"),
-        _ttc("W20-5L", "Left Lane Closed Ahead", "LEFT LANE\nCLOSED\nAHEAD", 48, 48, sec="6H.07", kw="closure"),
-        _ttc("W20-5R", "Right Lane Closed Ahead", "RIGHT LANE\nCLOSED\nAHEAD", 48, 48, sec="6H.07", kw="closure"),
-        _ttc("W20-5a", "Right Two Lanes Closed", "RIGHT TWO\nLANES\nCLOSED", 48, 48, sec="6H.07", kw="closure"),
-        _ttc("W20-7", "Flagger (Symbol)", "", 48, 48, symbol="flagger", sec="6H.15", kw="flagman advance"),
+        _ttc("W20-2", "Detour Ahead", "DETOUR\nAHEAD", 36, 36, sec="6H.04", kw="detour advance"),
+        _ttc("W20-3", "Road Closed Ahead", "ROAD\nCLOSED\nAHEAD", 36, 36, sec="6H.05", kw="closure advance"),
+        _ttc("W20-4", "One Lane Road Ahead", "ONE LANE\nROAD\nAHEAD", 36, 36, sec="6H.06", kw="closure advance"),
+        _ttc("W20-5L", "Left Lane Closed Ahead", "LEFT LANE\nCLOSED\nAHEAD", 36, 36, sec="6H.07", kw="closure"),
+        _ttc("W20-5R", "Right Lane Closed Ahead", "RIGHT LANE\nCLOSED\nAHEAD", 36, 36, sec="6H.07", kw="closure"),
+        _ttc("W20-5a", "Right Two Lanes Closed", "RIGHT TWO\nLANES\nCLOSED", 36, 36, sec="6H.07", kw="closure"),
+        _ttc("W20-7", "Flagger (Symbol)", "", 36, 36, symbol="flagger", sec="6H.15", kw="flagman advance"),
         _ttc("W21-1", "Workers (Symbol)", "", 48, 48, symbol="workers", sec="6H.18", kw="men working"),
         _ttc("W21-2", "Fresh Oil / Tar", "FRESH\nTAR", 48, 48, sec="6H.19"),
         _ttc("W21-3", "Road Machinery Ahead", "ROAD\nMACHINERY\nAHEAD", 48, 48, sec="6H.20"),
@@ -1119,8 +1315,8 @@ def build_sign_catalog() -> List[SignDefinition]:
         _ttc("W21-5a", "Right Shoulder Closed", "RIGHT\nSHOULDER\nCLOSED", 48, 48, sec="6H.22"),
         _ttc("W21-5b", "Right Shoulder Closed Ahead", "RIGHT\nSHOULDER\nCLOSED AHEAD", 48, 48, sec="6H.22"),
         _ttc("W21-7", "Utility Work Ahead", "UTILITY\nWORK\nAHEAD", 48, 48, sec="6H.24"),
-        _ttc("W22-1", "Blasting Zone Ahead", "BLASTING\nZONE\nAHEAD", 48, 48, sec="6H.25"),
-        _ttc("W22-3", "End Blasting Zone", "END\nBLASTING\nZONE", 42, 36, shape="rect", sec="6H.25", fw="42 x 36"),
+        _ttc("W22-1", "Blasting Zone Ahead", "BLASTING\nZONE\nAHEAD", 36, 36, sec="6H.25"),
+        _ttc("W22-3", "End Blasting Zone", "END\nBLASTING\nZONE", 36, 30, shape="rect", sec="6H.25", fw="42 x 36"),
         _ttc("W23-2", "New Traffic Pattern Ahead", "NEW\nTRAFFIC\nPATTERN\nAHEAD", 48, 48, sec="6H.14"),
         _ttc("W24-1", "Double Reverse Curve", "", 48, 48, symbol="reverse_curve_right", sec="6H.31", mn="30 x 30"),
         _ttc("W11-10 (TTC)", "Trucks (Work Zone)", "", 48, 48, symbol="truck", sec="6H.21", kw="trucks orange"),
@@ -1162,7 +1358,7 @@ def build_sign_catalog() -> List[SignDefinition]:
         # =====================================================================
         _guide("D1-1", "Destination Sign", "RICHMOND  12", 72, 18, symbol="arrow_right", sec="2D.37"),
         _guide("D3-1", "Street Name", "MAIN ST", 36, 9, sec="2D.43"),
-        _guide("D5-1", "Rest Area 1 Mile", "REST AREA\n1 MILE", 48, 36, bg=COL_BLUE, sec="2I.05"),
+        _guide("D5-1", "Rest Area 1 Mile", "REST AREA\n1 MILE", 78, 36, bg=COL_BLUE, sec="2I.05"),
         _guide("D8-1", "Weigh Station 1 Mile", "WEIGH\nSTATION\n1 MILE", 78, 60, sec="2D.49"),
         _guide("D10-1", "Milepost (Reference Location)", "MILE\n42", 10, 18, sec="2H.05"),
         _guide("M1-1", "Interstate Route Shield", "95", 24, 24, shape="shield", bg=COL_BLUE, accent=COL_RED, symbol="interstate", sec="2D.11"),
@@ -1204,7 +1400,7 @@ def build_sign_catalog() -> List[SignDefinition]:
         _guide("D9-11b", "Electric Vehicle Charging (General Service)", "EV", 24, 24,
                bg=COL_BLUE, symbol="ev_charging", sec="2I.02",
                kw="11th edition ev electric vehicle charging service", ed="11th Ed. New"),
-        _guide("D9-11bP", "EV Charging Directional (Plaque)", "EV CHARGING", 24, 12,
+        _guide("D9-11bP", "EV Charging Directional (Plaque)", "EV CHARGING", 24, 18,
                bg=COL_BLUE, symbol="arrow_right", sec="2I.02",
                kw="11th edition ev electric vehicle charging plaque", ed="11th Ed. New"),
         _guide("I-2 (Future)", "Future Interstate Corridor", "FUTURE\nI-XX\nCORRIDOR", 48, 36,
@@ -3005,7 +3201,9 @@ def render_sign_pixmap(
         inner = rect
 
     else:  # "rect"
-        rad = max(2.5, min(sw, sh) * 0.08)
+        shs_m, shs_b, shs_r = get_shs_outline_spec(sign)
+        px_per_in_out = sh / max(1.0, float(sign.height_in))
+        rad = max(2.0, shs_r * px_per_in_out)
         p.setPen(QPen(QColor("#333333"), 1.0))
         p.setBrush(QBrush(bg))
         p.drawRoundedRect(rect, rad, rad)
@@ -3019,11 +3217,13 @@ def render_sign_pixmap(
             p.setBrush(QBrush(QColor(sign.accent_color)))
             p.drawRect(QRectF(rect.left(), rect.top(), sw, sh * 0.30))
             p.restore()
-        inset = max(2.0, min(sw, sh) * 0.055)
-        p.setPen(QPen(border, max(1.3, min(sw, sh) * 0.032)))
+        brd_px = max(1.3, shs_b * px_per_in_out)
+        inset = max(1.0, (shs_m + shs_b * 0.5) * px_per_in_out)
+        p.setPen(QPen(border, brd_px))
         p.setBrush(Qt.NoBrush)
-        p.drawRoundedRect(rect.adjusted(inset, inset, -inset, -inset), max(1.5, rad - 1.5), max(1.5, rad - 1.5))
-        inner = rect.adjusted(inset * 1.8, inset * 1.8, -inset * 1.8, -inset * 1.8)
+        p.drawRoundedRect(rect.adjusted(inset, inset, -inset, -inset), max(1.0, rad - inset), max(1.0, rad - inset))
+        inner_pad = (shs_m + shs_b) * px_per_in_out + 1.5
+        inner = rect.adjusted(inner_pad, inner_pad, -inner_pad, -inner_pad)
 
     # --- Draw Vector Symbol (if any) ---
     if sign.symbol:
@@ -3077,23 +3277,58 @@ def render_sign_pixmap(
         if lines:
             text_color = QColor(COL_BLACK) if sign.symbol in ("one_way_left", "one_way_right") else fg
             p.setPen(QPen(text_color))
-            max_font = max(5.5, min(text_rect.height() / max(1, len(lines)) * 0.85, text_rect.width() * 0.42))
-            fam = resolve_qt_font_family(font_spec)
-            is_highway_ttf = fam.startswith("Highway ") or fam.startswith("Clearview") or fam.startswith("Roadgeek")
-            font = QFont(fam, 10, QFont.Normal if is_highway_ttf else QFont.Bold)
-            font.setStyleStrategy(QFont.PreferAntialias)
-            # Fit font size cleanly inside text_rect
-            pt = max_font
-            while pt > 4.5:
-                font.setPointSizeF(pt)
-                fm = QFontMetricsF(font)
-                total_h = fm.height() * len(lines) * 0.92
-                max_w = max(fm.horizontalAdvance(ln) for ln in lines)
-                if total_h <= text_rect.height() * 1.02 and max_w <= text_rect.width() * 0.98:
-                    break
-                pt -= 0.5
-            p.setFont(font)
-            p.drawText(text_rect, Qt.AlignCenter, "\n".join(lines))
+            shs_spec = get_regulatory_text_spec(sign, len(lines))
+            if shs_spec is not None and sign.height_in > 0:
+                shs_heights_in, shs_series = shs_spec
+                eff_font_spec = FHWA_SERIES_SPECS.get(shs_series, font_spec)
+                fam = resolve_qt_font_family(eff_font_spec)
+                is_highway_ttf = fam.startswith("Highway ") or fam.startswith("Clearview") or fam.startswith("Roadgeek")
+                px_per_in = sh / float(sign.height_in)
+                # Compute per-line pixel heights from exact SHS inches, clamped to fit inside text_rect
+                line_px = [max(4.5, h_in * px_per_in * 1.18) for h_in in shs_heights_in]
+                gap_px = max(1.0, min(line_px) * 0.28)
+                total_h = sum(line_px) + gap_px * max(0, len(lines) - 1)
+                if total_h > text_rect.height() * 0.96 and total_h > 0:
+                    k_v = (text_rect.height() * 0.96) / total_h
+                    line_px = [max(4.5, h * k_v) for h in line_px]
+                    gap_px *= k_v
+                    total_h = sum(line_px) + gap_px * max(0, len(lines) - 1)
+                # Horizontal fit check per line
+                for idx_l, ln in enumerate(lines):
+                    f_try = QFont(fam, 10, QFont.Normal if is_highway_ttf else QFont.Bold)
+                    f_try.setStyleStrategy(QFont.PreferAntialias)
+                    f_try.setPixelSize(max(5, int(round(line_px[idx_l]))))
+                    mw = QFontMetricsF(f_try).horizontalAdvance(ln)
+                    if mw > text_rect.width() * 0.96 and mw > 0:
+                        line_px[idx_l] = max(4.5, line_px[idx_l] * (text_rect.width() * 0.96 / mw))
+                total_h = sum(line_px) + gap_px * max(0, len(lines) - 1)
+                y_cur = text_rect.center().y() - total_h / 2.0
+                for idx_l, ln in enumerate(lines):
+                    f_ln = QFont(fam, 10, QFont.Normal if is_highway_ttf else QFont.Bold)
+                    f_ln.setStyleStrategy(QFont.PreferAntialias)
+                    f_ln.setPixelSize(max(5, int(round(line_px[idx_l]))))
+                    p.setFont(f_ln)
+                    p.drawText(QRectF(text_rect.left(), y_cur, text_rect.width(), line_px[idx_l] * 1.08),
+                               Qt.AlignCenter, ln)
+                    y_cur += line_px[idx_l] + gap_px
+            else:
+                max_font = max(5.5, min(text_rect.height() / max(1, len(lines)) * 0.85, text_rect.width() * 0.42))
+                fam = resolve_qt_font_family(font_spec)
+                is_highway_ttf = fam.startswith("Highway ") or fam.startswith("Clearview") or fam.startswith("Roadgeek")
+                font = QFont(fam, 10, QFont.Normal if is_highway_ttf else QFont.Bold)
+                font.setStyleStrategy(QFont.PreferAntialias)
+                # Fit font size cleanly inside text_rect
+                pt = max_font
+                while pt > 4.5:
+                    font.setPointSizeF(pt)
+                    fm = QFontMetricsF(font)
+                    total_h = fm.height() * len(lines) * 0.92
+                    max_w = max(fm.horizontalAdvance(ln) for ln in lines)
+                    if total_h <= text_rect.height() * 1.02 and max_w <= text_rect.width() * 0.98:
+                        break
+                    pt -= 0.5
+                p.setFont(font)
+                p.drawText(text_rect, Qt.AlignCenter, "\n".join(lines))
 
     p.end()
     _PIXMAP_CACHE[cache_key] = pm
@@ -3274,9 +3509,32 @@ def _interstate_crown_local(hw: float, hh: float) -> Tuple[List[Tuple[float, flo
     return pts, div_y, div_x
 
 
-def _shape_vertices_local(shape: str, w: float, h: float, scale_inset: float = 1.0) -> List[Tuple[float, float]]:
-    hw = (w * scale_inset) / 2.0
-    hh = (h * scale_inset) / 2.0
+def _rounded_rect_pts(hw: float, hh: float, r: float, segs: int = 4) -> List[Tuple[float, float]]:
+    r = max(0.0, min(r, hw * 0.45, hh * 0.45))
+    if r <= 1e-6:
+        return [(-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)]
+    pts: List[Tuple[float, float]] = []
+    corners = [
+        (hw - r, -hh + r, -math.pi / 2.0, 0.0),
+        (hw - r,  hh - r,  0.0,           math.pi / 2.0),
+        (-hw + r, hh - r,  math.pi / 2.0, math.pi),
+        (-hw + r, -hh + r, math.pi,       1.5 * math.pi),
+    ]
+    for cx, cy, a0, a1 in corners:
+        for i in range(segs + 1):
+            a = a0 + (a1 - a0) * (i / float(segs))
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return pts
+
+
+def _shape_vertices_local(shape: str, w: float, h: float, scale_inset: float = 1.0,
+                          inset_uor: Optional[float] = None, corner_r_uor: float = 0.0) -> List[Tuple[float, float]]:
+    if inset_uor is not None:
+        hw = max(1e-3, (w / 2.0) - inset_uor)
+        hh = max(1e-3, (h / 2.0) - inset_uor)
+    else:
+        hw = (w * scale_inset) / 2.0
+        hh = (h * scale_inset) / 2.0
 
     if shape == "octagon":
         r = min(hw, hh)
@@ -3286,6 +3544,14 @@ def _shape_vertices_local(shape: str, w: float, h: float, scale_inset: float = 1
             (c, -hh), (-c, -hh), (-r, -c), (-r, c),
         ]
     elif shape == "diamond":
+        if corner_r_uor > 1e-6:
+            # Square rotated 45 deg with exact SHS corner radius
+            side = min(hw, hh) * math.sqrt(2.0)
+            hs = side / 2.0
+            r_eff = max(0.0, corner_r_uor - (inset_uor or 0.0))
+            raw = _rounded_rect_pts(hs, hs, r_eff, segs=4)
+            c45 = math.sqrt(0.5)
+            return [(x * c45 - y * c45, x * c45 + y * c45) for x, y in raw]
         return [(0.0, hh), (hw, 0.0), (0.0, -hh), (-hw, 0.0)]
     elif shape == "yield":
         return [(-hw, hh * 0.90), (hw, hh * 0.90), (0.0, -hh * 0.92)]
@@ -3327,7 +3593,8 @@ def _shape_vertices_local(shape: str, w: float, h: float, scale_inset: float = 1
             (0.0, n),
         ]
     else:  # rect / marker_striped
-        return [(-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)]
+        r_eff = max(0.0, corner_r_uor - (inset_uor or 0.0)) if corner_r_uor > 1e-6 else 0.0
+        return _rounded_rect_pts(hw, hh, r_eff, segs=4)
 
 
 def _apply_shape_style(eeh, stroke_color: int, fill_color: Optional[int], weight: int = 2):
@@ -3363,10 +3630,20 @@ def _resolve_dgn_font(font_spec: Dict):
         try:
             f = DgnFontManager.FindSystemFont(fam, DgnFontFilter.eTrueType)
             if f is not None:
-                is_native_hwy = fam.startswith("Highway ") or fam.startswith("Clearview") or fam.startswith("Roadgeek")
-                # Native Highway 2K/Clearview fonts already encode their series aspect ratio;
-                # fallback Arial/Arial Narrow scales width by the FHWA series width_ratio.
-                w_scale = 1.0 if is_native_hwy else float(font_spec.get("width_ratio", 0.78))
+                is_native_hwy = (
+                    fam.startswith("Highway ")
+                    or fam.startswith("Clearview")
+                    or fam.startswith("Roadgeek")
+                    or fam.startswith("FHWA ")
+                )
+                # Native Highway/FHWA/Clearview fonts already encode their series aspect ratio (1:1).
+                # Arial Narrow is already ~0.82x condensed, so compensate to avoid double-condensing.
+                if is_native_hwy:
+                    w_scale = 1.0
+                elif fam.lower() == "arial narrow":
+                    w_scale = min(1.0, float(font_spec.get("width_ratio", 0.78)) / 0.82)
+                else:
+                    w_scale = float(font_spec.get("width_ratio", 0.78))
                 return f, w_scale
         except Exception:
             pass
@@ -4307,17 +4584,40 @@ def build_sign_cell(
             if sh_layer is not None:
                 NormalCellHeaderHandler.AddChildElement(cell_eeh, sh_layer)
     else:
-        outer_pts = _shape_vertices_local(sign.shape, w_uor, h_uor, 1.0)
-        outer_shape = _create_poly_shape(outer_pts, origin, angle_rad, is3d, dgn_model, border_col, bg_col, weight=2)
-        if outer_shape is not None:
-            NormalCellHeaderHandler.AddChildElement(cell_eeh, outer_shape)
+        margin_in, border_in, radius_in = get_shs_outline_spec(sign)
+        u_scale = uor_per_inch * max(0.05, scale_factor)
+        margin_u = margin_in * u_scale
+        border_u = border_in * u_scale
+        radius_u = radius_in * u_scale
 
-        # 2. Inner MUTCD border outline
-        inner_scale = 0.92 if sign.shape == "shield" else 0.90
-        inner_pts = _shape_vertices_local(sign.shape, w_uor, h_uor, inner_scale)
-        inner_shape = _create_poly_shape(inner_pts, origin, angle_rad, is3d, dgn_model, border_col, None, weight=2)
-        if inner_shape is not None:
-            NormalCellHeaderHandler.AddChildElement(cell_eeh, inner_shape)
+        if sign.shape in ("rect", "diamond", "octagon", "circle"):
+            # Exact FHWA SHS outer plate + exact-width border band (margin_in + border_in + radius_in)
+            outer_pts = _shape_vertices_local(sign.shape, w_uor, h_uor, inset_uor=0.0, corner_r_uor=radius_u)
+            outer_shape = _create_poly_shape(outer_pts, origin, angle_rad, is3d, dgn_model, border_col, bg_col, weight=1)
+            if outer_shape is not None:
+                NormalCellHeaderHandler.AddChildElement(cell_eeh, outer_shape)
+
+            brd_outer_pts = _shape_vertices_local(sign.shape, w_uor, h_uor, inset_uor=margin_u, corner_r_uor=radius_u)
+            brd_outer_shape = _create_poly_shape(brd_outer_pts, origin, angle_rad, is3d, dgn_model, border_col, border_col, weight=0)
+            if brd_outer_shape is not None:
+                NormalCellHeaderHandler.AddChildElement(cell_eeh, brd_outer_shape)
+
+            brd_inner_pts = _shape_vertices_local(sign.shape, w_uor, h_uor, inset_uor=margin_u + border_u, corner_r_uor=radius_u)
+            brd_inner_shape = _create_poly_shape(brd_inner_pts, origin, angle_rad, is3d, dgn_model, bg_col, bg_col, weight=0)
+            if brd_inner_shape is not None:
+                NormalCellHeaderHandler.AddChildElement(cell_eeh, brd_inner_shape)
+        else:
+            outer_pts = _shape_vertices_local(sign.shape, w_uor, h_uor, 1.0)
+            outer_shape = _create_poly_shape(outer_pts, origin, angle_rad, is3d, dgn_model, border_col, bg_col, weight=2)
+            if outer_shape is not None:
+                NormalCellHeaderHandler.AddChildElement(cell_eeh, outer_shape)
+
+            # 2. Inner MUTCD border outline
+            inner_scale = 0.92 if sign.shape == "shield" else 0.90
+            inner_pts = _shape_vertices_local(sign.shape, w_uor, h_uor, inner_scale)
+            inner_shape = _create_poly_shape(inner_pts, origin, angle_rad, is3d, dgn_model, border_col, None, weight=2)
+            if inner_shape is not None:
+                NormalCellHeaderHandler.AddChildElement(cell_eeh, inner_shape)
 
     # 3. Vector MUTCD/VDOT symbol (if applicable)
     sym_drawn = _add_dgn_symbol(
@@ -4336,6 +4636,7 @@ def build_sign_cell(
         # so text can NEVER collide with the symbol or overflow diamond slopes.
         sym = (sign.symbol or "").strip()
         txt_col = _get_dgn_color(COL_BLACK, dgn_file) if sym in ("one_way_left", "one_way_right") else fg_col
+        line_heights = []
 
         if sign.shape == "crossbuck":
             # Official MUTCD R15-1 Crossbuck: "RAIL" / "ROAD" on \ blade (-45°), "CROSSING" on / blade (+45°)
@@ -4388,14 +4689,22 @@ def build_sign_cell(
             # White "DO NOT" above the white bar, "ENTER" below the white bar inside the red circle
             s_min = min(w_uor, h_uor)
             txt_col = _get_dgn_color(COL_WHITE, dgn_file)
-            text_h = s_min * 0.115
+            shs_dne = get_regulatory_text_spec(sign, len(lines))
+            if shs_dne is not None:
+                dne_heights, dne_ser = shs_dne
+                font_spec = FHWA_SERIES_SPECS.get(dne_ser, font_spec)
+                text_h = min(dne_heights[0] * uor_per_inch * max(0.05, scale_factor), s_min * 0.165)
+            else:
+                text_h = s_min * 0.115
             positions = [(0.0, s_min * 0.185), (0.0, -s_min * 0.185)][:len(lines)]
+            line_heights = [text_h] * len(lines)
         elif sym_drawn and sym == "rr":
             # Official MUTCD W10-1: "R" cleanly in left and right quadrants of the X
             s_min = min(w_uor, h_uor)
             text_h = s_min * 0.22
             lines = ["R", "R"]
             positions = [(-s_min * 0.26, 0.0), (s_min * 0.26, 0.0)]
+            line_heights = [text_h] * len(lines)
         elif sym_drawn and sym == "bike_lane_control":
             # White "BIKE / LANE" inside lower half of the left black box
             txt_col = _get_dgn_color(COL_WHITE, dgn_file)
@@ -4405,12 +4714,20 @@ def build_sign_cell(
                 positions = [(bx, -h_uor * 0.10), (bx, -h_uor * 0.24)][:len(lines)]
             else:
                 positions = [(bx, -h_uor * 0.17)]
+            line_heights = [text_h] * len(lines)
         elif sym_drawn and sym in ("one_way_left", "one_way_right"):
             # Black "ONE WAY" centered cleanly inside the wide white arrow shaft
             txt_col = _get_dgn_color(COL_BLACK, dgn_file)
-            text_h = h_uor * 0.30
+            shs_ow = get_regulatory_text_spec(sign, len(lines))
+            if shs_ow is not None:
+                ow_heights, ow_ser = shs_ow
+                font_spec = FHWA_SERIES_SPECS.get(ow_ser, font_spec)
+                text_h = min(ow_heights[0] * uor_per_inch * max(0.05, scale_factor), h_uor * 0.42)
+            else:
+                text_h = h_uor * 0.30
             tx_off = w_uor * 0.12 if sym == "one_way_left" else -w_uor * 0.12
             positions = [(tx_off, 0.0)]
+            line_heights = [text_h] * len(lines)
         elif sym_drawn and sym == "keep_right":
             # Symbol in upper half, "KEEP / RIGHT" in lower half
             text_h, positions = _fit_lines_in_shape(
@@ -4419,6 +4736,7 @@ def build_sign_cell(
                 y_center_override=-h_uor * 0.22,
                 y_min_limit=-h_uor * 0.40,
             )
+            line_heights = [text_h] * len(lines)
         elif sym_drawn and sym in (
             "bike", "bike_passing", "ev_charging", "no_phone", "speed_feedback",
             "truck", "deer",
@@ -4440,11 +4758,51 @@ def build_sign_cell(
                     y_center_override=h_uor * 0.20,
                     y_min_limit=h_uor * 0.04,
                 )
+            line_heights = [text_h] * len(lines)
         else:
-            text_h, positions = _fit_lines_in_shape(sign.shape, w_uor, h_uor, lines, dgn_model, font_spec=font_spec)
+            shs_spec = get_regulatory_text_spec(sign, len(lines))
+            if shs_spec is not None and not sym_drawn:
+                shs_heights_in, shs_series = shs_spec
+                font_spec = FHWA_SERIES_SPECS.get(shs_series, font_spec)
+                w_scale = float(font_spec.get("width_ratio", 0.72))
+                raw_uor = [h_in * uor_per_inch * max(0.05, scale_factor) for h_in in shs_heights_in]
+                # Preserve exact official FHWA SHS letter heights for catalog legends;
+                # only apply the horizontal overflow guard when the user enters a custom legend.
+                is_custom_leg = bool(custom_legend and custom_legend.strip() and custom_legend.strip() != (sign.legend or "").strip())
+                avail_w = w_uor * (0.86 if sign.shape == "octagon" else (0.72 if sign.shape in ("yield", "circle", "diamond") else 0.86))
+                avail_h = h_uor * (0.62 if sign.shape == "yield" else 0.84)
+                line_heights = []
+                for ln, lh in zip(lines, raw_uor):
+                    if is_custom_leg:
+                        est_w = max(1, len(ln)) * lh * w_scale * 0.82
+                        if est_w > avail_w and est_w > 0:
+                            lh = lh * (avail_w / est_w)
+                    line_heights.append(lh)
+                gap_u = min(line_heights) * 0.38 if line_heights else 0.0
+                total_h = sum(line_heights) + gap_u * max(0, len(line_heights) - 1)
+                if total_h > avail_h and total_h > 0:
+                    if is_custom_leg:
+                        k_v = avail_h / total_h
+                        line_heights = [lh * k_v for lh in line_heights]
+                        gap_u *= k_v
+                    elif len(line_heights) > 1:
+                        # Compress inter-line spacing first so official SHS letter heights stay exact
+                        rem_h = avail_h - sum(line_heights)
+                        gap_u = max(0.0, rem_h / float(len(line_heights) - 1))
+                    total_h = sum(line_heights) + gap_u * max(0, len(line_heights) - 1)
+                y_center = h_uor * 0.14 if sign.shape == "yield" else 0.0
+                y_cur = y_center + total_h / 2.0
+                positions = []
+                for lh in line_heights:
+                    positions.append((0.0, y_cur - lh / 2.0))
+                    y_cur -= (lh + gap_u)
+            else:
+                text_h, positions = _fit_lines_in_shape(sign.shape, w_uor, h_uor, lines, dgn_model, font_spec=font_spec)
+                line_heights = [text_h] * len(lines)
 
-        for line, (lx, ly) in zip(lines, positions):
-            t_eeh = _create_text_child(line, lx, ly, origin, angle_rad, text_h, txt_col, dgn_model, font_spec=font_spec)
+        for idx_l, (line, (lx, ly)) in enumerate(zip(lines, positions)):
+            lh = line_heights[idx_l] if idx_l < len(line_heights) else text_h
+            t_eeh = _create_text_child(line, lx, ly, origin, angle_rad, lh, txt_col, dgn_model, font_spec=font_spec)
             if t_eeh is not None:
                 NormalCellHeaderHandler.AddChildElement(cell_eeh, t_eeh)
 
