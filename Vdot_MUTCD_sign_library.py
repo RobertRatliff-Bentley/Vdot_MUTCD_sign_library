@@ -2193,8 +2193,14 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
         return
 
     if sym == "double_arrow_horiz":
-        _draw_arrow(p, QRectF(inner.left(), inner.top(), inner.width() * 0.52, inner.height()), "arrow_left", fg)
-        _draw_arrow(p, QRectF(inner.center().x() - inner.width() * 0.02, inner.top(), inner.width() * 0.52, inner.height()), "arrow_right", fg)
+        if sign.legend:
+            ay = inner.center().y() + inner.height() * 0.04
+            ah = inner.height() * 0.38
+        else:
+            ay = inner.top()
+            ah = inner.height()
+        _draw_arrow(p, QRectF(inner.left(), ay, inner.width() * 0.52, ah), "arrow_left", fg)
+        _draw_arrow(p, QRectF(inner.center().x() - inner.width() * 0.02, ay, inner.width() * 0.52, ah), "arrow_right", fg)
         return
 
     if sym == "double_arrow":
@@ -4112,8 +4118,10 @@ def _add_dgn_symbol(
         return True
 
     if sym == "double_arrow_horiz":
-        _add_poly(_dgn_arrow_pts(-w_uor * 0.19, 0.0, w_uor * 0.42, h_uor * 0.56, "arrow_left"))
-        _add_poly(_dgn_arrow_pts(w_uor * 0.19, 0.0, w_uor * 0.42, h_uor * 0.56, "arrow_right"))
+        dy2 = -h_uor * 0.20 if has_legend else 0.0
+        ah2 = h_uor * 0.32 if has_legend else h_uor * 0.56
+        _add_poly(_dgn_arrow_pts(-w_uor * 0.19, dy2, w_uor * 0.42, ah2, "arrow_left"))
+        _add_poly(_dgn_arrow_pts(w_uor * 0.19, dy2, w_uor * 0.42, ah2, "arrow_right"))
         return True
 
     if sym == "double_arrow":
@@ -4946,7 +4954,7 @@ def build_sign_cell(
             "bike", "bike_passing", "ev_charging", "no_phone", "speed_feedback",
             "truck", "deer",
             "arrow_right", "arrow_left", "arrow_up", "arrow_down",
-            "arrow_diag_up", "arrow_diag_down", "arrow_adv_diag",
+            "arrow_diag_up", "arrow_diag_down", "arrow_adv_diag", "double_arrow_horiz",
             "turn_right", "turn_left", "curve_right", "curve_left",
         ):
             if sign.shape == "diamond":

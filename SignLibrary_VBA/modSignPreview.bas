@@ -685,8 +685,10 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
             DrawFilledPoly hdc, adPts, 3, fgCol, -1, 0
 
         Case "double_arrow_horiz"
-            DrawArrowGdi hdc, cx - sw * 0.20, cy, sw * 0.36, s * 0.30, "left", fgCol
-            DrawArrowGdi hdc, cx + sw * 0.20, cy, sw * 0.36, s * 0.30, "right", fgCol
+            Dim dahY As Double: dahY = IIf(hasLeg, cy + sh * 0.19, cy)
+            Dim dahH As Double: dahH = IIf(hasLeg, sh * 0.30, s * 0.34)
+            DrawArrowGdi hdc, cx - sw * 0.19, dahY, sw * 0.38, dahH, "left", fgCol
+            DrawArrowGdi hdc, cx + sw * 0.19, dahY, sw * 0.38, dahH, "right", fgCol
 
         Case "double_arrow"
             Dim daSgn As Long, daSg As Double
@@ -1411,7 +1413,7 @@ Private Sub DrawSignGraphicOnDC(ByVal hdc As LongPtr, ByRef sDef As SignDef, ByV
                 If symL = "ev_charging" Or symL = "no_phone" Or symL = "bike" Or symL = "bike_lane_control" Or symL = "bike_passing" Or symL = "keep_right" Or symL = "truck" Or symL = "arrow_up" Then
                     ' Symbol at top -> legend in bottom band
                     DrawCenteredTextBox hdc, legTxt, x1 + tPadX, CLng(y2 - sh * 0.38), x2 - tPadX, y2 - tPadY, fgCol, CLng(sh * 0.17), fFace, fWeight, fWidthR
-                ElseIf symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "arrow_adv_diag" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback" Then
+                ElseIf symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "arrow_adv_diag" Or symL = "double_arrow_horiz" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback" Then
                     ' Symbol at bottom -> legend in top band
                     DrawCenteredTextBox hdc, legTxt, x1 + tPadX, y1 + tPadY, x2 - tPadX, CLng(y1 + sh * 0.46), fgCol, CLng(sh * 0.20), fFace, fWeight, fWidthR
                 Else
