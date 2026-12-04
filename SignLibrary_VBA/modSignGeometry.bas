@@ -1094,7 +1094,18 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             AppendElem elems, cnt, MakeTextElem("35", 0#, -h * 0.14, origin, angRad, h * 0.22, colYellow)
 
         Case "truck_green"
-            AppendElem elems, cnt, MakeCircleShape(0#, 0#, s * 0.36, 28, origin, angRad, colGreen, colGreen, False, 4)
+            Dim tgROut As Double, tgRIn As Double, tgK As Long, tgA0 As Double, tgA1 As Double
+            tgROut = s * 0.40: tgRIn = s * 0.315
+            Dim tgX(0 To 3) As Double, tgY(0 To 3) As Double
+            For tgK = 0 To 27
+                tgA0 = (2# * PI_VAL * CDbl(tgK)) / 28#
+                tgA1 = (2# * PI_VAL * CDbl(tgK + 1)) / 28#
+                tgX(0) = tgROut * Cos(tgA0): tgY(0) = tgROut * Sin(tgA0)
+                tgX(1) = tgROut * Cos(tgA1): tgY(1) = tgROut * Sin(tgA1)
+                tgX(2) = tgRIn * Cos(tgA1):  tgY(2) = tgRIn * Sin(tgA1)
+                tgX(3) = tgRIn * Cos(tgA0):  tgY(3) = tgRIn * Sin(tgA0)
+                AppendElem elems, cnt, MakePolyShape(tgX, tgY, 4, origin, angRad, colGreen, colGreen, True, 0)
+            Next tgK
             AppendElem elems, cnt, MakeRectShape(-s * 0.08, s * 0.02, s * 0.28, s * 0.16, origin, angRad, colBlack, colBlack, True, 0)
             AppendElem elems, cnt, MakeRectShape(s * 0.14, -s * 0.01, s * 0.12, s * 0.12, origin, angRad, colBlack, colBlack, True, 0)
             AppendElem elems, cnt, MakeCircleShape(-s * 0.14, -s * 0.09, s * 0.05, 12, origin, angRad, colBlack, colBlack, True, 0)
