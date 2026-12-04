@@ -359,6 +359,22 @@ Private Sub DrawRectGdi(ByVal hdc As LongPtr, ByVal rx As Double, ByVal ry As Do
     DrawFilledPoly hdc, pts, 4, fillCol, -1, 0
 End Sub
 
+Private Sub DrawBarGdi(ByVal hdc As LongPtr, ByVal x0 As Double, ByVal y0 As Double, _
+                       ByVal x1 As Double, ByVal y1 As Double, ByVal barW As Double, ByVal fillCol As Long)
+    Dim dx As Double, dy As Double, ln As Double, nx As Double, ny As Double
+    dx = x1 - x0: dy = y1 - y0
+    ln = Sqr(dx * dx + dy * dy)
+    If ln < 0.0001 Then Exit Sub
+    nx = -dy / ln * (barW * 0.5)
+    ny = dx / ln * (barW * 0.5)
+    Dim pts(0 To 3) As POINTAPI
+    pts(0).x = CLng(x0 + nx): pts(0).y = CLng(y0 + ny)
+    pts(1).x = CLng(x1 + nx): pts(1).y = CLng(y1 + ny)
+    pts(2).x = CLng(x1 - nx): pts(2).y = CLng(y1 - ny)
+    pts(3).x = CLng(x0 - nx): pts(3).y = CLng(y0 - ny)
+    DrawFilledPoly hdc, pts, 4, fillCol, -1, 0
+End Sub
+
 Private Sub DrawArrowGdi(ByVal hdc As LongPtr, ByVal ax As Double, ByVal ay As Double, _
                          ByVal aw As Double, ByVal ah As Double, ByVal dirName As String, ByVal col As Long)
     Dim pts(0 To 6) As POINTAPI
@@ -596,25 +612,28 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
             Next bDegP
 
         Case "cross_road", "crossroad"
-            DrawThickLine hdc, CLng(cx), CLng(cy - s * 0.28), CLng(cx), CLng(cy + s * 0.28), fgCol, CLng(s * 0.09)
-            DrawThickLine hdc, CLng(cx - s * 0.28), CLng(cy), CLng(cx + s * 0.28), CLng(cy), fgCol, CLng(s * 0.09)
+            DrawBarGdi hdc, cx, cy - s * 0.32, cx, cy + s * 0.32, s * 0.11, fgCol
+            DrawBarGdi hdc, cx - s * 0.32, cy, cx + s * 0.32, cy, s * 0.11, fgCol
 
         Case "t_intersection", "t_inter"
-            DrawThickLine hdc, CLng(cx - s * 0.28), CLng(cy - s * 0.12), CLng(cx + s * 0.28), CLng(cy - s * 0.12), fgCol, CLng(s * 0.09)
-            DrawThickLine hdc, CLng(cx), CLng(cy - s * 0.12), CLng(cx), CLng(cy + s * 0.28), fgCol, CLng(s * 0.09)
+            ' Official MUTCD W2-4: top bar & stem kept well inside diamond border (matches DGN drawing)
+            DrawBarGdi hdc, cx - s * 0.21, cy - s * 0.10, cx + s * 0.21, cy - s * 0.10, s * 0.10, fgCol
+            DrawBarGdi hdc, cx, cy - s * 0.10, cx, cy + s * 0.25, s * 0.10, fgCol
 
         Case "y_intersection"
-            DrawThickLine hdc, CLng(cx), CLng(cy + s * 0.28), CLng(cx), CLng(cy + s * 0.02), fgCol, CLng(s * 0.09)
-            DrawThickLine hdc, CLng(cx), CLng(cy + s * 0.02), CLng(cx - s * 0.22), CLng(cy - s * 0.24), fgCol, CLng(s * 0.09)
-            DrawThickLine hdc, CLng(cx), CLng(cy + s * 0.02), CLng(cx + s * 0.22), CLng(cy - s * 0.24), fgCol, CLng(s * 0.09)
+            ' Official MUTCD W2-5: stem + symmetric 45-deg branches kept well inside diamond border (matches DGN drawing)
+            DrawBarGdi hdc, cx, cy + s * 0.26, cx, cy + s * 0.01, s * 0.10, fgCol
+            DrawBarGdi hdc, cx, cy + s * 0.01, cx - s * 0.165, cy - s * 0.165, s * 0.095, fgCol
+            DrawBarGdi hdc, cx, cy + s * 0.01, cx + s * 0.165, cy - s * 0.165, s * 0.095, fgCol
+            DrawFilledCircle hdc, CLng(cx), CLng(cy + s * 0.01), CLng(s * 0.052), fgCol, -1, 0
 
         Case "side_road"
-            DrawThickLine hdc, CLng(cx - s * 0.06), CLng(cy - s * 0.23), CLng(cx - s * 0.06), CLng(cy + s * 0.23), fgCol, CLng(s * 0.085)
-            DrawThickLine hdc, CLng(cx - s * 0.06), CLng(cy), CLng(cx + s * 0.22), CLng(cy), fgCol, CLng(s * 0.085)
+            DrawBarGdi hdc, cx - s * 0.06, cy - s * 0.24, cx - s * 0.06, cy + s * 0.24, s * 0.095, fgCol
+            DrawBarGdi hdc, cx - s * 0.06, cy, cx + s * 0.23, cy, s * 0.095, fgCol
 
         Case "side_road_acute"
-            DrawThickLine hdc, CLng(cx - s * 0.07), CLng(cy - s * 0.23), CLng(cx - s * 0.07), CLng(cy + s * 0.23), fgCol, CLng(s * 0.085)
-            DrawThickLine hdc, CLng(cx - s * 0.07), CLng(cy + s * 0.04), CLng(cx + s * 0.17), CLng(cy - s * 0.15), fgCol, CLng(s * 0.085)
+            DrawBarGdi hdc, cx - s * 0.07, cy - s * 0.24, cx - s * 0.07, cy + s * 0.24, s * 0.095, fgCol
+            DrawBarGdi hdc, cx - s * 0.07, cy + s * 0.04, cx + s * 0.17, cy - s * 0.15, s * 0.095, fgCol
 
         Case "arrow_right"
             DrawArrowGdi hdc, cx, IIf(hasLeg, cy + sh * 0.14, cy), sw * 0.62, s * 0.34, "right", fgCol
@@ -636,10 +655,16 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
             DrawArrowGdi hdc, cx + sw * 0.20, cy, sw * 0.36, s * 0.30, "right", fgCol
 
         Case "double_arrow"
-            DrawThickLine hdc, CLng(cx), CLng(cy - s * 0.20), CLng(cx - s * 0.22), CLng(cy + s * 0.16), fgCol, CLng(s * 0.08)
-            DrawThickLine hdc, CLng(cx), CLng(cy - s * 0.20), CLng(cx + s * 0.22), CLng(cy + s * 0.16), fgCol, CLng(s * 0.08)
-            DrawArrowGdi hdc, cx - s * 0.22, cy + s * 0.18, s * 0.18, s * 0.18, "down", fgCol
-            DrawArrowGdi hdc, cx + s * 0.22, cy + s * 0.18, s * 0.18, s * 0.18, "down", fgCol
+            Dim daSgn As Long, daSg As Double
+            Dim daH(0 To 2) As POINTAPI
+            For daSgn = -1 To 1 Step 2
+                daSg = CDbl(daSgn)
+                DrawBarGdi hdc, cx + daSg * s * 0.03, cy - s * 0.13, cx + daSg * s * 0.145, cy + s * 0.07, s * 0.072, fgCol
+                daH(0).x = CLng(cx + daSg * s * 0.205): daH(0).y = CLng(cy + s * 0.165)
+                daH(1).x = CLng(cx + daSg * s * 0.065): daH(1).y = CLng(cy + s * 0.135)
+                daH(2).x = CLng(cx + daSg * s * 0.215): daH(2).y = CLng(cy + s * 0.025)
+                DrawFilledPoly hdc, daH, 3, fgCol, -1, 0
+            Next daSgn
 
         Case "turn_left", "turn_right"
             Dim td As Double: td = IIf(InStr(1, symL, "right") > 0, 1#, -1#)

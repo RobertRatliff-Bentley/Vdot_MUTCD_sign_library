@@ -2258,14 +2258,14 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
 
     if sym in ("cross_road", "side_road", "t_intersection", "y_intersection"):
         p.save()
-        pen = QPen(fg, max(2.0, s * 0.13), Qt.SolidLine, Qt.FlatCap)
+        pen = QPen(fg, max(2.0, s * 0.105), Qt.SolidLine, Qt.FlatCap)
         p.setPen(pen)
         if sym == "cross_road":
-            p.drawLine(QPointF(cx, cy - s * 0.30), QPointF(cx, cy + s * 0.30))
-            p.drawLine(QPointF(cx - s * 0.30, cy), QPointF(cx + s * 0.30, cy))
+            p.drawLine(QPointF(cx, cy - s * 0.32), QPointF(cx, cy + s * 0.32))
+            p.drawLine(QPointF(cx - s * 0.32, cy), QPointF(cx + s * 0.32, cy))
         elif sym == "side_road":
-            p.drawLine(QPointF(cx - s * 0.05, cy - s * 0.30), QPointF(cx - s * 0.05, cy + s * 0.30))
-            p.drawLine(QPointF(cx - s * 0.05, cy), QPointF(cx + s * 0.28, cy))
+            p.drawLine(QPointF(cx - s * 0.06, cy - s * 0.24), QPointF(cx - s * 0.06, cy + s * 0.24))
+            p.drawLine(QPointF(cx - s * 0.06, cy), QPointF(cx + s * 0.23, cy))
         elif sym == "t_intersection":
             p.drawLine(QPointF(cx, cy - s * 0.10), QPointF(cx, cy + s * 0.25))
             p.drawLine(QPointF(cx - s * 0.21, cy - s * 0.10), QPointF(cx + s * 0.21, cy - s * 0.10))
@@ -2273,6 +2273,9 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
             p.drawLine(QPointF(cx, cy + s * 0.01), QPointF(cx, cy + s * 0.26))
             p.drawLine(QPointF(cx, cy + s * 0.01), QPointF(cx - s * 0.165, cy - s * 0.165))
             p.drawLine(QPointF(cx, cy + s * 0.01), QPointF(cx + s * 0.165, cy - s * 0.165))
+            p.setPen(Qt.NoPen)
+            p.setBrush(fg)
+            p.drawEllipse(QPointF(cx, cy + s * 0.01), s * 0.052, s * 0.052)
         p.restore()
         return
 
