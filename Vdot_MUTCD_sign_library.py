@@ -3953,43 +3953,77 @@ def _create_text_child(text_str: str, lx: float, ly: float, origin, angle_rad: f
     spec = font_spec or FHWA_SERIES_SPECS["D"]
     font, w_scale = _resolve_dgn_font(spec)
     text_w = text_h * w_scale
-    size = DPoint2d(text_w, text_h)
-    run_props = RunProperties.Create(font, size, model)
-    try:
-        run_props.SetColor(color_idx)
-    except Exception:
-        pass
-    tb = TextBlock(tb_props, para_props, run_props, model)
-    tb.AppendText(text_str)
-    # If the real MicroStation TrueType text exceeds the inner plate span, compress ONLY
-    # text width so exact FHWA SHS letter height is preserved with zero border overflow.
-    if max_width_uor > 0.0:
+
+    def _make_eeh(tw: float, th: float, ux: float, uy: float, uz: float, rot: float):
+        rp = RunProperties.Create(font, DPoint2d(tw, th), model)
         try:
-            rng = tb.GetNominalRange()
+            rp.SetColor(color_idx)
+        except Exception:
+            pass
+        tb_loc = TextBlock(tb_props, para_props, rp, model)
+        tb_loc.AppendText(text_str)
+        tb_loc.SetUserOrigin(DPoint3d(ux, uy, uz))
+        if abs(rot) > 1e-6:
+            try:
+                tb_loc.SetOrientation(RotMatrix.FromAxisAndRotationAngle(2, rot))
+            except Exception:
+                pass
+        eh_loc = EditElementHandle()
+        if TextElemHandler.CreateElement(eh_loc, None, tb_loc) != TextBlockToElementResult.eTEXTBLOCK_TO_ELEMENT_RESULT_Success:
+            return None
+        return eh_loc
+
+    def _calc_range(eh_loc):
+        try:
+            rng = DRange3d()
+            dh = eh_loc.GetDisplayHandler()
+            if dh is not None and dh.CalcElementRange(eh_loc, rng, None) == BentleyStatus.eSUCCESS:
+                return rng
+        except Exception:
+            pass
+        return None
+
+    # Probe unrotated at (0,0,0) to measure real rendered TrueType width and center offset
+    # (MicroStation TextBlock can render wider & right-shifted when text_w < text_h).
+    dx_fix, dy_fix = 0.0, 0.0
+    probe = _make_eeh(text_w, text_h, 0.0, 0.0, 0.0, 0.0)
+    if probe is not None:
+        rng = _calc_range(probe)
+        if rng is not None:
             actual_w = float(rng.high.x - rng.low.x)
-            if actual_w > max_width_uor and actual_w > 1e-6:
-                text_w = text_w * (max_width_uor / actual_w)
-                run_props = RunProperties.Create(font, DPoint2d(text_w, text_h), model)
-                try:
-                    run_props.SetColor(color_idx)
-                except Exception:
-                    pass
-                tb = TextBlock(tb_props, para_props, run_props, model)
-                tb.AppendText(text_str)
-        except Exception:
-            pass
-    pt = _rotate_pt(lx, ly, angle_rad, origin.x, origin.y, origin.z)
-    tb.SetUserOrigin(pt)
-    tot_rot = angle_rad + extra_rot_rad
-    if abs(tot_rot) > 1e-6:
-        try:
-            rm = RotMatrix.FromAxisAndRotationAngle(2, tot_rot)
-            tb.SetOrientation(rm)
-        except Exception:
-            pass
-    eeh = EditElementHandle()
-    status = TextElemHandler.CreateElement(eeh, None, tb)
-    if status != TextBlockToElementResult.eTEXTBLOCK_TO_ELEMENT_RESULT_Success:
+            if max_width_uor > 0.0 and actual_w > max_width_uor and actual_w > 1e-6:
+                ratio = max_width_uor / actual_w
+                text_w = text_w * ratio
+                if text_h > 1e-6 and (text_w / text_h) < 0.52:
+                    text_h = text_w / 0.52
+                probe2 = _make_eeh(text_w, text_h, 0.0, 0.0, 0.0, 0.0)
+                if probe2 is not None:
+                    rng2 = _calc_range(probe2)
+                    if rng2 is not None:
+                        rng = rng2
+                        actual_w2 = float(rng.high.x - rng.low.x)
+                        if actual_w2 > max_width_uor and actual_w2 > 1e-6:
+                            r2 = (max_width_uor / actual_w2) * 0.98
+                            text_w *= r2
+                            text_h *= r2
+                            probe3 = _make_eeh(text_w, text_h, 0.0, 0.0, 0.0, 0.0)
+                            if probe3 is not None:
+                                rng3 = _calc_range(probe3)
+                                if rng3 is not None:
+                                    rng = rng3
+            dx_fix = -0.5 * float(rng.low.x + rng.high.x)
+            dy_fix = -0.5 * float(rng.low.y + rng.high.y)
+
+    # Rotate local center compensation by extra_rot_rad, then place at rotated (lx, ly)
+    if abs(extra_rot_rad) > 1e-6:
+        ce_r, se_r = math.cos(extra_rot_rad), math.sin(extra_rot_rad)
+        fx = dx_fix * ce_r - dy_fix * se_r
+        fy = dx_fix * se_r + dy_fix * ce_r
+    else:
+        fx, fy = dx_fix, dy_fix
+    pt = _rotate_pt(lx + fx, ly + fy, angle_rad, origin.x, origin.y, origin.z)
+    eeh = _make_eeh(text_w, text_h, pt.x, pt.y, pt.z, angle_rad + extra_rot_rad)
+    if eeh is None:
         return None
     props = ElementPropertiesSetter()
     props.SetColor(color_idx)
@@ -5328,17 +5362,17 @@ def build_sign_cell(
             # Compute exact clear horizontal span at this line's Y so width never overflows the border
             if sign.shape == "diamond":
                 frac_y = min(0.72, (abs(ly) + lh * 0.45) / max(1e-6, h_uor * 0.5))
-                line_max_w = clear_w * max(0.24, 1.0 - frac_y) * 0.92
+                line_max_w = clear_w * max(0.24, 1.0 - frac_y) * 0.88
             elif sign.shape == "yield":
-                line_max_w = w_uor * 0.42
+                line_max_w = w_uor * 0.40
             elif sign.shape == "circle":
                 r_c = clear_w * 0.5
                 y_c = min(r_c * 0.92, abs(ly) + lh * 0.35)
-                line_max_w = 2.0 * math.sqrt(max(0.0, r_c * r_c - y_c * y_c)) * 0.92
+                line_max_w = 2.0 * math.sqrt(max(0.0, r_c * r_c - y_c * y_c)) * 0.88
             elif sign.shape == "octagon":
-                line_max_w = clear_w * 0.92
+                line_max_w = clear_w * 0.88
             else:
-                line_max_w = clear_w * 0.94
+                line_max_w = clear_w * 0.86
             t_eeh = _create_text_child(
                 line, lx, ly, origin, angle_rad, lh, txt_col, dgn_model,
                 font_spec=font_spec, max_width_uor=line_max_w,

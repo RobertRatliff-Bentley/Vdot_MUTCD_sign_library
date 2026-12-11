@@ -436,22 +436,33 @@ Private Function MakeTextElem(ByVal txt As String, ByVal lx As Double, ByVal ly 
     If Not fnt Is Nothing Then Set ts.Font = fnt
     te.TextStyle = ts
 
-    ' Measure real MicroStation TrueType width unrotated; if it exceeds maxW, compress ONLY
-    ' ts.Width so exact FHWA SHS letter height is preserved with zero border overflow.
+    ' Measure real MicroStation TrueType width unrotated; if it exceeds maxW, scale to fit
+    ' cleanly inside the inner border and re-center in case TrueType width scaling shifted origin.
     If maxW > 0# Then
+        Dim fitMaxW As Double: fitMaxW = maxW * 0.92
         Dim actualW As Double
         actualW = te.Range.High.X - te.Range.Low.X
-        If actualW > maxW And actualW > 0.000001 Then
+        If actualW > fitMaxW And actualW > 0.000001 Then
             Set ts = te.TextStyle
-            ts.Width = ts.Width * (maxW / actualW)
+            ts.Width = ts.Width * (fitMaxW / actualW)
+            If ts.Height > 0.000001 And (ts.Width / ts.Height) < 0.52 Then
+                ts.Height = ts.Width / 0.52
+            End If
             te.TextStyle = ts
         End If
     End If
 
+    Dim curCx As Double, curCy As Double, adjPt As Point3d
+    curCx = 0.5 * (te.Range.Low.X + te.Range.High.X)
+    curCy = 0.5 * (te.Range.Low.Y + te.Range.High.Y)
+    adjPt = pt
+    adjPt.X = pt.X + (pt.X - curCx)
+    adjPt.Y = pt.Y + (pt.Y - curCy)
+    te.Origin = adjPt
+
     If Abs(angRad + extraRotRad) > 0.000001 Then
         te.RotateAboutZ pt, angRad + extraRotRad
     End If
-    te.Origin = pt
     te.Color = colIdx
     Set MakeTextElem = te
 End Function
