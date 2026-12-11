@@ -54,11 +54,25 @@ Private Function MakePolyShape(ByRef xs() As Double, ByRef ys() As Double, ByVal
                                Optional ByVal doFill As Boolean = True, _
                                Optional ByVal lineWeight As Long = 2) As ShapeElement
     Dim pts() As Point3d
-    Dim i As Long
+    Dim i As Long, j As Long
+    Dim area2 As Double
+    area2 = 0#
+    If nPts >= 3 Then
+        For i = 0 To nPts - 1
+            j = (i + 1) Mod nPts
+            area2 = area2 + (xs(i) * ys(j) - xs(j) * ys(i))
+        Next i
+    End If
     ReDim pts(0 To nPts - 1)
-    For i = 0 To nPts - 1
-        pts(i) = RotPt(xs(i), ys(i), angRad, origin)
-    Next i
+    If area2 < 0# Then
+        For i = 0 To nPts - 1
+            pts(i) = RotPt(xs(nPts - 1 - i), ys(nPts - 1 - i), angRad, origin)
+        Next i
+    Else
+        For i = 0 To nPts - 1
+            pts(i) = RotPt(xs(i), ys(i), angRad, origin)
+        Next i
+    End If
     Dim shp As ShapeElement
     Set shp = CreateShapeElement1(Nothing, pts, IIf(doFill, msdFillModeFilled, msdFillModeNotFilled))
     shp.Color = strokeCol

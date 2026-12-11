@@ -2601,15 +2601,23 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
         elif sym == "no_left":
             _draw_symbol_inner_turn(p, cx, cy, s * 0.75, fg, flip=True)
         elif sym == "no_u":
-            pen = QPen(fg, max(2.0, s * 0.09), Qt.SolidLine, Qt.FlatCap)
+            pen = QPen(fg, max(2.0, s * 0.085), Qt.SolidLine, Qt.FlatCap)
             p.setPen(pen)
             p.setBrush(Qt.NoBrush)
+            r_u = s * 0.11
             path = QPainterPath()
-            path.moveTo(cx + s * 0.12, cy + s * 0.20)
-            path.lineTo(cx + s * 0.12, cy - s * 0.08)
-            path.arcTo(QRectF(cx - s * 0.12, cy - s * 0.20, s * 0.24, s * 0.24), 0, 180)
-            path.lineTo(cx - s * 0.12, cy + s * 0.15)
+            path.moveTo(cx + r_u, cy + s * 0.20)
+            path.lineTo(cx + r_u, cy - s * 0.05)
+            path.arcTo(QRectF(cx - r_u, cy - s * 0.05 - r_u, r_u * 2.0, r_u * 2.0), 0, 180)
+            path.lineTo(cx - r_u, cy + s * 0.09)
             p.drawPath(path)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(fg))
+            p.drawPolygon(QPolygonF([
+                QPointF(cx - r_u, cy + s * 0.22),
+                QPointF(cx - r_u - s * 0.10, cy + s * 0.07),
+                QPointF(cx - r_u + s * 0.10, cy + s * 0.07),
+            ]))
         elif sym == "no_trucks":
             _draw_truck(p, QRectF(cx - s * 0.28, cy - s * 0.20, s * 0.56, s * 0.40), fg)
         elif sym == "no_bike":
@@ -3063,19 +3071,22 @@ def _draw_symbol_inner_turn(p: QPainter, cx: float, cy: float, s: float, fg: QCo
     p.translate(cx, cy)
     if flip:
         p.scale(-1, 1)
-    pen = QPen(fg, max(2.0, s * 0.11), Qt.SolidLine, Qt.FlatCap, Qt.RoundJoin)
+    pen = QPen(fg, max(2.0, s * 0.105), Qt.SolidLine, Qt.FlatCap, Qt.RoundJoin)
     p.setPen(pen)
+    p.setBrush(Qt.NoBrush)
+    r_arc = s * 0.11
     path = QPainterPath()
-    path.moveTo(-s * 0.12, s * 0.26)
-    path.lineTo(-s * 0.12, -s * 0.08)
-    path.lineTo(s * 0.16, -s * 0.08)
+    path.moveTo(-s * 0.10, s * 0.27)
+    path.lineTo(-s * 0.10, -s * 0.08 + r_arc)
+    path.arcTo(QRectF(-s * 0.10, -s * 0.08, r_arc * 2.0, r_arc * 2.0), 180, -90)
+    path.lineTo(s * 0.15, -s * 0.08)
     p.drawPath(path)
     p.setPen(Qt.NoPen)
     p.setBrush(QBrush(fg))
     p.drawPolygon(QPolygonF([
-        QPointF(s * 0.30, -s * 0.08),
-        QPointF(s * 0.10, -s * 0.20),
-        QPointF(s * 0.10, s * 0.04),
+        QPointF(s * 0.31, -s * 0.08),
+        QPointF(s * 0.10, -s * 0.21),
+        QPointF(s * 0.10, s * 0.05),
     ]))
     p.restore()
 
@@ -3882,6 +3893,16 @@ def _apply_shape_style(eeh, stroke_color: int, fill_color: Optional[int], weight
 
 def _create_poly_shape(pts_local: List[Tuple[float, float]], origin, angle_rad: float,
                        is3d: bool, dgn_model, stroke_color: int, fill_color: Optional[int], weight: int = 2):
+    # Enforce CCW (+Z normal) winding so mirrored/flipped shapes are never backface-culled in 3D views
+    if len(pts_local) >= 3:
+        area2 = 0.0
+        n_p = len(pts_local)
+        for i in range(n_p):
+            x1, y1 = pts_local[i]
+            x2, y2 = pts_local[(i + 1) % n_p]
+            area2 += (x1 * y2 - x2 * y1)
+        if area2 < 0.0:
+            pts_local = list(reversed(pts_local))
     arr = DPoint3dArray()
     for lx, ly in pts_local:
         arr.append(_rotate_pt(lx, ly, angle_rad, origin.x, origin.y, origin.z))
@@ -4589,22 +4610,28 @@ def _add_dgn_symbol(
     if sym in ("no_left", "no_right", "no_u", "no_parking", "no_trucks", "no_bike", "no_ped"):
         if sym in ("no_right", "no_left"):
             flip = -1.0 if sym == "no_left" else 1.0
-            t = s * 0.09
-            _add_path([
-                (flip * (-s * 0.09), -s * 0.20),
-                (flip * (-s * 0.09), s * 0.06),
-                (flip * (s * 0.12), s * 0.06),
-            ], t)
-            _add_poly([(flip * s * 0.23, s * 0.06), (flip * s * 0.07, s * 0.16), (flip * s * 0.07, -s * 0.04)])
+            t = s * 0.075
+            r_arc = s * 0.075
+            cx_a = flip * (-s * 0.07 + r_arc)
+            cy_a = s * 0.06 - r_arc
+            pts_turn = [(flip * (-s * 0.07), -s * 0.21)]
+            for k in range(7):
+                ang = math.pi - (k / 6.0) * (math.pi * 0.5)
+                pts_turn.append((cx_a + flip * r_arc * math.cos(ang), cy_a + r_arc * math.sin(ang)))
+            pts_turn.append((flip * s * 0.11, s * 0.06))
+            _add_path(pts_turn, t)
+            _add_poly([(flip * s * 0.24, s * 0.06), (flip * s * 0.08, s * 0.16), (flip * s * 0.08, -s * 0.04)])
         elif sym == "no_u":
-            t = s * 0.08
-            _add_path([
-                (s * 0.10, -s * 0.18),
-                (s * 0.10, s * 0.08),
-                (-s * 0.10, s * 0.08),
-                (-s * 0.10, -s * 0.08),
-            ], t)
-            _add_poly([(-s * 0.10, -s * 0.20), (-s * 0.19, -s * 0.06), (-s * 0.01, -s * 0.06)])
+            t = s * 0.075
+            r_u = s * 0.105
+            cy_u = s * 0.055
+            pts_u = [(r_u, -s * 0.20)]
+            for k in range(13):
+                ang = (k / 12.0) * math.pi
+                pts_u.append((r_u * math.cos(ang), cy_u + r_u * math.sin(ang)))
+            pts_u.append((-r_u, -s * 0.09))
+            _add_path(pts_u, t)
+            _add_poly([(-r_u, -s * 0.22), (-r_u - s * 0.095, -s * 0.07), (-r_u + s * 0.095, -s * 0.07)])
         elif sym == "no_trucks":
             _add_truck(0.0, 0.0, s * 0.48, s * 0.34, col=fg_col)
         elif sym == "no_bike":
