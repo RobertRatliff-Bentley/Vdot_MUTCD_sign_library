@@ -827,11 +827,19 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
             ' Shield crowns and classic U.S. Route shield cutouts are drawn directly in Case "shield"
 
         Case "wheelchair"
-            DrawFilledCircle hdc, CLng(cx - s * 0.06), CLng(cy + s * 0.12), CLng(s * 0.18), -1, fgCol, CLng(s * 0.07)
-            DrawFilledCircle hdc, CLng(cx - s * 0.06), CLng(cy - s * 0.22), CLng(s * 0.07), fgCol, -1, 0
-            DrawThickLine hdc, CLng(cx - s * 0.06), CLng(cy - s * 0.14), CLng(cx - s * 0.06), CLng(cy + s * 0.02), fgCol, CLng(s * 0.07)
-            DrawThickLine hdc, CLng(cx - s * 0.06), CLng(cy + s * 0.02), CLng(cx + s * 0.16), CLng(cy + s * 0.02), fgCol, CLng(s * 0.07)
-            DrawThickLine hdc, CLng(cx + s * 0.16), CLng(cy + s * 0.02), CLng(cx + s * 0.22), CLng(cy + s * 0.22), fgCol, CLng(s * 0.07)
+            Dim wcHasLeg As Boolean: wcHasLeg = (Len(Trim$(sDef.Legend)) > 0)
+            Dim wcCy As Double: wcCy = IIf(wcHasLeg, cy + sh * 0.19, cy)
+            Dim wcS As Double: wcS = IIf(wcHasLeg, s * 0.62, s)
+            Dim wcCol As Long: wcCol = fgCol
+            If wcHasLeg Then
+                DrawRectGdi hdc, cx, wcCy, wcS * 0.92, wcS * 0.92, RGB(0, 63, 135)
+                wcCol = RGB(255, 255, 255)
+            End If
+            DrawFilledCircle hdc, CLng(cx - wcS * 0.06), CLng(wcCy + wcS * 0.12), CLng(wcS * 0.18), -1, wcCol, CLng(wcS * 0.07)
+            DrawFilledCircle hdc, CLng(cx - wcS * 0.06), CLng(wcCy - wcS * 0.22), CLng(wcS * 0.07), wcCol, -1, 0
+            DrawThickLine hdc, CLng(cx - wcS * 0.06), CLng(wcCy - wcS * 0.14), CLng(cx - wcS * 0.06), CLng(wcCy + wcS * 0.02), wcCol, CLng(wcS * 0.07)
+            DrawThickLine hdc, CLng(cx - wcS * 0.06), CLng(wcCy + wcS * 0.02), CLng(cx + wcS * 0.16), CLng(wcCy + wcS * 0.02), wcCol, CLng(wcS * 0.07)
+            DrawThickLine hdc, CLng(cx + wcS * 0.16), CLng(wcCy + wcS * 0.02), CLng(cx + wcS * 0.22), CLng(wcCy + wcS * 0.22), wcCol, CLng(wcS * 0.07)
 
         Case "restroom"
             DrawThickLine hdc, CLng(cx), CLng(cy - s * 0.28), CLng(cx), CLng(cy + s * 0.28), fgCol, CLng(s * 0.04)
@@ -1431,7 +1439,7 @@ Private Sub DrawSignGraphicOnDC(ByVal hdc As LongPtr, ByRef sDef As SignDef, ByV
                 If symL = "ev_charging" Or symL = "no_phone" Or symL = "bike" Or symL = "bike_lane_control" Or symL = "bike_passing" Or symL = "keep_right" Or symL = "keep_left" Or symL = "no_parking_top" Or symL = "truck" Or symL = "arrow_up" Then
                     ' Symbol at top -> legend in bottom band
                     DrawCenteredTextBox hdc, legTxt, x1 + tPadX, CLng(y2 - sh * 0.38), x2 - tPadX, y2 - tPadY, fgCol, CLng(sh * 0.17), fFace, fWeight, fWidthR
-                ElseIf symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "arrow_adv_diag" Or symL = "double_arrow_horiz" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback" Then
+                ElseIf symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "arrow_adv_diag" Or symL = "double_arrow_horiz" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback" Or symL = "wheelchair" Then
                     ' Symbol at bottom -> legend in top band
                     DrawCenteredTextBox hdc, legTxt, x1 + tPadX, y1 + tPadY, x2 - tPadX, CLng(y1 + sh * 0.46), fgCol, CLng(sh * 0.20), fFace, fWeight, fWidthR
                 Else

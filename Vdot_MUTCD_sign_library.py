@@ -3026,15 +3026,24 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
 
     if sym == "wheelchair":
         p.save()
-        p.setPen(QPen(fg, max(2.0, s * 0.08), Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        has_leg = bool((sign.legend or "").strip())
+        cy_w = rect.top() + rect.height() * 0.69 if has_leg else cy
+        sw = s * 0.62 if has_leg else s
+        w_fg = fg
+        if has_leg:
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(QColor(COL_BLUE)))
+            p.drawRoundedRect(QRectF(cx - sw * 0.46, cy_w - sw * 0.46, sw * 0.92, sw * 0.92), sw * 0.08, sw * 0.08)
+            w_fg = QColor(COL_WHITE)
+        p.setPen(QPen(w_fg, max(2.0, sw * 0.08), Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
         p.setBrush(Qt.NoBrush)
-        p.drawEllipse(QPointF(cx - s * 0.08, cy + s * 0.14), s * 0.20, s * 0.20)
-        p.drawLine(QPointF(cx - s * 0.08, cy - s * 0.18), QPointF(cx - s * 0.08, cy + s * 0.06))
-        p.drawLine(QPointF(cx - s * 0.08, cy + s * 0.06), QPointF(cx + s * 0.18, cy + s * 0.06))
-        p.drawLine(QPointF(cx + s * 0.18, cy + s * 0.06), QPointF(cx + s * 0.26, cy + s * 0.30))
+        p.drawEllipse(QPointF(cx - sw * 0.08, cy_w + sw * 0.14), sw * 0.20, sw * 0.20)
+        p.drawLine(QPointF(cx - sw * 0.08, cy_w - sw * 0.18), QPointF(cx - sw * 0.08, cy_w + sw * 0.06))
+        p.drawLine(QPointF(cx - sw * 0.08, cy_w + sw * 0.06), QPointF(cx + sw * 0.18, cy_w + sw * 0.06))
+        p.drawLine(QPointF(cx + sw * 0.18, cy_w + sw * 0.06), QPointF(cx + sw * 0.26, cy_w + sw * 0.30))
         p.setPen(Qt.NoPen)
-        p.setBrush(QBrush(fg))
-        p.drawEllipse(QPointF(cx - s * 0.08, cy - s * 0.30), s * 0.08, s * 0.08)
+        p.setBrush(QBrush(w_fg))
+        p.drawEllipse(QPointF(cx - sw * 0.08, cy_w - sw * 0.30), sw * 0.08, sw * 0.08)
         p.restore()
         return
 
@@ -4931,7 +4940,7 @@ def _add_dgn_symbol(
         w_col = fg_col
         if has_leg:
             col_blue = _get_dgn_color(COL_BLUE, dgn_file)
-            _add_poly(_dgn_rounded_rect_pts(0.0, cy_w, sw * 0.92, sw * 0.92, sw * 0.08), fill_c=col_blue)
+            _add_poly(_dgn_rect_pts(0.0, cy_w, sw * 0.92, sw * 0.92), fill_c=col_blue)
             w_col = col_white
         _add_ring(-sw * 0.06, cy_w - sw * 0.12, sw * 0.18, sw * 0.12, col=w_col, segs=20)
         _add_poly(_dgn_circle_pts(-sw * 0.06, cy_w + sw * 0.24, sw * 0.065, 12), fill_c=w_col)
