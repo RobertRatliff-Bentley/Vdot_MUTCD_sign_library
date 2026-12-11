@@ -1242,8 +1242,8 @@ def build_sign_catalog() -> List[SignDefinition]:
         _reg("R3-8", "Advance Intersection Lane Control (2-Lane)", "LEFT ONLY\nTHRU", 30, 30, sec="2B.22", kw="lane control"),
         _reg("R3-8a", "Advance Intersection Lane Control (3-Lane)", "LEFT ONLY\nLEFT/THRU\nTHRU ONLY", 48, 30, sec="2B.22", kw="lane control"),
         _reg("R3-8b", "Advance Intersection Lane Control (3-Lane All Only)", "LEFT ONLY\nTHRU ONLY\nRIGHT ONLY", 48, 30, sec="2B.22", kw="lane control"),
-        _reg("R3-9a", "Two-Way Left Turn Only (Overhead)", "ONLY", 30, 36, symbol="two_way", sec="2B.24", kw="center turn lane"),
-        _reg("R3-9b", "Two-Way Left Turn Only (Post-Mounted)", "CENTER\nLANE\nONLY", 24, 36, symbol="two_way", sec="2B.24", kw="center turn lane"),
+        _reg("R3-9a", "Two-Way Left Turn Only (Overhead)", "ONLY", 30, 36, symbol="two_way_left_only", sec="2B.24", kw="center turn lane"),
+        _reg("R3-9b", "Two-Way Left Turn Only (Post-Mounted)", "CENTER\nLANE\nONLY", 24, 36, symbol="two_way_left_center", sec="2B.24", kw="center turn lane"),
         _reg("R3-9d", "Reversible Lane Control (Time)", "CENTER LANE\n7-9 AM\n4-6 PM", 36, 48, sec="2B.26", kw="reversible lane"),
         _reg("R3-9f", "Do Not Use Center Lane", "DO NOT\nUSE\nCENTER\nLANE", 36, 48, sec="2B.26", kw="reversible lane"),
         _reg("R3-9g", "End Reverse Lane", "END\nREVERSE\nLANE\n400 FEET", 48, 36, sec="2B.26", kw="reversible lane"),
@@ -2535,6 +2535,50 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
         _draw_arrow(p, QRectF(cx, cy - s * 0.32, s * 0.32, s * 0.64), "arrow_up", fg)
         return
 
+    if sym in ("two_way_left_only", "two_way_left_center"):
+        # Official MUTCD R3-9a / R3-9b: two interlocking opposing 90-deg curved left-turn arrows
+        p.save()
+        if sym == "two_way_left_only":
+            y_mid = cy - h * 0.14
+            bh = h * 0.44
+        else:
+            y_mid = cy + h * 0.015
+            bh = h * 0.32
+        bw = w * 0.72
+        sw_t = max(2.2, min(bw * 0.11, bh * 0.19))
+        r_arc = min(bw * 0.18, bh * 0.28)
+        # Upper arrow: starts top-left going down, curves right to right-pointing arrowhead
+        ux0 = cx - bw * 0.14
+        uy0 = y_mid - bh * 0.46
+        uy_h = y_mid - bh * 0.14
+        ux_tip = cx + bw * 0.46
+        ux_base = ux_tip - bw * 0.18
+        p1 = QPainterPath(QPointF(ux0, uy0))
+        p1.lineTo(ux0, uy_h - r_arc)
+        p1.quadTo(QPointF(ux0, uy_h), QPointF(ux0 + r_arc, uy_h))
+        p1.lineTo(ux_base, uy_h)
+        # Lower arrow: starts bottom-right going up, curves left to left-pointing arrowhead
+        lx0 = cx + bw * 0.14
+        ly0 = y_mid + bh * 0.46
+        ly_h = y_mid + bh * 0.14
+        lx_tip = cx - bw * 0.46
+        lx_base = lx_tip + bw * 0.18
+        p2 = QPainterPath(QPointF(lx0, ly0))
+        p2.lineTo(lx0, ly_h + r_arc)
+        p2.quadTo(QPointF(lx0, ly_h), QPointF(lx0 - r_arc, ly_h))
+        p2.lineTo(lx_base, ly_h)
+        p.setPen(QPen(fg, sw_t, Qt.SolidLine, Qt.FlatCap, Qt.RoundJoin))
+        p.setBrush(Qt.NoBrush)
+        p.drawPath(p1)
+        p.drawPath(p2)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QBrush(fg))
+        hh = sw_t * 1.35
+        p.drawPolygon(QPolygonF([QPointF(ux_tip, uy_h), QPointF(ux_base - sw_t * 0.2, uy_h - hh), QPointF(ux_base - sw_t * 0.2, uy_h + hh)]))
+        p.drawPolygon(QPolygonF([QPointF(lx_tip, ly_h), QPointF(lx_base + sw_t * 0.2, ly_h - hh), QPointF(lx_base + sw_t * 0.2, ly_h + hh)]))
+        p.restore()
+        return
+
     if sym in ("divided_hwy", "divided_hwy_ends"):
         p.save()
         p.setPen(Qt.NoPen)
@@ -3621,8 +3665,21 @@ def render_sign_pixmap(
         if sign.symbol == "speed_feedback":
             legend_text = legend_text.split("\n")[0]
             text_rect = QRectF(inner.left(), inner.top(), inner.width(), inner.height() * 0.50)
-        elif sign.symbol in ("keep_right", "keep_left", "no_parking_top"):
+        elif sign.symbol in ("keep_right", "keep_left", "no_parking_top", "two_way_left_only"):
             text_rect = QRectF(inner.left(), inner.center().y() + inner.height() * 0.04, inner.width(), inner.height() * 0.44)
+        elif sign.symbol == "two_way_left_center":
+            # Split CENTER / LANE at top and ONLY at bottom around middle curved arrows
+            p.save()
+            p.setPen(QPen(fg))
+            fam_tw = resolve_qt_font_family(font_spec)
+            f_top = QFont(fam_tw, max(6, int(inner.height() * 0.105)), QFont.Bold)
+            p.setFont(f_top)
+            p.drawText(QRectF(inner.left(), inner.top() + inner.height() * 0.02, inner.width(), inner.height() * 0.30),
+                       Qt.AlignCenter, "CENTER\nLANE")
+            p.drawText(QRectF(inner.left(), inner.bottom() - inner.height() * 0.26, inner.width(), inner.height() * 0.24),
+                       Qt.AlignCenter, "ONLY")
+            p.restore()
+            legend_text = ""
         elif sign.symbol == "low_clearance":
             text_rect = QRectF(inner.left(), inner.center().y() - inner.height() * 0.22, inner.width(), inner.height() * 0.44)
         elif sign.symbol == "one_way_left":
@@ -4668,6 +4725,46 @@ def _add_dgn_symbol(
         _add_poly(_dgn_arrow_pts(s * 0.16, 0.0, s * 0.30, s * 0.60, "arrow_up"))
         return True
 
+    if sym in ("two_way_left_only", "two_way_left_center"):
+        # Official MUTCD R3-9a / R3-9b: two interlocking opposing 90-deg curved left-turn arrows
+        if sym == "two_way_left_only":
+            y_mid = h_uor * 0.15
+            bh = h_uor * 0.44
+        else:
+            y_mid = -h_uor * 0.015
+            bh = h_uor * 0.32
+        bw = w_uor * 0.72
+        sw_t = min(bw * 0.11, bh * 0.19)
+        r_arc = min(bw * 0.18, bh * 0.28)
+        # Upper arrow: starts top-left going down, curves smoothly right to right-pointing arrowhead
+        ux0 = -bw * 0.14
+        uy0 = y_mid + bh * 0.46
+        uy_h = y_mid + bh * 0.14
+        ux_tip = bw * 0.46
+        ux_base = ux_tip - bw * 0.18
+        u_pts = [(ux0, uy0), (ux0, uy_h + r_arc)]
+        for k in range(1, 10):
+            ang = math.radians(180.0 + 90.0 * (k / 9.0))  # 180 -> 270 deg around (ux0 + r_arc, uy_h + r_arc)
+            u_pts.append((ux0 + r_arc + r_arc * math.cos(ang), uy_h + r_arc + r_arc * math.sin(ang)))
+        u_pts.append((ux_base, uy_h))
+        _add_path(u_pts, sw_t)
+        hh = sw_t * 1.35
+        _add_poly([(ux_tip, uy_h), (ux_base - sw_t * 0.2, uy_h + hh), (ux_base - sw_t * 0.2, uy_h - hh)])
+        # Lower arrow: starts bottom-right going up, curves smoothly left to left-pointing arrowhead
+        lx0 = bw * 0.14
+        ly0 = y_mid - bh * 0.46
+        ly_h = y_mid - bh * 0.14
+        lx_tip = -bw * 0.46
+        lx_base = lx_tip + bw * 0.18
+        l_pts = [(lx0, ly0), (lx0, ly_h - r_arc)]
+        for k in range(1, 10):
+            ang = math.radians(0.0 + 90.0 * (k / 9.0))  # 0 -> 90 deg around (lx0 - r_arc, ly_h - r_arc)
+            l_pts.append((lx0 - r_arc + r_arc * math.cos(ang), ly_h - r_arc + r_arc * math.sin(ang)))
+        l_pts.append((lx_base, ly_h))
+        _add_path(l_pts, sw_t)
+        _add_poly([(lx_tip, ly_h), (lx_base + sw_t * 0.2, ly_h - hh), (lx_base + sw_t * 0.2, ly_h + hh)])
+        return True
+
     if sym == "two_way_3lane":
         _add_poly(_dgn_arrow_pts(-s * 0.24, 0.0, s * 0.22, s * 0.56, "arrow_down"))
         _add_poly(_dgn_arrow_pts(0.0, 0.0, s * 0.22, s * 0.56, "arrow_down"))
@@ -5431,15 +5528,21 @@ def build_sign_cell(
             tx_off = w_uor * 0.12 if sym == "one_way_left" else -w_uor * 0.12
             positions = [(tx_off, 0.0)]
             line_heights = [text_h] * len(lines)
-        elif sym_drawn and sym in ("keep_right", "keep_left", "no_parking_top"):
+        elif sym_drawn and sym in ("keep_right", "keep_left", "no_parking_top", "two_way_left_only"):
             # Symbol in upper half, text in lower half
             text_h, positions = _fit_lines_in_shape(
                 sign.shape, w_uor, h_uor, lines, dgn_model,
                 font_spec=font_spec,
-                y_center_override=-h_uor * 0.24,
+                y_center_override=-h_uor * 0.26,
                 y_min_limit=-h_uor * 0.42,
             )
             line_heights = [text_h] * len(lines)
+        elif sym_drawn and sym == "two_way_left_center" and len(lines) >= 3:
+            # R3-9b: top lines (CENTER / LANE) above middle curved arrows, last line (ONLY) below
+            th_c = h_uor * 0.105
+            positions = [(0.0, h_uor * 0.355), (0.0, h_uor * 0.225), (0.0, -h_uor * 0.315)]
+            line_heights = [th_c, th_c, h_uor * 0.115]
+            lines = lines[:3]
         elif sym_drawn and sym in (
             "bike", "bike_passing", "ev_charging", "no_phone", "speed_feedback",
             "truck", "deer", "wheelchair",

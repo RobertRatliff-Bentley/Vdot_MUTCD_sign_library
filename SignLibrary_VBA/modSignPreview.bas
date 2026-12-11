@@ -800,6 +800,62 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
             DrawArrowGdi hdc, cx - s * 0.14, cy, s * 0.15, s * 0.44, "down", fgCol
             DrawArrowGdi hdc, cx + s * 0.14, cy, s * 0.15, s * 0.44, "up", fgCol
 
+        Case "two_way_left_only", "two_way_left_center"
+            Dim twYmP As Double, twBhP As Double, twBwP As Double, twTP As Double, twRP As Double
+            If symL = "two_way_left_only" Then
+                twYmP = cy - sh * 0.14: twBhP = sh * 0.44
+            Else
+                twYmP = cy + sh * 0.015: twBhP = sh * 0.32
+            End If
+            twBwP = sw * 0.72
+            twTP = twBwP * 0.11: If twBhP * 0.19 < twTP Then twTP = twBhP * 0.19
+            twRP = twBwP * 0.18: If twBhP * 0.28 < twRP Then twRP = twBhP * 0.28
+            Dim twWP As Long: twWP = CLng(twTP): If twWP < 2 Then twWP = 2
+            Dim twHhP As Double: twHhP = twTP * 1.35
+            ' Upper arrow
+            Dim uX0P As Double: uX0P = cx - twBwP * 0.14
+            Dim uY0P As Double: uY0P = twYmP - twBhP * 0.46
+            Dim uYhP As Double: uYhP = twYmP - twBhP * 0.14
+            Dim uXtP As Double: uXtP = cx + twBwP * 0.46
+            Dim uXbP As Double: uXbP = uXtP - twBwP * 0.18
+            DrawThickLine hdc, CLng(uX0P), CLng(uY0P), CLng(uX0P), CLng(uYhP - twRP), fgCol, twWP
+            Dim twPxP As Double, twPyP As Double, twNxP As Double, twNyP As Double, twkP As Long
+            twPxP = uX0P: twPyP = uYhP - twRP
+            For twkP = 1 To 8
+                Dim tA1 As Double: tA1 = 3.14159265358979 - (1.5707963267949) * (CDbl(twkP) / 8#)
+                twNxP = uX0P + twRP + twRP * Cos(tA1)
+                twNyP = uYhP - twRP + twRP * Sin(tA1)
+                DrawThickLine hdc, CLng(twPxP), CLng(twPyP), CLng(twNxP), CLng(twNyP), fgCol, twWP
+                twPxP = twNxP: twPyP = twNyP
+            Next twkP
+            DrawThickLine hdc, CLng(uX0P + twRP), CLng(uYhP), CLng(uXbP), CLng(uYhP), fgCol, twWP
+            Dim uHp(0 To 2) As POINTAPI
+            uHp(0).x = CLng(uXtP): uHp(0).y = CLng(uYhP)
+            uHp(1).x = CLng(uXbP - twTP * 0.2): uHp(1).y = CLng(uYhP - twHhP)
+            uHp(2).x = CLng(uXbP - twTP * 0.2): uHp(2).y = CLng(uYhP + twHhP)
+            DrawFilledPoly hdc, uHp, 3, fgCol, -1, 0
+            ' Lower arrow
+            Dim lX0P As Double: lX0P = cx + twBwP * 0.14
+            Dim lY0P As Double: lY0P = twYmP + twBhP * 0.46
+            Dim lYhP As Double: lYhP = twYmP + twBhP * 0.14
+            Dim lXtP As Double: lXtP = cx - twBwP * 0.46
+            Dim lXbP As Double: lXbP = lXtP + twBwP * 0.18
+            DrawThickLine hdc, CLng(lX0P), CLng(lY0P), CLng(lX0P), CLng(lYhP + twRP), fgCol, twWP
+            twPxP = lX0P: twPyP = lYhP + twRP
+            For twkP = 1 To 8
+                Dim tA2 As Double: tA2 = -(1.5707963267949) * (CDbl(twkP) / 8#)
+                twNxP = lX0P - twRP + twRP * Cos(tA2)
+                twNyP = lYhP + twRP + twRP * Sin(tA2)
+                DrawThickLine hdc, CLng(twPxP), CLng(twPyP), CLng(twNxP), CLng(twNyP), fgCol, twWP
+                twPxP = twNxP: twPyP = twNyP
+            Next twkP
+            DrawThickLine hdc, CLng(lX0P - twRP), CLng(lYhP), CLng(lXbP), CLng(lYhP), fgCol, twWP
+            Dim lHp(0 To 2) As POINTAPI
+            lHp(0).x = CLng(lXtP): lHp(0).y = CLng(lYhP)
+            lHp(1).x = CLng(lXbP + twTP * 0.2): lHp(1).y = CLng(lYhP - twHhP)
+            lHp(2).x = CLng(lXbP + twTP * 0.2): lHp(2).y = CLng(lYhP + twHhP)
+            DrawFilledPoly hdc, lHp, 3, fgCol, -1, 0
+
         Case "two_way_3lane", "two_way_3lane_r"
             DrawArrowGdi hdc, cx - s * 0.16, cy, s * 0.12, s * 0.34, "down", fgCol
             DrawArrowGdi hdc, cx, cy, s * 0.12, s * 0.46, IIf(symL = "two_way_3lane_r", "up", "down"), fgCol
@@ -1464,9 +1520,12 @@ Private Sub DrawSignGraphicOnDC(ByVal hdc As LongPtr, ByRef sDef As SignDef, ByV
         End If
         If Not skipText Then
             If hasSym Then
-                If symL = "ev_charging" Or symL = "no_phone" Or symL = "bike" Or symL = "bike_lane_control" Or symL = "bike_passing" Or symL = "keep_right" Or symL = "keep_left" Or symL = "no_parking_top" Or symL = "truck" Or symL = "arrow_up" Then
+                If symL = "ev_charging" Or symL = "no_phone" Or symL = "bike" Or symL = "bike_lane_control" Or symL = "bike_passing" Or symL = "keep_right" Or symL = "keep_left" Or symL = "no_parking_top" Or symL = "two_way_left_only" Or symL = "truck" Or symL = "arrow_up" Then
                     ' Symbol at top -> legend in bottom band
                     DrawCenteredTextBox hdc, legTxt, x1 + tPadX, CLng(y2 - sh * 0.38), x2 - tPadX, y2 - tPadY, fgCol, CLng(sh * 0.17), fFace, fWeight, fWidthR
+                ElseIf symL = "two_way_left_center" Then
+                    DrawCenteredTextBox hdc, "CENTER" & vbLf & "LANE", x1 + tPadX, y1 + tPadY, x2 - tPadX, CLng(y1 + sh * 0.36), fgCol, CLng(sh * 0.13), fFace, fWeight, fWidthR
+                    DrawCenteredTextBox hdc, "ONLY", x1 + tPadX, CLng(y2 - sh * 0.28), x2 - tPadX, y2 - tPadY, fgCol, CLng(sh * 0.14), fFace, fWeight, fWidthR
                 ElseIf symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "arrow_adv_diag" Or symL = "double_arrow_horiz" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback" Or symL = "wheelchair" Then
                     ' Symbol at bottom -> legend in top band
                     DrawCenteredTextBox hdc, legTxt, x1 + tPadX, y1 + tPadY, x2 - tPadX, CLng(y1 + sh * 0.46), fgCol, CLng(sh * 0.20), fFace, fWeight, fWidthR

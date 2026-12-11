@@ -1161,6 +1161,62 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             AppendElem elems, cnt, MakeArrowShape(-s * 0.14, 0#, s * 0.15, s * 0.46, "arrow_down", origin, angRad, fgCol)
             AppendElem elems, cnt, MakeArrowShape(s * 0.14, 0#, s * 0.15, s * 0.46, "arrow_up", origin, angRad, fgCol)
 
+        Case "two_way_left_only", "two_way_left_center"
+            ' Official MUTCD R3-9a / R3-9b: two interlocking opposing 90-deg curved left-turn arrows
+            Dim twYm As Double, twBh As Double, twBw As Double, twT As Double, twR As Double
+            If sym = "two_way_left_only" Then
+                twYm = h * 0.15: twBh = h * 0.44
+            Else
+                twYm = -h * 0.015: twBh = h * 0.32
+            End If
+            twBw = w * 0.72
+            twT = twBw * 0.11: If twBh * 0.19 < twT Then twT = twBh * 0.19
+            twR = twBw * 0.18: If twBh * 0.28 < twR Then twR = twBh * 0.28
+            Dim twHh As Double: twHh = twT * 1.35
+            ' Upper arrow: top-left down -> curves right -> right arrowhead
+            Dim uX0 As Double: uX0 = -twBw * 0.14
+            Dim uY0 As Double: uY0 = twYm + twBh * 0.46
+            Dim uYh As Double: uYh = twYm + twBh * 0.14
+            Dim uXtip As Double: uXtip = twBw * 0.46
+            Dim uXbase As Double: uXbase = uXtip - twBw * 0.18
+            AppendElem elems, cnt, MakeBarShape(uX0, uY0, uX0, uYh + twR, twT, origin, angRad, fgCol)
+            Dim twPx As Double, twPy As Double, twNx As Double, twNy As Double, twk As Long
+            twPx = uX0: twPy = uYh + twR
+            For twk = 1 To 8
+                Dim twAng As Double: twAng = PI + (PI / 2#) * (CDbl(twk) / 8#)
+                twNx = uX0 + twR + twR * Cos(twAng)
+                twNy = uYh + twR + twR * Sin(twAng)
+                AppendElem elems, cnt, MakeBarShape(twPx, twPy, twNx, twNy, twT, origin, angRad, fgCol)
+                twPx = twNx: twPy = twNy
+            Next twk
+            AppendElem elems, cnt, MakeBarShape(uX0 + twR, uYh, uXbase, uYh, twT, origin, angRad, fgCol)
+            Dim uHx(0 To 2) As Double, uHy(0 To 2) As Double
+            uHx(0) = uXtip: uHy(0) = uYh
+            uHx(1) = uXbase - twT * 0.2: uHy(1) = uYh + twHh
+            uHx(2) = uXbase - twT * 0.2: uHy(2) = uYh - twHh
+            AppendElem elems, cnt, MakePolyShape(uHx, uHy, 3, origin, angRad, fgCol, fgCol, True, 0)
+            ' Lower arrow: bottom-right up -> curves left -> left arrowhead
+            Dim lX0 As Double: lX0 = twBw * 0.14
+            Dim lY0 As Double: lY0 = twYm - twBh * 0.46
+            Dim lYh As Double: lYh = twYm - twBh * 0.14
+            Dim lXtip As Double: lXtip = -twBw * 0.46
+            Dim lXbase As Double: lXbase = lXtip + twBw * 0.18
+            AppendElem elems, cnt, MakeBarShape(lX0, lY0, lX0, lYh - twR, twT, origin, angRad, fgCol)
+            twPx = lX0: twPy = lYh - twR
+            For twk = 1 To 8
+                Dim twAng2 As Double: twAng2 = (PI / 2#) * (CDbl(twk) / 8#)
+                twNx = lX0 - twR + twR * Cos(twAng2)
+                twNy = lYh - twR + twR * Sin(twAng2)
+                AppendElem elems, cnt, MakeBarShape(twPx, twPy, twNx, twNy, twT, origin, angRad, fgCol)
+                twPx = twNx: twPy = twNy
+            Next twk
+            AppendElem elems, cnt, MakeBarShape(lX0 - twR, lYh, lXbase, lYh, twT, origin, angRad, fgCol)
+            Dim lHx(0 To 2) As Double, lHy(0 To 2) As Double
+            lHx(0) = lXtip: lHy(0) = lYh
+            lHx(1) = lXbase + twT * 0.2: lHy(1) = lYh - twHh
+            lHx(2) = lXbase + twT * 0.2: lHy(2) = lYh + twHh
+            AppendElem elems, cnt, MakePolyShape(lHx, lHy, 3, origin, angRad, fgCol, fgCol, True, 0)
+
         Case "two_way_3lane", "two_way_3lane_r"
             AppendElem elems, cnt, MakeArrowShape(-s * 0.16, 0#, s * 0.12, s * 0.34, "arrow_down", origin, angRad, fgCol)
             AppendElem elems, cnt, MakeArrowShape(0#, 0#, s * 0.12, s * 0.46, IIf(sym = "two_way_3lane_r", "arrow_up", "arrow_down"), origin, angRad, fgCol)
@@ -2378,10 +2434,18 @@ Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
                 ElseIf sym = "hm_green" Or sym = "hm_no" Or sym = "no_parking" Then
                     ' Fit HM / P cleanly inside the inner diameter (0.63*s) of the filled ring
                     zoneH = sMin * 0.35: yCenter = 0#: widthFrac = 0.44
+                ElseIf sym = "two_way_left_center" And nL >= 3 Then
+                    Dim twcMIn As Double, twcBIn As Double, twcRIn As Double
+                    GetShsOutlineSpec sDef, twcMIn, twcBIn, twcRIn
+                    Dim twcMaxW As Double: twcMaxW = (w - 2# * (twcMIn + twcBIn) * unitPerIn) * 0.88
+                    AppendElem elems, cnt, MakeTextElem(lns(0), 0#, h * 0.355, origin, angRad, h * 0.105, fgCol, 0#, serName, twcMaxW)
+                    AppendElem elems, cnt, MakeTextElem(lns(1), 0#, h * 0.225, origin, angRad, h * 0.105, fgCol, 0#, serName, twcMaxW)
+                    AppendElem elems, cnt, MakeTextElem(lns(2), 0#, -h * 0.315, origin, angRad, h * 0.115, fgCol, 0#, serName, twcMaxW)
+                    GoTo DoneSignText
                 ElseIf Len(sym) > 0 And sym <> "interstate" And sym <> "us_route" And sym <> "low_clearance" Then
-                    If sym = "keep_right" Or sym = "keep_left" Or sym = "no_parking_top" Or sym = "ev_charging" Or sym = "no_phone" Or sym = "bike" Or sym = "bike_lane_control" Or sym = "bike_passing" Then
+                    If sym = "keep_right" Or sym = "keep_left" Or sym = "no_parking_top" Or sym = "two_way_left_only" Or sym = "ev_charging" Or sym = "no_phone" Or sym = "bike" Or sym = "bike_lane_control" Or sym = "bike_passing" Then
                         zoneH = h * IIf(LCase$(sDef.Shape) = "diamond", 0.26, 0.34)
-                        yCenter = -h * IIf(LCase$(sDef.Shape) = "diamond", 0.18, 0.24)
+                        yCenter = -h * IIf(LCase$(sDef.Shape) = "diamond", 0.18, 0.26)
                     ElseIf sym = "speed_feedback" Then
                         zoneH = h * 0.28: yCenter = h * 0.26
                     Else
@@ -2449,6 +2513,7 @@ Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
             End If
         End If
     End If
+DoneSignText:
 
     ' Draw prohibition diagonal slash OVER the text for R14-3 (hm_no) and R8-3 (no_parking)
     If sym = "hm_no" Or sym = "no_parking" Then
