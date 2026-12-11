@@ -1214,6 +1214,148 @@ def build_sign_catalog() -> List[SignDefinition]:
              symbol="no_phone", accent=COL_RED,
              sec="2B.72", fw="48 x 60", kw="11th edition distracted driving cell phone", ed="11th Ed. New"),
 
+        # --- Additional FHWA Regulatory Signs (regulatory.pdf, non-metric) ---
+        _reg("R1-2a", "To Oncoming Traffic (Plaque)", "TO\nONCOMING\nTRAFFIC", 24, 18, sec="2B.08", kw="yield plaque"),
+        _reg("R1-3", "4-Way (Plaque)", "4-WAY", 18, 6, bg=COL_RED, fg=COL_WHITE, border=COL_WHITE, sec="2B.05", kw="stop plaque"),
+        _reg("R1-5L", "Yield Here to Pedestrians (Left)", "YIELD\nHERE TO\nPEDESTRIANS", 18, 18, sec="2B.11", kw="crosswalk ped"),
+        _reg("R1-5R", "Yield Here to Pedestrians (Right)", "YIELD\nHERE TO\nPEDESTRIANS", 18, 18, sec="2B.11", kw="crosswalk ped"),
+        _reg("R1-5aL", "Yield Here to Pedestrians (Left, Vertical)", "YIELD\nHERE TO\nPEDESTRIANS", 18, 24, sec="2B.11", kw="crosswalk ped"),
+        _reg("R1-5aR", "Yield Here to Pedestrians (Right, Vertical)", "YIELD\nHERE TO\nPEDESTRIANS", 18, 24, sec="2B.11", kw="crosswalk ped"),
+        _reg("R1-6", "In-Street Pedestrian Crossing (Yield)", "STATE LAW\nYIELD TO\nPEDESTRIANS\nWITHIN\nCROSSWALK", 12, 36, sec="2B.12", kw="in-street ped crosswalk"),
+        _reg("R1-6a", "In-Street Pedestrian Crossing (Stop)", "STATE LAW\nSTOP FOR\nPEDESTRIANS\nWITHIN\nCROSSWALK", 12, 36, sec="2B.12", kw="in-street ped crosswalk"),
+        _reg("R2-2", "Truck Speed Limit", "TRUCKS\n40", 24, 24, sec="2B.14", kw="speed mph"),
+        _reg("R2-3", "Night Speed Limit", "NIGHT\n45", 24, 24, bg=COL_BLACK, fg=COL_WHITE, border=COL_WHITE, sec="2B.15", kw="speed mph night"),
+        _reg("R2-4", "Minimum Speed Limit", "MINIMUM\nSPEED\n40", 24, 30, sec="2B.16", kw="speed mph"),
+        _reg("R2-4a", "Combined Speed Limit", "SPEED\nLIMIT\n55\nMINIMUM\n40", 24, 48, sec="2B.16", kw="speed mph minimum"),
+        _reg("R3-1a", "No Right Turn Across Tracks (Blank-Out)", "NO RIGHT\nTURN\nACROSS\nTRACKS", 24, 30, sec="8B.08", kw="railroad light rail"),
+        _reg("R3-2a", "No Left Turn Across Tracks (Blank-Out)", "NO LEFT\nTURN\nACROSS\nTRACKS", 24, 30, sec="8B.08", kw="railroad light rail"),
+        _reg("R3-3", "No Turns", "NO\nTURNS", 24, 24, sec="2B.18", kw="prohibition"),
+        _reg("R3-6L", "Optional Movement Lane (Left/Thru)", "LEFT\nOR THRU", 30, 36, symbol="arrow_left", sec="2B.21", kw="lane control"),
+        _reg("R3-6R", "Optional Movement Lane (Right/Thru)", "RIGHT\nOR THRU", 30, 36, symbol="arrow_right", sec="2B.21", kw="lane control"),
+        _reg("R3-5a", "Straight Through Only", "ONLY", 30, 36, symbol="arrow_up", sec="2B.19", kw="mandatory lane"),
+        _reg("R3-5b", "Left Lane (Plaque)", "LEFT LANE", 30, 12, sec="2B.19", kw="lane plaque"),
+        _reg("R3-5c", "HOV 2+ (Plaque)", "HOV 2+", 30, 12, sec="2B.19", kw="lane plaque"),
+        _reg("R3-5d", "Taxi Lane (Plaque)", "TAXI LANE", 30, 12, sec="2B.19", kw="lane plaque"),
+        _reg("R3-5e", "Center Lane (Plaque)", "CENTER LANE", 30, 12, sec="2B.19", kw="lane plaque"),
+        _reg("R3-5f", "Right Lane (Plaque)", "RIGHT LANE", 30, 12, sec="2B.19", kw="lane plaque"),
+        _reg("R3-5g", "Bus Lane (Plaque)", "BUS LANE", 30, 12, sec="2B.19", kw="lane plaque"),
+        _reg("R3-8", "Advance Intersection Lane Control (2-Lane)", "LEFT ONLY\nTHRU", 30, 30, sec="2B.22", kw="lane control"),
+        _reg("R3-8a", "Advance Intersection Lane Control (3-Lane)", "LEFT ONLY\nLEFT/THRU\nTHRU ONLY", 48, 30, sec="2B.22", kw="lane control"),
+        _reg("R3-8b", "Advance Intersection Lane Control (3-Lane All Only)", "LEFT ONLY\nTHRU ONLY\nRIGHT ONLY", 48, 30, sec="2B.22", kw="lane control"),
+        _reg("R3-9a", "Two-Way Left Turn Only (Overhead)", "ONLY", 30, 36, symbol="two_way", sec="2B.24", kw="center turn lane"),
+        _reg("R3-9b", "Two-Way Left Turn Only (Post-Mounted)", "CENTER\nLANE\nONLY", 24, 36, symbol="two_way", sec="2B.24", kw="center turn lane"),
+        _reg("R3-9d", "Reversible Lane Control (Time)", "CENTER LANE\n7-9 AM\n4-6 PM", 36, 48, sec="2B.26", kw="reversible lane"),
+        _reg("R3-9f", "Do Not Use Center Lane", "DO NOT\nUSE\nCENTER\nLANE", 36, 48, sec="2B.26", kw="reversible lane"),
+        _reg("R3-9g", "End Reverse Lane", "END\nREVERSE\nLANE\n400 FEET", 48, 36, sec="2B.26", kw="reversible lane"),
+        _reg("R3-9h", "Begin Reverse Lane", "BEGIN\nREVERSE\nLANE\n400 FEET", 48, 36, sec="2B.26", kw="reversible lane"),
+        _reg("R3-9i", "End Reverse Lane (Overhead)", "END\nREVERSE\nLANE\nONLY", 36, 48, sec="2B.26", kw="reversible lane"),
+        _reg("R3-10", "Preferential Lane Ahead (HOV 2+)", "HOV 2+\nONLY\nAHEAD", 30, 42, sec="2G.03", kw="hov preferential"),
+        _reg("R3-10a", "Preferential Lane Ahead (Bus)", "BUS\nLANE\nAHEAD", 30, 42, sec="2G.03", kw="bus preferential"),
+        _reg("R3-10b", "Preferential Lane Ahead (HOV 2+ Time)", "HOV 2+\nONLY\n6AM-9AM\nMON-FRI", 30, 42, sec="2G.03", kw="hov preferential"),
+        _reg("R3-11", "Preferential Lane (HOV 2+ Only)", "HOV 2+\nONLY\n24 HOURS", 30, 42, sec="2G.03", kw="hov preferential"),
+        _reg("R3-11a", "Preferential Lane (Bus Only)", "BUSES\nONLY", 30, 42, sec="2G.03", kw="bus preferential"),
+        _reg("R3-11b", "Preferential Lane (HOV 2+ Left Lane)", "LEFT LANE\nHOV 2+\nONLY", 30, 42, sec="2G.03", kw="hov preferential"),
+        _reg("R3-11c", "Preferential Lane (HOV 2+ Right Lane)", "RIGHT LANE\nHOV 2+\nONLY", 30, 42, sec="2G.03", kw="hov preferential"),
+        _reg("R3-12", "Preferential Lane Ends (HOV 2+)", "HOV 2+\nLANE\nENDS", 30, 42, sec="2G.07", kw="hov ends"),
+        _reg("R3-12a", "Preferential Lane Ends (HOV 1/2 Mile)", "HOV\nLANE\nENDS\n1/2 MILE", 30, 42, sec="2G.07", kw="hov ends"),
+        _reg("R3-12b", "Preferential Lane Ends (HOV)", "HOV\nLANE\nENDS", 30, 42, sec="2G.07", kw="hov ends"),
+        _reg("R3-13", "Preferential Lane Ahead (Overhead HOV 2+)", "HOV 2+\nONLY\nAHEAD", 66, 36, sec="2G.04", kw="hov overhead"),
+        _reg("R3-13a", "Preferential Lane Ahead (Overhead HOV 2+ Time)", "HOV 2+\nONLY\n6AM-9AM MON-FRI", 66, 36, sec="2G.04", kw="hov overhead"),
+        _reg("R3-14", "Preferential Lane Operation (Overhead HOV 2+)", "HOV 2+\nONLY\n6AM-9AM\nMON-FRI", 72, 60, sec="2G.05", kw="hov overhead"),
+        _reg("R3-14a", "Preferential Lane Operation (Overhead Buses)", "BUSES AND\nHOV 2+\nONLY", 72, 60, sec="2G.05", kw="hov overhead"),
+        _reg("R3-14b", "Preferential Lane Operation (Overhead Schedule)", "HOV 2+\n6AM-9AM\nMON-FRI", 72, 60, sec="2G.05", kw="hov overhead"),
+        _reg("R3-15", "Preferential Lane Ends (Overhead HOV)", "HOV\nLANE\nENDS", 66, 36, sec="2G.07", kw="hov overhead"),
+        _reg("R3-15a", "Preferential Lane Ends (Overhead HOV 1/2 Mile)", "HOV\nLANE\nENDS 1/2 MILE", 66, 36, sec="2G.07", kw="hov overhead"),
+        _reg("R3-17", "Bike Lane", "BIKE LANE", 30, 24, symbol="bike", sec="9B.04", kw="bicycle lane"),
+        _reg("R3-17a", "Bike Lane Ahead (Plaque)", "AHEAD", 30, 12, sec="9B.04", kw="bicycle plaque"),
+        _reg("R3-17b", "Bike Lane Ends (Plaque)", "ENDS", 30, 12, sec="9B.04", kw="bicycle plaque"),
+        _reg("R3-18", "No U-Turn or Left Turn", "NO U-TURN\nNO LEFT\nTURN", 24, 24, symbol="no_u", accent=COL_RED, sec="2B.18", kw="prohibition"),
+        _reg("R4-3", "Slower Traffic Keep Right", "SLOWER\nTRAFFIC\nKEEP\nRIGHT", 24, 30, sec="2B.30", kw="passing lane"),
+        _reg("R4-4", "Begin Right Turn Lane Yield to Bikes", "BEGIN\nRIGHT TURN LANE\nYIELD TO BIKES", 36, 30, sec="9B.05", kw="bicycle turn lane"),
+        _reg("R4-5", "Trucks Use Right Lane", "TRUCKS\nUSE\nRIGHT\nLANE", 24, 30, sec="2B.31", kw="truck lane"),
+        _reg("R4-6", "Truck Lane (Distance)", "TRUCK\nLANE\n500 FEET", 24, 30, sec="2B.31", kw="truck lane"),
+        _reg("R4-7a", "Keep Right (Horizontal Arrow)", "KEEP\nRIGHT", 18, 24, symbol="arrow_right", sec="2B.32", kw="median"),
+        _reg("R4-7b", "Keep Right (30-Deg Arrow)", "KEEP\nRIGHT", 18, 24, symbol="arrow_right", sec="2B.32", kw="median"),
+        _reg("R4-8", "Keep Left (Symbol)", "KEEP\nLEFT", 24, 30, symbol="keep_left", sec="2B.32", kw="median"),
+        _reg("R4-10", "Runaway Vehicles Only", "RUNAWAY\nVEHICLES\nONLY", 48, 48, sec="2B.34", kw="truck escape ramp"),
+        _reg("R5-1b", "Bicycle Wrong Way", "WRONG\nWAY", 12, 18, bg=COL_RED, fg=COL_WHITE, border=COL_WHITE, sec="9B.07", kw="bicycle wrong way"),
+        _reg("R5-2a", "No Trucks (Word)", "NO\nTRUCKS", 24, 24, sec="2B.39", kw="commercial vehicle"),
+        _reg("R5-3", "No Motor Vehicles", "NO MOTOR\nVEHICLES", 24, 24, sec="2B.39", kw="exclusion"),
+        _reg("R5-4", "Commercial Vehicles Excluded", "COMMERCIAL\nVEHICLES\nEXCLUDED", 24, 30, sec="2B.39", kw="truck exclusion"),
+        _reg("R5-5", "Vehicles With Lugs Prohibited", "VEHICLES\nWITH LUGS\nPROHIBITED", 24, 30, sec="2B.39", kw="exclusion"),
+        _reg("R5-6", "No Bicycles", "", 24, 24, symbol="no_bike", accent=COL_RED, sec="9B.08", kw="bicycle prohibited"),
+        _reg("R5-7", "Non-Motorized Traffic Prohibited", "NON-MOTORIZED\nTRAFFIC\nPROHIBITED", 30, 24, sec="2B.39", kw="freeway exclusion"),
+        _reg("R5-8", "Motor-Driven Cycles Prohibited", "MOTOR-DRIVEN\nCYCLES\nPROHIBITED", 30, 24, sec="2B.39", kw="freeway exclusion"),
+        _reg("R5-10a", "Pedestrians Bicycles Motor-Driven Cycles Prohibited", "PEDESTRIANS\nBICYCLES\nMOTOR-DRIVEN\nCYCLES\nPROHIBITED", 30, 36, sec="2B.39", kw="freeway exclusion"),
+        _reg("R5-10c", "Pedestrians Prohibited", "PEDESTRIANS\nPROHIBITED", 24, 12, sec="2B.39", kw="freeway exclusion"),
+        _reg("R6-3", "Divided Highway Crossing (4-Leg)", "DIVIDED\nHIGHWAY", 24, 18, sec="2B.42", kw="median crossing"),
+        _reg("R6-3a", "Divided Highway Crossing (T-Intersection)", "DIVIDED\nHIGHWAY", 24, 18, sec="2B.42", kw="median crossing"),
+        _reg("R7-2", "No Parking (Time)", "NO\nPARKING\n8:30 AM\nTO 5:30 PM", 12, 18, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking"),
+        _reg("R7-2a", "No Parking (Time, Symbol)", "NO\nPARKING\n8:30 AM\nTO 5:30 PM", 12, 18, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking"),
+        _reg("R7-3", "No Parking Except Sundays & Holidays", "NO\nPARKING\nEXCEPT\nSUNDAYS AND\nHOLIDAYS", 12, 18, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking"),
+        _reg("R7-4", "No Standing Any Time", "NO\nSTANDING\nANY TIME", 12, 18, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking standing"),
+        _reg("R7-5", "One Hour Parking", "ONE HOUR\nPARKING\n9 AM - 7 PM", 12, 18, fg=COL_GREEN, border=COL_GREEN, sec="2B.46", kw="parking time limit"),
+        _reg("R7-6", "No Parking Loading Zone", "NO\nPARKING\nLOADING\nZONE", 12, 18, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking loading"),
+        _reg("R7-7", "No Parking Bus Stop", "NO\nPARKING\nBUS STOP", 12, 18, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking bus"),
+        _reg("R7-8", "Reserved Parking (Accessible)", "RESERVED\nPARKING", 12, 18, fg=COL_GREEN, border=COL_GREEN, symbol="wheelchair", sec="2B.46", kw="handicap ada accessible"),
+        _reg("R7-8a", "Van Accessible (Plaque)", "VAN\nACCESSIBLE", 12, 6, fg=COL_GREEN, border=COL_GREEN, sec="2B.46", kw="handicap ada plaque"),
+        _reg("R7-8b", "Van Accessible (Arrow Plaque)", "VAN\nACCESSIBLE", 12, 6, fg=COL_GREEN, border=COL_GREEN, sec="2B.46", kw="handicap ada plaque"),
+        _reg("R7-9", "No Parking Bike Lane", "NO\nPARKING\nBIKE LANE", 12, 18, fg=COL_RED, border=COL_RED, sec="9B.10", kw="bicycle parking"),
+        _reg("R7-9a", "No Parking Bike Lane (Symbol)", "BIKE LANE", 12, 18, symbol="no_parking", accent=COL_RED, sec="9B.10", kw="bicycle parking"),
+        _reg("R7-107", "No Parking Bus Stop (Logo)", "NO\nPARKING\nBUS STOP", 12, 18, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking transit"),
+        _reg("R7-107a", "No Parking Bus Stop (Symbol)", "BUS STOP", 12, 30, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking transit"),
+        _reg("R7-108", "2 Hour Parking (Time)", "2 HR\nPARKING\n8:30 AM\nTO 5:30 PM", 12, 18, fg=COL_GREEN, border=COL_GREEN, sec="2B.46", kw="parking time limit"),
+        _reg("R7-200", "No Parking / Time Limit Combination", "NO PARKING\nANY TIME /\n1 HR PARKING", 24, 18, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking combo"),
+        _reg("R7-201", "Tow-Away Zone (Plaque)", "TOW-AWAY\nZONE", 12, 6, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking tow plaque"),
+        _reg("R7-201a", "Tow-Away Zone (Symbol Plaque)", "TOW-AWAY\nZONE", 12, 6, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking tow plaque"),
+        _reg("R7-202", "This Side of Sign (Plaque)", "THIS SIDE\nOF SIGN", 12, 6, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking plaque"),
+        _reg("R7-203", "Emergency Snow Route", "EMERGENCY\nSNOW ROUTE\nNO PARKING\nIF OVER 2 IN.", 18, 24, fg=COL_RED, border=COL_RED, sec="2B.46", kw="snow parking"),
+        _reg("R8-1", "No Parking on Pavement", "NO\nPARKING\nON\nPAVEMENT", 24, 30, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking rural"),
+        _reg("R8-2", "No Parking Except on Shoulder", "NO\nPARKING\nEXCEPT ON\nSHOULDER", 24, 30, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking rural"),
+        _reg("R8-3a", "No Parking (Word)", "NO\nPARKING", 24, 30, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking"),
+        _reg("R8-3b", "No Parking Time/Day Plaque", "EXCEPT\nSUNDAYS &\nHOLIDAYS", 24, 18, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking plaque"),
+        _reg("R8-3c", "On Pavement (Plaque)", "ON\nPAVEMENT", 24, 18, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking plaque"),
+        _reg("R8-3d", "On Bridge (Plaque)", "ON\nBRIDGE", 24, 18, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking plaque"),
+        _reg("R8-10", "Stop Here When Flashing", "STOP\nHERE\nWHEN\nFLASHING", 24, 36, sec="8B.11", kw="railroad signal"),
+        _reg("R9-1", "Walk on Left Facing Traffic", "WALK\nON LEFT\nFACING\nTRAFFIC", 18, 24, sec="2B.51", kw="pedestrian"),
+        _reg("R9-2", "Cross Only at Crosswalks", "CROSS\nONLY AT\nCROSS\nWALKS", 12, 18, sec="2B.51", kw="pedestrian"),
+        _reg("R9-3", "No Pedestrian Crossing (Word)", "NO\nPEDESTRIAN\nCROSSING", 18, 18, sec="2B.51", kw="pedestrian"),
+        _reg("R9-3a", "No Pedestrian Crossing (Symbol)", "", 18, 18, symbol="no_ped", accent=COL_RED, sec="2B.51", kw="pedestrian prohibited"),
+        _reg("R9-3b", "Use Crosswalk (Plaque)", "USE\nCROSSWALK", 18, 12, sec="2B.51", kw="pedestrian plaque"),
+        _reg("R9-3c", "Ride With Traffic", "RIDE WITH\nTRAFFIC", 12, 18, symbol="bike", sec="9B.06", kw="bicycle"),
+        _reg("R9-4", "No Hitchhiking (Word)", "NO\nHITCH\nHIKING", 18, 24, sec="2B.51", kw="pedestrian"),
+        _reg("R9-4a", "No Hitchhiking (Symbol)", "NO HITCH\nHIKING", 18, 18, accent=COL_RED, sec="2B.51", kw="pedestrian"),
+        _reg("R9-5", "Use Ped Signal (Bicycle)", "USE PED\nSIGNAL", 12, 18, symbol="bike", sec="9B.11", kw="bicycle signal"),
+        _reg("R9-6", "Bicyclists Yield to Pedestrians", "YIELD\nTO PEDS", 12, 18, symbol="bike", sec="9B.12", kw="bicycle ped"),
+        _reg("R9-7", "Shared-Use Path Restriction (Keep Left/Right)", "KEEP\nLEFT / RIGHT", 12, 18, sec="9B.12", kw="bicycle ped path"),
+        _reg("R10-1", "Cross on Green Light Only", "CROSS\nON GREEN\nLIGHT\nONLY", 12, 18, sec="2B.52", kw="pedestrian signal"),
+        _reg("R10-2a", "Cross Only on Walk Signal", "CROSS\nONLY ON\nWALK\nSIGNAL", 9, 12, sec="2B.52", kw="pedestrian signal"),
+        _reg("R10-3", "Push Button for Green Light", "PUSH\nBUTTON\nFOR\nGREEN\nLIGHT", 9, 12, sec="2B.52", kw="pedestrian signal"),
+        _reg("R10-3a", "Push Button for Walk Signal", "PUSH\nBUTTON\nFOR\nWALK\nSIGNAL", 9, 12, sec="2B.52", kw="pedestrian signal"),
+        _reg("R10-4", "Push Button for Green Light (Wait)", "TO CROSS\nSTREET\nPUSH BUTTON\nWAIT FOR\nGREEN LIGHT", 9, 12, sec="2B.52", kw="pedestrian signal"),
+        _reg("R10-4a", "Push Button for Walk Signal (Wait)", "TO CROSS\nSTREET\nPUSH BUTTON\nWAIT FOR\nWALK SIGNAL", 9, 12, sec="2B.52", kw="pedestrian signal"),
+        _reg("R10-3b", "Push Button to Cross (Symbol)", "PUSH BUTTON\nTO CROSS\nSTART / DON'T START", 9, 12, sec="2B.52", kw="pedestrian signal"),
+        _reg("R10-3c", "Push Button to Cross (Word/Symbol)", "PUSH BUTTON\nFOR WALK\nSTART / DON'T START", 9, 15, sec="2B.52", kw="pedestrian signal"),
+        _reg("R10-3d", "Push Button to Cross (Flashing/Steady)", "PUSH BUTTON\nFLASHING: FINISH\nSTEADY: DON'T CROSS", 9, 15, sec="2B.52", kw="pedestrian signal"),
+        _reg("R10-3e", "Push Button to Cross (Countdown)", "PUSH BUTTON\nTIME REMAINING\nTO FINISH CROSSING", 9, 15, sec="2B.52", kw="pedestrian signal"),
+        _reg("R10-4b", "Push Button for Walk (Symbol)", "PUSH\nBUTTON\nFOR WALK", 9, 12, sec="2B.52", kw="pedestrian signal"),
+        _reg("R10-5", "Left on Green Arrow Only", "LEFT ON\nGREEN\nARROW\nONLY", 24, 30, sec="2B.53", kw="signal left turn"),
+        _reg("R10-6a", "Stop Here on Red (Diagonal Arrow)", "STOP\nHERE ON\nRED", 24, 30, sec="2B.53", kw="signal"),
+        _reg("R10-8", "Use Lane With Green Arrow", "USE LANE\nWITH GREEN\nARROW", 36, 42, sec="2B.53", kw="signal lane"),
+        _reg("R10-11b", "No Turn on Red (Square)", "NO TURN\nON RED", 36, 36, sec="2B.54", kw="signal"),
+        _reg("R10-16", "U-Turn Yield to Right Turn", "U-TURN\nYIELD TO\nRIGHT\nTURN", 30, 36, sec="2B.53", kw="signal u-turn"),
+        _reg("R10-20a", "No Turn on Red Time (3-Line Plaque)", "MON - FRI\n7-9 AM\n4-7 PM", 24, 24, sec="2B.54", kw="signal time plaque"),
+        _reg("R10-20a (2-Line)", "No Turn on Red Time (2-Line Plaque)", "SUNDAY\n7-11 AM", 24, 18, sec="2B.54", kw="signal time plaque"),
+        _reg("R10-21", "Left Turn Yield on Green (Protected)", "LEFT TURN\nYIELD\nON GREEN", 24, 30, sec="2B.53", kw="signal"),
+        _reg("R10-22", "Bicycle Signal Actuation", "WAIT ON\nGREEN\nTO REQUEST\nSIGNAL", 12, 18, symbol="bike", sec="9B.13", kw="bicycle signal"),
+        _reg("R11-1", "Keep Off Median", "KEEP OFF\nMEDIAN", 24, 30, sec="2B.57", kw="median"),
+        _reg("R15-5", "Light Rail Do Not Pass", "DO NOT\nPASS\nTRAIN", 24, 30, sec="8B.24", kw="light rail transit"),
+        _reg("R15-5a", "Do Not Pass Stopped Train", "DO NOT\nPASS\nSTOPPED\nTRAIN", 24, 30, sec="8B.24", kw="light rail transit"),
+        _reg("R15-6", "Do Not Drive on Tracks (Symbol)", "DO NOT\nDRIVE ON\nTRACKS", 24, 24, accent=COL_RED, sec="8B.25", kw="light rail transit"),
+        _reg("R15-7", "Light Rail Divided Highway Crossing (T)", "DIVIDED\nHIGHWAY\nLRT", 24, 24, sec="8B.26", kw="light rail crossing"),
+        _reg("R15-7a", "Light Rail Divided Highway Crossing (T-Right)", "DIVIDED\nHIGHWAY\nLRT", 24, 24, sec="8B.26", kw="light rail crossing"),
+        _reg("R16-1", "Buckle Up Seat Belt", "BUCKLE UP\nSTATE LAW", 18, 24, sec="2B.66", kw="seatbelt"),
+
         # =====================================================================
         # MUTCD WARNING SIGNS (Chart Right - Yellow)
         # =====================================================================
@@ -2452,7 +2594,7 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
         p.restore()
         return
 
-    if sym in ("no_left", "no_right", "no_u", "no_parking", "no_trucks"):
+    if sym in ("no_left", "no_right", "no_u", "no_parking", "no_trucks", "no_bike", "no_ped"):
         p.save()
         if sym == "no_right":
             _draw_symbol_inner_turn(p, cx, cy, s * 0.75, fg, flip=False)
@@ -2470,6 +2612,15 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
             p.drawPath(path)
         elif sym == "no_trucks":
             _draw_truck(p, QRectF(cx - s * 0.28, cy - s * 0.20, s * 0.56, s * 0.40), fg)
+        elif sym == "no_bike":
+            _draw_bike(p, QRectF(cx - s * 0.28, cy - s * 0.20, s * 0.56, s * 0.40), fg)
+        elif sym == "no_ped":
+            p.setPen(Qt.NoPen)
+            sc = s * 0.85
+            bg_q = QColor(sign.bg_color)
+            for is_hole, poly_pts in _FHWA_PERSON_SILHOUETTES["ped"]:
+                p.setBrush(QBrush(bg_q if is_hole else fg))
+                p.drawPolygon(QPolygonF([QPointF(cx + x * sc, cy - y * sc) for x, y in poly_pts]))
         # Red prohibition ring + slash
         r = s * 0.37
         pen = QPen(QColor(COL_RED), max(2.2, s * 0.09))
@@ -2684,14 +2835,17 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
         p.restore()
         return
 
-    if sym == "keep_right":
+    if sym in ("keep_right", "keep_left"):
         p.save()
-        # Upper half: median island on left + upward arrow curving right
         yo = inner.top() + h * 0.26
         p.setPen(Qt.NoPen)
         p.setBrush(QBrush(fg))
-        p.drawRoundedRect(QRectF(cx - s * 0.24, yo - s * 0.18, s * 0.14, s * 0.34), 3, 3)
-        _draw_arrow(p, QRectF(cx - s * 0.02, yo - s * 0.24, s * 0.34, s * 0.46), "arrow_up", fg)
+        if sym == "keep_right":
+            p.drawRoundedRect(QRectF(cx - s * 0.24, yo - s * 0.18, s * 0.14, s * 0.34), 3, 3)
+            _draw_arrow(p, QRectF(cx - s * 0.02, yo - s * 0.24, s * 0.34, s * 0.46), "arrow_up", fg)
+        else:
+            p.drawRoundedRect(QRectF(cx + s * 0.10, yo - s * 0.18, s * 0.14, s * 0.34), 3, 3)
+            _draw_arrow(p, QRectF(cx - s * 0.32, yo - s * 0.24, s * 0.34, s * 0.46), "arrow_up", fg)
         p.restore()
         return
 
@@ -3372,7 +3526,7 @@ def render_sign_pixmap(
         if sign.symbol == "speed_feedback":
             legend_text = legend_text.split("\n")[0]
             text_rect = QRectF(inner.left(), inner.top(), inner.width(), inner.height() * 0.50)
-        elif sign.symbol == "keep_right":
+        elif sign.symbol in ("keep_right", "keep_left"):
             text_rect = QRectF(inner.left(), inner.center().y() + inner.height() * 0.04, inner.width(), inner.height() * 0.44)
         elif sign.symbol == "low_clearance":
             text_rect = QRectF(inner.left(), inner.center().y() - inner.height() * 0.22, inner.width(), inner.height() * 0.44)
@@ -4394,11 +4548,12 @@ def _add_dgn_symbol(
         _add_bar(s * 0.20, -s * 0.26, s * 0.20, s * 0.26, s * 0.07)
         return True
 
-    if sym == "keep_right":
+    if sym in ("keep_right", "keep_left"):
         yo = h_uor * 0.15 if has_legend else 0.0
         sc = s * 0.78 if has_legend else s
-        _add_poly(_dgn_rect_pts(-sc * 0.16, yo + sc * 0.04, sc * 0.12, sc * 0.28))
-        _add_poly(_dgn_arrow_pts(sc * 0.14, yo - sc * 0.02, sc * 0.28, sc * 0.42, "arrow_up"))
+        sgn = 1.0 if sym == "keep_right" else -1.0
+        _add_poly(_dgn_rect_pts(-sgn * sc * 0.16, yo + sc * 0.04, sc * 0.12, sc * 0.28))
+        _add_poly(_dgn_arrow_pts(sgn * sc * 0.14, yo - sc * 0.02, sc * 0.28, sc * 0.42, "arrow_up"))
         return True
 
     # --- Advance Traffic Control ---
@@ -4431,7 +4586,7 @@ def _add_dgn_symbol(
         _add_poly(_dgn_rect_pts(0.0, 0.0, r * 1.44, r * 0.30), fill_c=col_white)
         return True
 
-    if sym in ("no_left", "no_right", "no_u", "no_parking", "no_trucks"):
+    if sym in ("no_left", "no_right", "no_u", "no_parking", "no_trucks", "no_bike", "no_ped"):
         if sym in ("no_right", "no_left"):
             flip = -1.0 if sym == "no_left" else 1.0
             t = s * 0.09
@@ -4452,6 +4607,13 @@ def _add_dgn_symbol(
             _add_poly([(-s * 0.10, -s * 0.20), (-s * 0.19, -s * 0.06), (-s * 0.01, -s * 0.06)])
         elif sym == "no_trucks":
             _add_truck(0.0, 0.0, s * 0.48, s * 0.34, col=fg_col)
+        elif sym == "no_bike":
+            _add_bike(0.0, 0.0, s * 0.48, s * 0.34, col=fg_col)
+        elif sym == "no_ped":
+            sc_p = s * 0.68
+            for is_hole, poly_pts in _FHWA_PERSON_SILHOUETTES["ped"]:
+                col_p = bg_col if is_hole else fg_col
+                _add_poly([(x * sc_p, y * sc_p) for x, y in poly_pts], fill_c=col_p, stroke_c=col_p, weight=0)
         r_out = s * 0.38
         r_in = r_out * 0.78
         _add_ring(0.0, 0.0, r_out, r_in, col=col_red, segs=24)
@@ -5059,7 +5221,7 @@ def build_sign_cell(
             tx_off = w_uor * 0.12 if sym == "one_way_left" else -w_uor * 0.12
             positions = [(tx_off, 0.0)]
             line_heights = [text_h] * len(lines)
-        elif sym_drawn and sym == "keep_right":
+        elif sym_drawn and sym in ("keep_right", "keep_left"):
             # Symbol in upper half, "KEEP / RIGHT" in lower half
             text_h, positions = _fit_lines_in_shape(
                 sign.shape, w_uor, h_uor, lines, dgn_model,

@@ -570,7 +570,7 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
             DrawFilledCircle hdc, CLng(cx - s * 0.14), CLng(cy + s * 0.09), CLng(s * 0.05), colBlk, -1, 0
             DrawFilledCircle hdc, CLng(cx + s * 0.12), CLng(cy + s * 0.09), CLng(s * 0.05), colBlk, -1, 0
 
-        Case "no_left", "no_right", "no_u", "no_trucks", "no_parking", "hm_no"
+        Case "no_left", "no_right", "no_u", "no_trucks", "no_parking", "hm_no", "no_bike", "no_ped"
             ' Draw underlying black symbol FIRST so red prohibition ring & slash overlay cleanly
             If symL = "no_left" Or symL = "no_right" Then
                 Dim dirX As Double: dirX = IIf(symL = "no_left", -1#, 1#)
@@ -585,6 +585,16 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
                 DrawRectGdi hdc, cx + s * 0.13, cy, s * 0.11, s * 0.11, colBlk
                 DrawFilledCircle hdc, CLng(cx - s * 0.13), CLng(cy + s * 0.08), CLng(s * 0.045), colBlk, -1, 0
                 DrawFilledCircle hdc, CLng(cx + s * 0.12), CLng(cy + s * 0.08), CLng(s * 0.045), colBlk, -1, 0
+            ElseIf symL = "no_bike" Then
+                DrawFilledCircle hdc, CLng(cx - s * 0.14), CLng(cy + s * 0.08), CLng(s * 0.09), -1, colBlk, CLng(s * 0.03)
+                DrawFilledCircle hdc, CLng(cx + s * 0.14), CLng(cy + s * 0.08), CLng(s * 0.09), -1, colBlk, CLng(s * 0.03)
+                DrawThickLine hdc, CLng(cx - s * 0.14), CLng(cy + s * 0.08), CLng(cx - s * 0.02), CLng(cy + s * 0.08), colBlk, CLng(s * 0.03)
+                DrawThickLine hdc, CLng(cx - s * 0.14), CLng(cy + s * 0.08), CLng(cx - s * 0.05), CLng(cy - s * 0.07), colBlk, CLng(s * 0.03)
+                DrawThickLine hdc, CLng(cx - s * 0.05), CLng(cy - s * 0.07), CLng(cx + s * 0.09), CLng(cy - s * 0.07), colBlk, CLng(s * 0.03)
+                DrawThickLine hdc, CLng(cx - s * 0.02), CLng(cy + s * 0.08), CLng(cx + s * 0.09), CLng(cy - s * 0.07), colBlk, CLng(s * 0.03)
+                DrawThickLine hdc, CLng(cx + s * 0.07), CLng(cy - s * 0.12), CLng(cx + s * 0.14), CLng(cy + s * 0.08), colBlk, CLng(s * 0.03)
+            ElseIf symL = "no_ped" Then
+                DrawFhwaSilhouetteGdi hdc, "pedestrian", cx, cy, s * 0.68, colBlk, bgCol
             End If
             DrawFilledCircle hdc, CLng(cx), CLng(cy), CLng(s * 0.35), -1, colRed, CLng(s * 0.08)
             DrawThickLine hdc, CLng(cx - s * 0.24), CLng(cy - s * 0.24), CLng(cx + s * 0.24), CLng(cy + s * 0.24), colRed, CLng(s * 0.075)
@@ -788,9 +798,10 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
             DrawArrowGdi hdc, cx - lrd * sw * 0.14, cy, sw * 0.26, sh * 0.68, "up", fgCol
             DrawArrowGdi hdc, cx + lrd * sw * 0.18, cy - sh * 0.10, sw * 0.34, sh * 0.24, IIf(lrd > 0, "right", "left"), fgCol
 
-        Case "keep_right"
-            DrawRectGdi hdc, cx - sw * 0.14, cyTop + sh * 0.04, sw * 0.14, sh * 0.30, fgCol
-            DrawArrowGdi hdc, cx + sw * 0.12, cyTop, sw * 0.28, sh * 0.38, "up", fgCol
+        Case "keep_right", "keep_left"
+            Dim krSgn As Double: krSgn = IIf(symL = "keep_right", 1#, -1#)
+            DrawRectGdi hdc, cx - krSgn * sw * 0.14, cyTop + sh * 0.04, sw * 0.14, sh * 0.30, fgCol
+            DrawArrowGdi hdc, cx + krSgn * sw * 0.12, cyTop, sw * 0.28, sh * 0.38, "up", fgCol
 
         Case "low_clearance"
             DrawArrowGdi hdc, cx, cy - s * 0.28, s * 0.16, s * 0.18, "down", fgCol
@@ -1374,7 +1385,7 @@ Private Sub DrawSignGraphicOnDC(ByVal hdc As LongPtr, ByRef sDef As SignDef, ByV
     If Not skipText And hasLeg Then
         Dim tPadX As Long, tPadY As Long
         If shp = "diamond" Then
-            If hasSym And (symL = "bike" Or symL = "bike_lane_control" Or symL = "bike_passing" Or symL = "ev_charging" Or symL = "no_phone" Or symL = "keep_right" Or symL = "truck" Or symL = "arrow_up") Then
+            If hasSym And (symL = "bike" Or symL = "bike_lane_control" Or symL = "bike_passing" Or symL = "ev_charging" Or symL = "no_phone" Or symL = "keep_right" Or symL = "keep_left" Or symL = "truck" Or symL = "arrow_up") Then
                 DrawDiamondTextBox hdc, legTxt, cx, cy, sw, sh, cy + sh * 0.05, cy + sh * 0.34, fgCol, CLng(sh * 0.14), fFace, fWeight, fWidthR
             ElseIf hasSym And (symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "arrow_adv_diag" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback") Then
                 DrawDiamondTextBox hdc, legTxt, cx, cy, sw, sh, cy - sh * 0.34, cy - sh * 0.04, fgCol, CLng(sh * 0.15), fFace, fWeight, fWidthR
@@ -1405,7 +1416,7 @@ Private Sub DrawSignGraphicOnDC(ByVal hdc As LongPtr, ByRef sDef As SignDef, ByV
         End If
         If Not skipText Then
             If hasSym Then
-                If symL = "ev_charging" Or symL = "no_phone" Or symL = "bike" Or symL = "bike_lane_control" Or symL = "bike_passing" Or symL = "keep_right" Or symL = "truck" Or symL = "arrow_up" Then
+                If symL = "ev_charging" Or symL = "no_phone" Or symL = "bike" Or symL = "bike_lane_control" Or symL = "bike_passing" Or symL = "keep_right" Or symL = "keep_left" Or symL = "truck" Or symL = "arrow_up" Then
                     ' Symbol at top -> legend in bottom band
                     DrawCenteredTextBox hdc, legTxt, x1 + tPadX, CLng(y2 - sh * 0.38), x2 - tPadX, y2 - tPadY, fgCol, CLng(sh * 0.17), fFace, fWeight, fWidthR
                 ElseIf symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "arrow_adv_diag" Or symL = "double_arrow_horiz" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback" Then

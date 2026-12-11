@@ -533,11 +533,12 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             AppendElem elems, cnt, MakeBarShape(-d, -d, d, d, s * 0.085, origin, angRad, fgCol)
             AppendElem elems, cnt, MakeBarShape(-d, d, d, -d, s * 0.085, origin, angRad, fgCol)
 
-        Case "keep_right"
-            Dim ky As Double
+        Case "keep_right", "keep_left"
+            Dim ky As Double, ks As Double
             ky = IIf(hasLeg, h * 0.18, 0#)
-            AppendElem elems, cnt, MakeRectShape(-w * 0.14, ky, w * 0.10, h * 0.24, origin, angRad, fgCol, fgCol, True, 0)
-            AppendElem elems, cnt, MakeArrowShape(w * 0.12, ky, w * 0.22, h * 0.28, "arrow_up", origin, angRad, fgCol)
+            ks = IIf(sym = "keep_right", 1#, -1#)
+            AppendElem elems, cnt, MakeRectShape(-ks * w * 0.14, ky, w * 0.10, h * 0.24, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeArrowShape(ks * w * 0.12, ky, w * 0.22, h * 0.28, "arrow_up", origin, angRad, fgCol)
 
         Case "arrow_right", "arrow_left", "arrow_up", "arrow_down"
             If hasLeg Then
@@ -704,7 +705,7 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             AppendElem elems, cnt, MakeArrowShape(0#, s * 0.26, s * 0.22, s * 0.18, "arrow_down", origin, angRad, fgCol)
             AppendElem elems, cnt, MakeArrowShape(0#, -s * 0.26, s * 0.22, s * 0.18, "arrow_up", origin, angRad, fgCol)
 
-        Case "hm_green", "hm_no", "no_parking", "no_trucks", "no_left", "no_right", "no_u"
+        Case "hm_green", "hm_no", "no_parking", "no_trucks", "no_left", "no_right", "no_u", "no_bike", "no_ped"
             ' Draw black underlying symbol FIRST so red prohibition circle & slash overlay cleanly
             If sym = "no_left" Or sym = "no_right" Then
                 Dim nDir As Double: nDir = IIf(sym = "no_left", -1#, 1#)
@@ -743,6 +744,19 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
                 AppendElem elems, cnt, MakeRectShape(s * 0.13, 0#, s * 0.11, s * 0.11, origin, angRad, colBlack, colBlack, True, 0)
                 AppendElem elems, cnt, MakeCircleShape(-s * 0.13, -s * 0.08, s * 0.045, 12, origin, angRad, colBlack, colBlack, True, 0)
                 AppendElem elems, cnt, MakeCircleShape(s * 0.12, -s * 0.08, s * 0.045, 12, origin, angRad, colBlack, colBlack, True, 0)
+            ElseIf sym = "no_bike" Then
+                Dim nbS As Double: nbS = s * 0.48
+                AppendElem elems, cnt, MakeCircleShape(-nbS * 0.32, -nbS * 0.14, nbS * 0.20, 16, origin, angRad, colBlack, colBlack, False, 3)
+                AppendElem elems, cnt, MakeCircleShape(nbS * 0.32, -nbS * 0.14, nbS * 0.20, 16, origin, angRad, colBlack, colBlack, False, 3)
+                AppendElem elems, cnt, MakeBarShape(-nbS * 0.32, -nbS * 0.14, -nbS * 0.04, -nbS * 0.14, nbS * 0.055, origin, angRad, colBlack)
+                AppendElem elems, cnt, MakeBarShape(-nbS * 0.32, -nbS * 0.14, -nbS * 0.12, nbS * 0.14, nbS * 0.055, origin, angRad, colBlack)
+                AppendElem elems, cnt, MakeBarShape(-nbS * 0.12, nbS * 0.14, nbS * 0.18, nbS * 0.14, nbS * 0.055, origin, angRad, colBlack)
+                AppendElem elems, cnt, MakeBarShape(-nbS * 0.04, -nbS * 0.14, nbS * 0.18, nbS * 0.14, nbS * 0.055, origin, angRad, colBlack)
+                AppendElem elems, cnt, MakeBarShape(nbS * 0.14, nbS * 0.26, nbS * 0.32, -nbS * 0.14, nbS * 0.055, origin, angRad, colBlack)
+                AppendElem elems, cnt, MakeBarShape(-nbS * 0.20, nbS * 0.22, -nbS * 0.04, nbS * 0.22, nbS * 0.06, origin, angRad, colBlack)
+                AppendElem elems, cnt, MakeBarShape(nbS * 0.10, nbS * 0.26, nbS * 0.24, nbS * 0.26, nbS * 0.06, origin, angRad, colBlack)
+            ElseIf sym = "no_ped" Then
+                AddFhwaSilhouette elems, cnt, "pedestrian", s * 0.68, 0#, origin, angRad, colBlack, bgCol
             End If
             Dim rc As Long
             rc = IIf(sym = "hm_green", colGreen, colRed)
@@ -2261,7 +2275,7 @@ Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
                     ' Fit HM / P cleanly inside the inner diameter (0.63*s) of the filled ring
                     zoneH = sMin * 0.35: yCenter = 0#: widthFrac = 0.44
                 ElseIf Len(sym) > 0 And sym <> "interstate" And sym <> "us_route" And sym <> "low_clearance" Then
-                    If sym = "keep_right" Or sym = "ev_charging" Or sym = "no_phone" Or sym = "bike" Or sym = "bike_lane_control" Or sym = "bike_passing" Then
+                    If sym = "keep_right" Or sym = "keep_left" Or sym = "ev_charging" Or sym = "no_phone" Or sym = "bike" Or sym = "bike_lane_control" Or sym = "bike_passing" Then
                         zoneH = h * IIf(LCase$(sDef.Shape) = "diamond", 0.26, 0.34)
                         yCenter = -h * IIf(LCase$(sDef.Shape) = "diamond", 0.18, 0.24)
                     ElseIf sym = "speed_feedback" Then
