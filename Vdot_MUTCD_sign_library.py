@@ -2887,15 +2887,48 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
 
     if sym in ("keep_right", "keep_left"):
         p.save()
-        yo = inner.top() + h * 0.26
+        sgn = 1.0 if sym == "keep_right" else -1.0
+        # Official MUTCD R4-7 / R4-8: rounded-nose median island + smooth S-curved pass-around arrow
+        y_top = cy - h * 0.37
+        y_nc = cy - h * 0.16
+        mx = cx - sgn * w * 0.14
+        rw = w * 0.075
         p.setPen(Qt.NoPen)
         p.setBrush(QBrush(fg))
-        if sym == "keep_right":
-            p.drawRoundedRect(QRectF(cx - s * 0.24, yo - s * 0.18, s * 0.14, s * 0.34), 3, 3)
-            _draw_arrow(p, QRectF(cx - s * 0.02, yo - s * 0.24, s * 0.34, s * 0.46), "arrow_up", fg)
-        else:
-            p.drawRoundedRect(QRectF(cx + s * 0.10, yo - s * 0.18, s * 0.14, s * 0.34), 3, 3)
-            _draw_arrow(p, QRectF(cx - s * 0.32, yo - s * 0.24, s * 0.34, s * 0.46), "arrow_up", fg)
+        # Top median flange + vertical pier with semicircular bottom nose
+        p.drawRect(QRectF(mx - w * 0.13, y_top, w * 0.26, h * 0.042))
+        pier = QPainterPath()
+        pier.moveTo(mx - rw, y_top)
+        pier.lineTo(mx + rw, y_top)
+        pier.lineTo(mx + rw, y_nc)
+        pier.arcTo(QRectF(mx - rw, y_nc - rw, rw * 2.0, rw * 2.0), 0, -180)
+        pier.closeSubpath()
+        p.drawPath(pier)
+        # Smooth S-curved arrow shaft sweeping around median nose
+        x0 = cx - sgn * w * 0.01
+        x1 = cx + sgn * w * 0.21
+        y0 = cy - h * 0.025
+        y1 = cy - h * 0.24
+        shaft = QPainterPath(QPointF(x0, y0))
+        for k in range(1, 17):
+            t = k / 16.0
+            px = x0 + (x1 - x0) * 0.5 * (1.0 - math.cos(math.pi * t))
+            py = y0 + (y1 - y0) * t
+            shaft.lineTo(px, py)
+        shaft.lineTo(x1, cy - h * 0.27)
+        p.setPen(QPen(fg, max(2.5, w * 0.095), Qt.SolidLine, Qt.FlatCap, Qt.RoundJoin))
+        p.setBrush(Qt.NoBrush)
+        p.drawPath(shaft)
+        # Bold MUTCD upward arrowhead
+        p.setPen(Qt.NoPen)
+        p.setBrush(QBrush(fg))
+        p.drawPolygon(QPolygonF([
+            QPointF(x1, cy - h * 0.385),
+            QPointF(x1 + w * 0.12, cy - h * 0.235),
+            QPointF(x1 + w * 0.047, cy - h * 0.258),
+            QPointF(x1 - w * 0.047, cy - h * 0.258),
+            QPointF(x1 - w * 0.12, cy - h * 0.235),
+        ]))
         p.restore()
         return
 
@@ -4655,11 +4688,42 @@ def _add_dgn_symbol(
         return True
 
     if sym in ("keep_right", "keep_left"):
-        yo = h_uor * 0.15 if has_legend else 0.0
-        sc = s * 0.78 if has_legend else s
+        # Official MUTCD R4-7 / R4-8: rounded-nose median island + smooth S-curved pass-around arrow
         sgn = 1.0 if sym == "keep_right" else -1.0
-        _add_poly(_dgn_rect_pts(-sgn * sc * 0.16, yo + sc * 0.04, sc * 0.12, sc * 0.28))
-        _add_poly(_dgn_arrow_pts(sgn * sc * 0.14, yo - sc * 0.02, sc * 0.28, sc * 0.42, "arrow_up"))
+        y_top = h_uor * 0.37
+        y_nc = h_uor * 0.16
+        mx = -sgn * w_uor * 0.14
+        rw = w_uor * 0.075
+        # Top median flange
+        _add_poly(_dgn_rect_pts(mx, y_top - h_uor * 0.021, w_uor * 0.26, h_uor * 0.042))
+        # Vertical median pier with smooth semicircular bottom nose
+        pier_pts = [(mx + rw, y_top), (mx - rw, y_top), (mx - rw, y_nc)]
+        for k in range(1, 13):
+            ang = math.pi + math.pi * (k / 12.0)  # 180 deg -> 360 deg (bottom semicircle)
+            pier_pts.append((mx + rw * math.cos(ang), y_nc + rw * math.sin(ang)))
+        pier_pts.append((mx + rw, y_nc))
+        _add_poly(pier_pts)
+        # Smooth S-curved pass-around arrow sweeping around the median nose
+        x0 = -sgn * w_uor * 0.01
+        x1 = sgn * w_uor * 0.21
+        y0 = h_uor * 0.025
+        y1 = h_uor * 0.24
+        shaft_pts = []
+        for k in range(0, 17):
+            t = k / 16.0
+            px = x0 + (x1 - x0) * 0.5 * (1.0 - math.cos(math.pi * t))
+            py = y0 + (y1 - y0) * t
+            shaft_pts.append((px, py))
+        shaft_pts.append((x1, h_uor * 0.27))
+        _add_path(shaft_pts, w_uor * 0.095)
+        # Bold MUTCD upward arrowhead
+        _add_poly([
+            (x1, h_uor * 0.385),
+            (x1 - w_uor * 0.12, h_uor * 0.235),
+            (x1 - w_uor * 0.047, h_uor * 0.258),
+            (x1 + w_uor * 0.047, h_uor * 0.258),
+            (x1 + w_uor * 0.12, h_uor * 0.235),
+        ])
         return True
 
     # --- Advance Traffic Control ---

@@ -812,8 +812,36 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
 
         Case "keep_right", "keep_left"
             Dim krSgn As Double: krSgn = IIf(symL = "keep_right", 1#, -1#)
-            DrawRectGdi hdc, cx - krSgn * sw * 0.14, cyTop + sh * 0.04, sw * 0.14, sh * 0.30, fgCol
-            DrawArrowGdi hdc, cx + krSgn * sw * 0.12, cyTop, sw * 0.28, sh * 0.38, "up", fgCol
+            Dim krMx As Double: krMx = cx - krSgn * sw * 0.14
+            Dim krRw As Double: krRw = sw * 0.075
+            Dim krTop As Double: krTop = cy - sh * 0.37
+            Dim krNc As Double: krNc = cy - sh * 0.16
+            DrawRectGdi hdc, krMx, krTop + sh * 0.021, sw * 0.26, sh * 0.042, fgCol
+            DrawRectGdi hdc, krMx, (krTop + krNc) * 0.5, krRw * 2#, krNc - krTop, fgCol
+            DrawFilledCircle hdc, CLng(krMx), CLng(krNc), CLng(krRw), fgCol, -1, 0
+            Dim krX0 As Double: krX0 = cx - krSgn * sw * 0.01
+            Dim krX1 As Double: krX1 = cx + krSgn * sw * 0.21
+            Dim krY0 As Double: krY0 = cy - sh * 0.025
+            Dim krY1 As Double: krY1 = cy - sh * 0.24
+            Dim krW As Long: krW = CLng(sw * 0.095)
+            If krW < 2 Then krW = 2
+            Dim krPx As Double, krPy As Double, krNx As Double, krNy As Double, kri As Long
+            krPx = krX0: krPy = krY0
+            For kri = 1 To 12
+                Dim krt As Double: krt = CDbl(kri) / 12#
+                krNx = krX0 + (krX1 - krX0) * 0.5 * (1# - Cos(3.14159265358979 * krt))
+                krNy = krY0 + (krY1 - krY0) * krt
+                DrawThickLine hdc, CLng(krPx), CLng(krPy), CLng(krNx), CLng(krNy), fgCol, krW
+                krPx = krNx: krPy = krNy
+            Next kri
+            DrawThickLine hdc, CLng(krX1), CLng(krY1), CLng(krX1), CLng(cy - sh * 0.27), fgCol, krW
+            Dim khp(0 To 4) As POINTAPI
+            khp(0).x = CLng(krX1):              khp(0).y = CLng(cy - sh * 0.385)
+            khp(1).x = CLng(krX1 + sw * 0.12):  khp(1).y = CLng(cy - sh * 0.235)
+            khp(2).x = CLng(krX1 + sw * 0.047): khp(2).y = CLng(cy - sh * 0.258)
+            khp(3).x = CLng(krX1 - sw * 0.047): khp(3).y = CLng(cy - sh * 0.258)
+            khp(4).x = CLng(krX1 - sw * 0.12):  khp(4).y = CLng(cy - sh * 0.235)
+            DrawFilledPoly hdc, khp, 5, fgCol, -1, 0
 
         Case "low_clearance"
             DrawArrowGdi hdc, cx, cy - s * 0.28, s * 0.16, s * 0.18, "down", fgCol

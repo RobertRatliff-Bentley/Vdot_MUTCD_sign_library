@@ -559,11 +559,49 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             AppendElem elems, cnt, MakeBarShape(-d, d, d, -d, s * 0.085, origin, angRad, fgCol)
 
         Case "keep_right", "keep_left"
-            Dim ky As Double, ks As Double
-            ky = IIf(hasLeg, h * 0.18, 0#)
-            ks = IIf(sym = "keep_right", 1#, -1#)
-            AppendElem elems, cnt, MakeRectShape(-ks * w * 0.14, ky, w * 0.10, h * 0.24, origin, angRad, fgCol, fgCol, True, 0)
-            AppendElem elems, cnt, MakeArrowShape(ks * w * 0.12, ky, w * 0.22, h * 0.28, "arrow_up", origin, angRad, fgCol)
+            ' Official MUTCD R4-7 / R4-8: rounded-nose median island + smooth S-curved pass-around arrow
+            Dim krS As Double: krS = IIf(sym = "keep_right", 1#, -1#)
+            Dim krTop As Double: krTop = h * 0.37
+            Dim krNc As Double: krNc = h * 0.16
+            Dim krMx As Double: krMx = -krS * w * 0.14
+            Dim krRw As Double: krRw = w * 0.075
+            AppendElem elems, cnt, MakeRectShape(krMx, krTop - h * 0.021, w * 0.26, h * 0.042, origin, angRad, fgCol, fgCol, True, 0)
+            Dim kpX(0 To 15) As Double, kpY(0 To 15) As Double
+            kpX(0) = krMx + krRw: kpY(0) = krTop
+            kpX(1) = krMx - krRw: kpY(1) = krTop
+            kpX(2) = krMx - krRw: kpY(2) = krNc
+            Dim kpi As Long
+            For kpi = 1 To 12
+                Dim kAng As Double: kAng = PI + PI * (CDbl(kpi) / 12#)
+                kpX(2 + kpi) = krMx + krRw * Cos(kAng)
+                kpY(2 + kpi) = krNc + krRw * Sin(kAng)
+            Next kpi
+            kpX(15) = krMx + krRw: kpY(15) = krNc
+            AppendElem elems, cnt, MakePolyShape(kpX, kpY, 16, origin, angRad, fgCol, fgCol, True, 0)
+            ' Smooth S-curved pass-around arrow shaft
+            Dim krX0 As Double: krX0 = -krS * w * 0.01
+            Dim krX1 As Double: krX1 = krS * w * 0.21
+            Dim krY0 As Double: krY0 = h * 0.025
+            Dim krY1 As Double: krY1 = h * 0.24
+            Dim krT As Double: krT = w * 0.095
+            Dim krPx As Double, krPy As Double, krNx As Double, krNy As Double
+            krPx = krX0: krPy = krY0
+            For kpi = 1 To 12
+                Dim kt As Double: kt = CDbl(kpi) / 12#
+                krNx = krX0 + (krX1 - krX0) * 0.5 * (1# - Cos(PI * kt))
+                krNy = krY0 + (krY1 - krY0) * kt
+                AppendElem elems, cnt, MakeBarShape(krPx, krPy, krNx, krNy, krT, origin, angRad, fgCol)
+                krPx = krNx: krPy = krNy
+            Next kpi
+            AppendElem elems, cnt, MakeBarShape(krX1, krY1, krX1, h * 0.27, krT, origin, angRad, fgCol)
+            ' Bold MUTCD upward arrowhead
+            Dim khX(0 To 4) As Double, khY(0 To 4) As Double
+            khX(0) = krX1:             khY(0) = h * 0.385
+            khX(1) = krX1 - w * 0.12:  khY(1) = h * 0.235
+            khX(2) = krX1 - w * 0.047: khY(2) = h * 0.258
+            khX(3) = krX1 + w * 0.047: khY(3) = h * 0.258
+            khX(4) = krX1 + w * 0.12:  khY(4) = h * 0.235
+            AppendElem elems, cnt, MakePolyShape(khX, khY, 5, origin, angRad, fgCol, fgCol, True, 0)
 
         Case "arrow_right", "arrow_left", "arrow_up", "arrow_down"
             If hasLeg Then
