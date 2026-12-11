@@ -2885,18 +2885,68 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
         return
 
     if sym == "bike_passing":
+        # Official MUTCD R4-19: rear-view car (left) + double-headed arrow (center) + bicycle (right)
         p.save()
-        # Car block on left, bike on right, clearance bar between
+        bg_c = QColor(sign.bg_color)
+        cw = w * 0.28
+        ch = h * 0.21
+        car_cx = inner.left() + w * 0.22
+        car_bot = inner.bottom() - h * 0.11
+        car_top = car_bot - ch
         p.setPen(Qt.NoPen)
         p.setBrush(QBrush(fg))
-        p.drawRoundedRect(QRectF(inner.left() + w * 0.08, inner.bottom() - h * 0.34,
-                                 w * 0.28, h * 0.24), 2, 2)
-        _draw_bike(p, QRectF(inner.right() - w * 0.36, inner.bottom() - h * 0.34,
-                             w * 0.30, h * 0.24), fg)
-        pen = QPen(fg, max(1.5, s * 0.05))
-        p.setPen(pen)
-        mid_y = inner.bottom() - h * 0.22
-        p.drawLine(QPointF(inner.left() + w * 0.40, mid_y), QPointF(inner.right() - w * 0.40, mid_y))
+        # Tires
+        tw_c, th_c = cw * 0.18, ch * 0.24
+        p.drawRoundedRect(QRectF(car_cx - cw * 0.44, car_bot - th_c, tw_c, th_c), 1.5, 1.5)
+        p.drawRoundedRect(QRectF(car_cx + cw * 0.26, car_bot - th_c, tw_c, th_c), 1.5, 1.5)
+        # Lower car body
+        p.drawRoundedRect(QRectF(car_cx - cw * 0.50, car_bot - ch * 0.58, cw, ch * 0.42), 2, 2)
+        # Side mirrors
+        p.drawRoundedRect(QRectF(car_cx - cw * 0.57, car_bot - ch * 0.62, cw * 0.11, ch * 0.09), 1, 1)
+        p.drawRoundedRect(QRectF(car_cx + cw * 0.46, car_bot - ch * 0.62, cw * 0.11, ch * 0.09), 1, 1)
+        # Upper cabin trapezoid
+        p.drawPolygon(QPolygonF([
+            QPointF(car_cx - cw * 0.42, car_bot - ch * 0.54),
+            QPointF(car_cx + cw * 0.42, car_bot - ch * 0.54),
+            QPointF(car_cx + cw * 0.30, car_top),
+            QPointF(car_cx - cw * 0.30, car_top),
+        ]))
+        # Rear windshield + taillights + license plate cutouts
+        p.setBrush(QBrush(bg_c))
+        p.drawPolygon(QPolygonF([
+            QPointF(car_cx - cw * 0.33, car_bot - ch * 0.59),
+            QPointF(car_cx + cw * 0.33, car_bot - ch * 0.59),
+            QPointF(car_cx + cw * 0.23, car_top + ch * 0.09),
+            QPointF(car_cx - cw * 0.23, car_top + ch * 0.09),
+        ]))
+        p.drawRect(QRectF(car_cx - cw * 0.42, car_bot - ch * 0.44, cw * 0.18, ch * 0.11))
+        p.drawRect(QRectF(car_cx + cw * 0.24, car_bot - ch * 0.44, cw * 0.18, ch * 0.11))
+        p.drawRect(QRectF(car_cx - cw * 0.10, car_bot - ch * 0.41, cw * 0.20, ch * 0.10))
+
+        # Double-headed horizontal clearance arrow in center
+        mid_y = car_bot - ch * 0.46
+        ax_l = inner.left() + w * 0.41
+        ax_r = inner.left() + w * 0.59
+        ah_w = w * 0.055
+        ah_h = s * 0.055
+        p.setPen(QPen(fg, max(1.5, s * 0.032), Qt.SolidLine, Qt.FlatCap))
+        p.drawLine(QPointF(ax_l + ah_w * 0.75, mid_y), QPointF(ax_r - ah_w * 0.75, mid_y))
+        p.setPen(Qt.NoPen)
+        p.setBrush(QBrush(fg))
+        p.drawPolygon(QPolygonF([
+            QPointF(ax_l, mid_y),
+            QPointF(ax_l + ah_w, mid_y - ah_h),
+            QPointF(ax_l + ah_w, mid_y + ah_h),
+        ]))
+        p.drawPolygon(QPolygonF([
+            QPointF(ax_r, mid_y),
+            QPointF(ax_r - ah_w, mid_y - ah_h),
+            QPointF(ax_r - ah_w, mid_y + ah_h),
+        ]))
+
+        # Bicycle on right
+        _draw_bike(p, QRectF(inner.right() - w * 0.36, car_bot - ch * 0.96,
+                             w * 0.29, ch * 0.96), fg)
         p.restore()
         return
 
@@ -5085,10 +5135,49 @@ def _add_dgn_symbol(
         return True
 
     if sym == "bike_passing":
-        cy_p = -h_uor * 0.22
-        _add_poly(_dgn_rect_pts(-w_uor * 0.24, cy_p, w_uor * 0.24, h_uor * 0.18), fill_c=fg_col)
-        _add_bike(w_uor * 0.24, cy_p, w_uor * 0.26, h_uor * 0.20, col=fg_col)
-        _add_bar(-w_uor * 0.08, cy_p, w_uor * 0.08, cy_p, s * 0.04, col=fg_col)
+        # Official MUTCD R4-19: rear-view car (left) + double-headed arrow (center) + bicycle (right)
+        car_cx = -w_uor * 0.255
+        cw = w_uor * 0.28
+        ch = h_uor * 0.21
+        car_bot = -h_uor * 0.325
+        # Tires
+        _add_poly(_dgn_rect_pts(car_cx - cw * 0.35, car_bot + ch * 0.12, cw * 0.18, ch * 0.24), fill_c=fg_col)
+        _add_poly(_dgn_rect_pts(car_cx + cw * 0.35, car_bot + ch * 0.12, cw * 0.18, ch * 0.24), fill_c=fg_col)
+        # Lower car body
+        _add_poly(_dgn_rect_pts(car_cx, car_bot + ch * 0.37, cw, ch * 0.42), fill_c=fg_col)
+        # Side mirrors
+        _add_poly(_dgn_rect_pts(car_cx - cw * 0.515, car_bot + ch * 0.575, cw * 0.11, ch * 0.09), fill_c=fg_col)
+        _add_poly(_dgn_rect_pts(car_cx + cw * 0.515, car_bot + ch * 0.575, cw * 0.11, ch * 0.09), fill_c=fg_col)
+        # Upper cabin trapezoid
+        _add_poly([
+            (car_cx - cw * 0.42, car_bot + ch * 0.54),
+            (car_cx + cw * 0.42, car_bot + ch * 0.54),
+            (car_cx + cw * 0.30, car_bot + ch * 1.00),
+            (car_cx - cw * 0.30, car_bot + ch * 1.00),
+        ], fill_c=fg_col)
+        # White rear windshield, taillights, and license plate cutouts
+        _add_poly([
+            (car_cx - cw * 0.33, car_bot + ch * 0.59),
+            (car_cx + cw * 0.33, car_bot + ch * 0.59),
+            (car_cx + cw * 0.23, car_bot + ch * 0.91),
+            (car_cx - cw * 0.23, car_bot + ch * 0.91),
+        ], fill_c=col_white)
+        _add_poly(_dgn_rect_pts(car_cx - cw * 0.33, car_bot + ch * 0.385, cw * 0.18, ch * 0.11), fill_c=col_white)
+        _add_poly(_dgn_rect_pts(car_cx + cw * 0.33, car_bot + ch * 0.385, cw * 0.18, ch * 0.11), fill_c=col_white)
+        _add_poly(_dgn_rect_pts(car_cx, car_bot + ch * 0.36, cw * 0.20, ch * 0.10), fill_c=col_white)
+
+        # Double-headed horizontal clearance arrow in center
+        mid_y = car_bot + ch * 0.46
+        ax_l = -w_uor * 0.085
+        ax_r = w_uor * 0.085
+        ah_w = w_uor * 0.055
+        ah_h = s * 0.055
+        _add_bar(ax_l + ah_w * 0.75, mid_y, ax_r - ah_w * 0.75, mid_y, s * 0.032, col=fg_col)
+        _add_poly([(ax_l, mid_y), (ax_l + ah_w, mid_y + ah_h), (ax_l + ah_w, mid_y - ah_h)], fill_c=fg_col)
+        _add_poly([(ax_r, mid_y), (ax_r - ah_w, mid_y + ah_h), (ax_r - ah_w, mid_y - ah_h)], fill_c=fg_col)
+
+        # Bicycle on right
+        _add_bike(w_uor * 0.255, car_bot + ch * 0.48, w_uor * 0.26, h_uor * 0.20, col=fg_col)
         return True
 
     if sym == "ev_charging":

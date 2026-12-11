@@ -945,7 +945,7 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             AppendElem elems, cnt, MakeCircleShape(0#, npY, npR, 28, origin, angRad, colRed, colRed, False, 4)
             AppendElem elems, cnt, MakeBarShape(-npR * 0.72, npY + npR * 0.72, npR * 0.72, npY - npR * 0.72, npR * 0.20, origin, angRad, colRed)
 
-        Case "bike", "bike_lane_control", "bike_passing"
+        Case "bike", "bike_lane_control"
             Dim bkY As Double: bkY = IIf(Len(Trim$(sDef.Legend)) > 0, h * 0.12, 0#)
             Dim bkS As Double: bkS = IIf(Len(Trim$(sDef.Legend)) > 0, s * 0.44, s * 0.52)
             ' Two wheels
@@ -960,12 +960,66 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             ' Seat & handlebar
             AppendElem elems, cnt, MakeBarShape(-bkS * 0.20, bkY + bkS * 0.22, -bkS * 0.04, bkY + bkS * 0.22, bkS * 0.06, origin, angRad, fgCol)
             AppendElem elems, cnt, MakeBarShape(bkS * 0.10, bkY + bkS * 0.26, bkS * 0.24, bkY + bkS * 0.26, bkS * 0.06, origin, angRad, fgCol)
-            If sym = "bike_passing" Then
-                AppendElem elems, cnt, MakeArrowShape(-bkS * 0.38, bkY + bkS * 0.34, bkS * 0.40, bkS * 0.16, "arrow_left", origin, angRad, fgCol)
-                AppendElem elems, cnt, MakeArrowShape(bkS * 0.38, bkY + bkS * 0.34, bkS * 0.40, bkS * 0.16, "arrow_right", origin, angRad, fgCol)
-            ElseIf sym = "bike_lane_control" Then
+            If sym = "bike_lane_control" Then
                 AppendElem elems, cnt, MakeArrowShape(0#, bkY + bkS * 0.36, bkS * 0.22, bkS * 0.24, "arrow_up", origin, angRad, fgCol)
             End If
+
+        Case "bike_passing"
+            ' Official MUTCD R4-19: rear-view car (left) + double-headed arrow (center) + bicycle (right)
+            Dim bpCarX As Double: bpCarX = -w * 0.255
+            Dim bpCw As Double: bpCw = w * 0.28
+            Dim bpCh As Double: bpCh = h * 0.21
+            Dim bpBot As Double: bpBot = -h * 0.325
+            AppendElem elems, cnt, MakeRectShape(bpCarX - bpCw * 0.35, bpBot + bpCh * 0.12, bpCw * 0.18, bpCh * 0.24, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeRectShape(bpCarX + bpCw * 0.35, bpBot + bpCh * 0.12, bpCw * 0.18, bpCh * 0.24, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeRectShape(bpCarX, bpBot + bpCh * 0.37, bpCw, bpCh * 0.42, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeRectShape(bpCarX - bpCw * 0.515, bpBot + bpCh * 0.575, bpCw * 0.11, bpCh * 0.09, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeRectShape(bpCarX + bpCw * 0.515, bpBot + bpCh * 0.575, bpCw * 0.11, bpCh * 0.09, origin, angRad, fgCol, fgCol, True, 0)
+            Dim bpCabX(0 To 3) As Double, bpCabY(0 To 3) As Double
+            bpCabX(0) = bpCarX - bpCw * 0.42: bpCabY(0) = bpBot + bpCh * 0.54
+            bpCabX(1) = bpCarX + bpCw * 0.42: bpCabY(1) = bpBot + bpCh * 0.54
+            bpCabX(2) = bpCarX + bpCw * 0.30: bpCabY(2) = bpBot + bpCh * 1#
+            bpCabX(3) = bpCarX - bpCw * 0.30: bpCabY(3) = bpBot + bpCh * 1#
+            AppendElem elems, cnt, MakePolygonShape(bpCabX, bpCabY, origin, angRad, fgCol, fgCol, True, 0)
+            Dim bpWinX(0 To 3) As Double, bpWinY(0 To 3) As Double
+            bpWinX(0) = bpCarX - bpCw * 0.33: bpWinY(0) = bpBot + bpCh * 0.59
+            bpWinX(1) = bpCarX + bpCw * 0.33: bpWinY(1) = bpBot + bpCh * 0.59
+            bpWinX(2) = bpCarX + bpCw * 0.23: bpWinY(2) = bpBot + bpCh * 0.91
+            bpWinX(3) = bpCarX - bpCw * 0.23: bpWinY(3) = bpBot + bpCh * 0.91
+            AppendElem elems, cnt, MakePolygonShape(bpWinX, bpWinY, origin, angRad, colWhite, colWhite, True, 0)
+            AppendElem elems, cnt, MakeRectShape(bpCarX - bpCw * 0.33, bpBot + bpCh * 0.385, bpCw * 0.18, bpCh * 0.11, origin, angRad, colWhite, colWhite, True, 0)
+            AppendElem elems, cnt, MakeRectShape(bpCarX + bpCw * 0.33, bpBot + bpCh * 0.385, bpCw * 0.18, bpCh * 0.11, origin, angRad, colWhite, colWhite, True, 0)
+            AppendElem elems, cnt, MakeRectShape(bpCarX, bpBot + bpCh * 0.36, bpCw * 0.20, bpCh * 0.10, origin, angRad, colWhite, colWhite, True, 0)
+            ' Double-headed horizontal arrow
+            Dim bpMy As Double: bpMy = bpBot + bpCh * 0.46
+            Dim bpAxL As Double: bpAxL = -w * 0.085
+            Dim bpAxR As Double: bpAxR = w * 0.085
+            Dim bpAhW As Double: bpAhW = w * 0.055
+            Dim bpAhH As Double: bpAhH = s * 0.055
+            AppendElem elems, cnt, MakeBarShape(bpAxL + bpAhW * 0.75, bpMy, bpAxR - bpAhW * 0.75, bpMy, s * 0.032, origin, angRad, fgCol)
+            Dim bpAlX(0 To 2) As Double, bpAlY(0 To 2) As Double
+            bpAlX(0) = bpAxL: bpAlY(0) = bpMy
+            bpAlX(1) = bpAxL + bpAhW: bpAlY(1) = bpMy + bpAhH
+            bpAlX(2) = bpAxL + bpAhW: bpAlY(2) = bpMy - bpAhH
+            AppendElem elems, cnt, MakePolygonShape(bpAlX, bpAlY, origin, angRad, fgCol, fgCol, True, 0)
+            Dim bpArX(0 To 2) As Double, bpArY(0 To 2) As Double
+            bpArX(0) = bpAxR: bpArY(0) = bpMy
+            bpArX(1) = bpAxR - bpAhW: bpArY(1) = bpMy + bpAhH
+            bpArX(2) = bpAxR - bpAhW: bpArY(2) = bpMy - bpAhH
+            AppendElem elems, cnt, MakePolygonShape(bpArX, bpArY, origin, angRad, fgCol, fgCol, True, 0)
+            ' Bicycle on right
+            Dim bpBx As Double: bpBx = w * 0.255
+            Dim bpBy As Double: bpBy = bpBot + bpCh * 0.48
+            Dim bpBs As Double: bpBs = w * 0.26
+            AppendElem elems, cnt, MakeCircleShape(bpBx - bpBs * 0.32, bpBy - bpBs * 0.14, bpBs * 0.20, 16, origin, angRad, fgCol, fgCol, False, 2)
+            AppendElem elems, cnt, MakeCircleShape(bpBx + bpBs * 0.32, bpBy - bpBs * 0.14, bpBs * 0.20, 16, origin, angRad, fgCol, fgCol, False, 2)
+            AppendElem elems, cnt, MakeBarShape(bpBx - bpBs * 0.32, bpBy - bpBs * 0.14, bpBx - bpBs * 0.04, bpBy - bpBs * 0.14, bpBs * 0.06, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(bpBx - bpBs * 0.32, bpBy - bpBs * 0.14, bpBx - bpBs * 0.12, bpBy + bpBs * 0.14, bpBs * 0.06, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(bpBx - bpBs * 0.12, bpBy + bpBs * 0.14, bpBx + bpBs * 0.18, bpBy + bpBs * 0.14, bpBs * 0.06, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(bpBx - bpBs * 0.04, bpBy - bpBs * 0.14, bpBx + bpBs * 0.18, bpBy + bpBs * 0.14, bpBs * 0.06, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(bpBx + bpBs * 0.14, bpBy + bpBs * 0.26, bpBx + bpBs * 0.32, bpBy - bpBs * 0.14, bpBs * 0.06, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(bpBx - bpBs * 0.20, bpBy + bpBs * 0.22, bpBx - bpBs * 0.04, bpBy + bpBs * 0.22, bpBs * 0.065, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(bpBx + bpBs * 0.10, bpBy + bpBs * 0.26, bpBx + bpBs * 0.24, bpBy + bpBs * 0.26, bpBs * 0.065, origin, angRad, fgCol)
 
         Case "stop_ahead"
             ' W3-1 Red Octagon + Black Up Arrow
@@ -2527,7 +2581,7 @@ Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
                     AppendElem elems, cnt, MakeTextElem(lns(2), 0#, -h * 0.315, origin, angRad, h * 0.115, fgCol, 0#, serName, twcMaxW)
                     GoTo DoneSignText
                 ElseIf Len(sym) > 0 And sym <> "interstate" And sym <> "us_route" And sym <> "low_clearance" Then
-                    If sym = "keep_right" Or sym = "keep_left" Or sym = "no_parking_top" Or sym = "two_way_left_only" Or sym = "ev_charging" Or sym = "no_phone" Or sym = "bike" Or sym = "bike_lane_control" Or sym = "bike_passing" Then
+                    If sym = "keep_right" Or sym = "keep_left" Or sym = "no_parking_top" Or sym = "two_way_left_only" Or sym = "ev_charging" Or sym = "no_phone" Or sym = "bike" Or sym = "bike_lane_control" Then
                         zoneH = h * IIf(LCase$(sDef.Shape) = "diamond", 0.26, 0.34)
                         yCenter = -h * IIf(LCase$(sDef.Shape) = "diamond", 0.18, 0.26)
                     ElseIf sym = "speed_feedback" Then

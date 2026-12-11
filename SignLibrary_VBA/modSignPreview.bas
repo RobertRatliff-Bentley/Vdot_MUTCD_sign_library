@@ -466,7 +466,7 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
             DrawFilledCircle hdc, CLng(cx), CLng(cyTop), CLng(npR), -1, colRed, CLng(npR * 0.22)
             DrawThickLine hdc, CLng(cx - npR * 0.68), CLng(cyTop - npR * 0.68), CLng(cx + npR * 0.68), CLng(cyTop + npR * 0.68), colRed, CLng(npR * 0.20)
 
-        Case "bike", "bike_lane_control", "bike_passing"
+        Case "bike", "bike_lane_control"
             Dim bkS As Double: bkS = IIf(hasLeg, s * 0.44, s * 0.52)
             Dim bkY As Double: bkY = IIf(hasLeg, cy - sh * 0.12, cy)
             DrawFilledCircle hdc, CLng(cx - bkS * 0.32), CLng(bkY + bkS * 0.14), CLng(bkS * 0.19), -1, fgCol, CLng(bkS * 0.07)
@@ -478,12 +478,63 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
             DrawThickLine hdc, CLng(cx + bkS * 0.14), CLng(bkY - bkS * 0.25), CLng(cx + bkS * 0.32), CLng(bkY + bkS * 0.14), fgCol, CLng(bkS * 0.06)
             DrawThickLine hdc, CLng(cx - bkS * 0.20), CLng(bkY - bkS * 0.20), CLng(cx - bkS * 0.04), CLng(bkY - bkS * 0.20), fgCol, CLng(bkS * 0.06)
             DrawThickLine hdc, CLng(cx + bkS * 0.10), CLng(bkY - bkS * 0.25), CLng(cx + bkS * 0.24), CLng(bkY - bkS * 0.25), fgCol, CLng(bkS * 0.06)
-            If symL = "bike_passing" Then
-                DrawArrowGdi hdc, cx - bkS * 0.36, bkY - bkS * 0.34, bkS * 0.38, bkS * 0.16, "left", fgCol
-                DrawArrowGdi hdc, cx + bkS * 0.36, bkY - bkS * 0.34, bkS * 0.38, bkS * 0.16, "right", fgCol
-            ElseIf symL = "bike_lane_control" Then
+            If symL = "bike_lane_control" Then
                 DrawArrowGdi hdc, cx, bkY - bkS * 0.34, bkS * 0.20, bkS * 0.24, "up", fgCol
             End If
+
+        Case "bike_passing"
+            Dim bpCarXP As Double: bpCarXP = cx - sw * 0.255
+            Dim bpCwP As Double: bpCwP = sw * 0.28
+            Dim bpChP As Double: bpChP = sh * 0.21
+            Dim bpBotP As Double: bpBotP = cy + sh * 0.325
+            DrawRectGdi hdc, bpCarXP - bpCwP * 0.35, bpBotP - bpChP * 0.12, bpCwP * 0.18, bpChP * 0.24, fgCol
+            DrawRectGdi hdc, bpCarXP + bpCwP * 0.35, bpBotP - bpChP * 0.12, bpCwP * 0.18, bpChP * 0.24, fgCol
+            DrawRectGdi hdc, bpCarXP, bpBotP - bpChP * 0.37, bpCwP, bpChP * 0.42, fgCol
+            DrawRectGdi hdc, bpCarXP - bpCwP * 0.515, bpBotP - bpChP * 0.575, bpCwP * 0.11, bpChP * 0.09, fgCol
+            DrawRectGdi hdc, bpCarXP + bpCwP * 0.515, bpBotP - bpChP * 0.575, bpCwP * 0.11, bpChP * 0.09, fgCol
+            Dim bpCabP(0 To 3) As POINTAPI
+            bpCabP(0).X = CLng(bpCarXP - bpCwP * 0.42): bpCabP(0).Y = CLng(bpBotP - bpChP * 0.54)
+            bpCabP(1).X = CLng(bpCarXP + bpCwP * 0.42): bpCabP(1).Y = CLng(bpBotP - bpChP * 0.54)
+            bpCabP(2).X = CLng(bpCarXP + bpCwP * 0.30): bpCabP(2).Y = CLng(bpBotP - bpChP * 1#)
+            bpCabP(3).X = CLng(bpCarXP - bpCwP * 0.30): bpCabP(3).Y = CLng(bpBotP - bpChP * 1#)
+            DrawFilledPoly hdc, bpCabP, 4, fgCol, -1, 0
+            Dim bpWinP(0 To 3) As POINTAPI
+            bpWinP(0).X = CLng(bpCarXP - bpCwP * 0.33): bpWinP(0).Y = CLng(bpBotP - bpChP * 0.59)
+            bpWinP(1).X = CLng(bpCarXP + bpCwP * 0.33): bpWinP(1).Y = CLng(bpBotP - bpChP * 0.59)
+            bpWinP(2).X = CLng(bpCarXP + bpCwP * 0.23): bpWinP(2).Y = CLng(bpBotP - bpChP * 0.91)
+            bpWinP(3).X = CLng(bpCarXP - bpCwP * 0.23): bpWinP(3).Y = CLng(bpBotP - bpChP * 0.91)
+            DrawFilledPoly hdc, bpWinP, 4, colWhite, -1, 0
+            DrawRectGdi hdc, bpCarXP - bpCwP * 0.33, bpBotP - bpChP * 0.385, bpCwP * 0.18, bpChP * 0.11, colWhite
+            DrawRectGdi hdc, bpCarXP + bpCwP * 0.33, bpBotP - bpChP * 0.385, bpCwP * 0.18, bpChP * 0.11, colWhite
+            DrawRectGdi hdc, bpCarXP, bpBotP - bpChP * 0.36, bpCwP * 0.20, bpChP * 0.10, colWhite
+            Dim bpMyP As Double: bpMyP = bpBotP - bpChP * 0.46
+            Dim bpAxLP As Double: bpAxLP = cx - sw * 0.085
+            Dim bpAxRP As Double: bpAxRP = cx + sw * 0.085
+            Dim bpAhWP As Double: bpAhWP = sw * 0.055
+            Dim bpAhHP As Double: bpAhHP = s * 0.055
+            DrawThickLine hdc, CLng(bpAxLP + bpAhWP * 0.75), CLng(bpMyP), CLng(bpAxRP - bpAhWP * 0.75), CLng(bpMyP), fgCol, CLng(IIf(s * 0.032 < 2, 2, s * 0.032))
+            Dim bpAlP(0 To 2) As POINTAPI
+            bpAlP(0).X = CLng(bpAxLP): bpAlP(0).Y = CLng(bpMyP)
+            bpAlP(1).X = CLng(bpAxLP + bpAhWP): bpAlP(1).Y = CLng(bpMyP - bpAhHP)
+            bpAlP(2).X = CLng(bpAxLP + bpAhWP): bpAlP(2).Y = CLng(bpMyP + bpAhHP)
+            DrawFilledPoly hdc, bpAlP, 3, fgCol, -1, 0
+            Dim bpArP(0 To 2) As POINTAPI
+            bpArP(0).X = CLng(bpAxRP): bpArP(0).Y = CLng(bpMyP)
+            bpArP(1).X = CLng(bpAxRP - bpAhWP): bpArP(1).Y = CLng(bpMyP - bpAhHP)
+            bpArP(2).X = CLng(bpAxRP - bpAhWP): bpArP(2).Y = CLng(bpMyP + bpAhHP)
+            DrawFilledPoly hdc, bpArP, 3, fgCol, -1, 0
+            Dim bpBxP As Double: bpBxP = cx + sw * 0.255
+            Dim bpByP As Double: bpByP = bpBotP - bpChP * 0.48
+            Dim bpBsP As Double: bpBsP = sw * 0.26
+            DrawFilledCircle hdc, CLng(bpBxP - bpBsP * 0.32), CLng(bpByP + bpBsP * 0.14), CLng(bpBsP * 0.19), -1, fgCol, CLng(IIf(bpBsP * 0.07 < 1, 1, bpBsP * 0.07))
+            DrawFilledCircle hdc, CLng(bpBxP + bpBsP * 0.32), CLng(bpByP + bpBsP * 0.14), CLng(bpBsP * 0.19), -1, fgCol, CLng(IIf(bpBsP * 0.07 < 1, 1, bpBsP * 0.07))
+            DrawThickLine hdc, CLng(bpBxP - bpBsP * 0.32), CLng(bpByP + bpBsP * 0.14), CLng(bpBxP - bpBsP * 0.04), CLng(bpByP + bpBsP * 0.14), fgCol, CLng(IIf(bpBsP * 0.06 < 1, 1, bpBsP * 0.06))
+            DrawThickLine hdc, CLng(bpBxP - bpBsP * 0.32), CLng(bpByP + bpBsP * 0.14), CLng(bpBxP - bpBsP * 0.12), CLng(bpByP - bpBsP * 0.14), fgCol, CLng(IIf(bpBsP * 0.06 < 1, 1, bpBsP * 0.06))
+            DrawThickLine hdc, CLng(bpBxP - bpBsP * 0.12), CLng(bpByP - bpBsP * 0.14), CLng(bpBxP + bpBsP * 0.18), CLng(bpByP - bpBsP * 0.14), fgCol, CLng(IIf(bpBsP * 0.06 < 1, 1, bpBsP * 0.06))
+            DrawThickLine hdc, CLng(bpBxP - bpBsP * 0.04), CLng(bpByP + bpBsP * 0.14), CLng(bpBxP + bpBsP * 0.18), CLng(bpByP - bpBsP * 0.14), fgCol, CLng(IIf(bpBsP * 0.06 < 1, 1, bpBsP * 0.06))
+            DrawThickLine hdc, CLng(bpBxP + bpBsP * 0.14), CLng(bpByP - bpBsP * 0.25), CLng(bpBxP + bpBsP * 0.32), CLng(bpByP + bpBsP * 0.14), fgCol, CLng(IIf(bpBsP * 0.06 < 1, 1, bpBsP * 0.06))
+            DrawThickLine hdc, CLng(bpBxP - bpBsP * 0.20), CLng(bpByP - bpBsP * 0.20), CLng(bpBxP - bpBsP * 0.04), CLng(bpByP - bpBsP * 0.20), fgCol, CLng(IIf(bpBsP * 0.06 < 1, 1, bpBsP * 0.06))
+            DrawThickLine hdc, CLng(bpBxP + bpBsP * 0.10), CLng(bpByP - bpBsP * 0.25), CLng(bpBxP + bpBsP * 0.24), CLng(bpByP - bpBsP * 0.25), fgCol, CLng(IIf(bpBsP * 0.06 < 1, 1, bpBsP * 0.06))
 
         Case "one_way_left", "one_way_right"
             Dim d As Double
@@ -1584,13 +1635,13 @@ Private Sub DrawSignGraphicOnDC(ByVal hdc As LongPtr, ByRef sDef As SignDef, ByV
         End If
         If Not skipText Then
             If hasSym Then
-                If symL = "ev_charging" Or symL = "no_phone" Or symL = "bike" Or symL = "bike_lane_control" Or symL = "bike_passing" Or symL = "keep_right" Or symL = "keep_left" Or symL = "no_parking_top" Or symL = "two_way_left_only" Or symL = "truck" Or symL = "arrow_up" Then
+                If symL = "ev_charging" Or symL = "no_phone" Or symL = "bike" Or symL = "bike_lane_control" Or symL = "keep_right" Or symL = "keep_left" Or symL = "no_parking_top" Or symL = "two_way_left_only" Or symL = "truck" Or symL = "arrow_up" Then
                     ' Symbol at top -> legend in bottom band
                     DrawCenteredTextBox hdc, legTxt, x1 + tPadX, CLng(y2 - sh * 0.38), x2 - tPadX, y2 - tPadY, fgCol, CLng(sh * 0.17), fFace, fWeight, fWidthR
                 ElseIf symL = "two_way_left_center" Then
                     DrawCenteredTextBox hdc, "CENTER" & vbLf & "LANE", x1 + tPadX, y1 + tPadY, x2 - tPadX, CLng(y1 + sh * 0.36), fgCol, CLng(sh * 0.13), fFace, fWeight, fWidthR
                     DrawCenteredTextBox hdc, "ONLY", x1 + tPadX, CLng(y2 - sh * 0.28), x2 - tPadX, y2 - tPadY, fgCol, CLng(sh * 0.14), fFace, fWeight, fWidthR
-                ElseIf symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "arrow_adv_diag" Or symL = "double_arrow_horiz" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback" Or symL = "wheelchair" Then
+                ElseIf symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "arrow_adv_diag" Or symL = "double_arrow_horiz" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback" Or symL = "wheelchair" Or symL = "bike_passing" Then
                     ' Symbol at bottom -> legend in top band
                     DrawCenteredTextBox hdc, legTxt, x1 + tPadX, y1 + tPadY, x2 - tPadX, CLng(y1 + sh * 0.46), fgCol, CLng(sh * 0.20), fFace, fWeight, fWidthR
                 Else
