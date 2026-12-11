@@ -1189,7 +1189,7 @@ Private Sub InitCatalogPart8()
     AddSign "R7-7", "No Parking Bus Stop", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#C8102E", "#C8102E", "", "NO" & vbLf & "PARKING" & vbLf & "BUS STOP", 12, 18, "", "2B.46", "parking bus"
     AddSign "R7-8", "Reserved Parking (Accessible)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#006747", "#006747", "", "RESERVED" & vbLf & "PARKING", 12, 18, "wheelchair", "2B.46", "handicap ada accessible"
     AddSign "R7-8a", "Van Accessible (Plaque)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#006747", "#006747", "", "VAN" & vbLf & "ACCESSIBLE", 12, 6, "", "2B.46", "handicap ada plaque"
-    AddSign "R7-8b", "Van Accessible (Arrow Plaque)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#006747", "#006747", "", "VAN" & vbLf & "ACCESSIBLE", 12, 6, "", "2B.46", "handicap ada plaque"
+    AddSign "R7-8b", "Van Accessible (Arrow Plaque)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#006747", "#006747", "", "VAN ACCESSIBLE", 12, 6, "arrow_right", "2B.46", "handicap ada plaque"
     AddSign "R7-9", "No Parking Bike Lane", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#C8102E", "#C8102E", "", "NO" & vbLf & "PARKING" & vbLf & "BIKE LANE", 12, 18, "", "9B.10", "bicycle parking"
     AddSign "R7-9a", "No Parking Bike Lane (Symbol)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "#C8102E", "BIKE" & vbLf & "LANE", 12, 18, "no_parking_top", "9B.10", "bicycle parking"
     AddSign "R7-107", "No Parking Bus Stop (Logo)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#C8102E", "#C8102E", "", "NO" & vbLf & "PARKING" & vbLf & "BUS STOP", 12, 18, "", "2B.46", "parking transit"

@@ -1299,7 +1299,7 @@ def build_sign_catalog() -> List[SignDefinition]:
         _reg("R7-7", "No Parking Bus Stop", "NO\nPARKING\nBUS STOP", 12, 18, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking bus"),
         _reg("R7-8", "Reserved Parking (Accessible)", "RESERVED\nPARKING", 12, 18, fg=COL_GREEN, border=COL_GREEN, symbol="wheelchair", sec="2B.46", kw="handicap ada accessible"),
         _reg("R7-8a", "Van Accessible (Plaque)", "VAN\nACCESSIBLE", 12, 6, fg=COL_GREEN, border=COL_GREEN, sec="2B.46", kw="handicap ada plaque"),
-        _reg("R7-8b", "Van Accessible (Arrow Plaque)", "VAN\nACCESSIBLE", 12, 6, fg=COL_GREEN, border=COL_GREEN, sec="2B.46", kw="handicap ada plaque"),
+        _reg("R7-8b", "Van Accessible (Arrow Plaque)", "VAN ACCESSIBLE", 12, 6, fg=COL_GREEN, border=COL_GREEN, symbol="arrow_right", sec="2B.46", kw="handicap ada plaque"),
         _reg("R7-9", "No Parking Bike Lane", "NO\nPARKING\nBIKE LANE", 12, 18, fg=COL_RED, border=COL_RED, sec="9B.10", kw="bicycle parking"),
         _reg("R7-9a", "No Parking Bike Lane (Symbol)", "BIKE\nLANE", 12, 18, symbol="no_parking_top", accent=COL_RED, sec="9B.10", kw="bicycle parking"),
         _reg("R7-107", "No Parking Bus Stop (Logo)", "NO\nPARKING\nBUS STOP", 12, 18, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking transit"),
