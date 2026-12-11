@@ -1151,11 +1151,95 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             AppendElem elems, cnt, MakeRectShape(0#, -s * 0.01, s * 0.036, s * 0.06, origin, angRad, fgCol, fgCol, True, 0)
 
         Case "divided_hwy", "divided_hwy_ends"
-            Dim islY As Double: islY = IIf(sym = "divided_hwy", s * 0.13, -s * 0.13)
-            AppendElem elems, cnt, MakeRectShape(0#, islY, s * 0.10, s * 0.16, origin, angRad, fgCol, fgCol, True, 0)
-            AppendElem elems, cnt, MakeCircleShape(0#, islY + IIf(sym = "divided_hwy", -s * 0.08, s * 0.08), s * 0.05, 14, origin, angRad, fgCol, fgCol, True, 0)
-            AppendElem elems, cnt, MakeArrowShape(-s * 0.15, 0#, s * 0.13, s * 0.42, "arrow_down", origin, angRad, fgCol)
-            AppendElem elems, cnt, MakeArrowShape(s * 0.15, 0#, s * 0.13, s * 0.42, "arrow_up", origin, angRad, fgCol)
+            ' Official MUTCD W6-1 (Divided Highway) / W6-2 (Divided Highway Ends):
+            ' rounded-nose median island + two opposing S-curved directional arrows
+            Dim dhStart As Boolean: dhStart = (sym = "divided_hwy")
+            Dim dhRw As Double: dhRw = s * 0.06
+            Dim dhYFlat As Double, dhYNc As Double
+            Dim dhPierX(0 To 14) As Double, dhPierY(0 To 14) As Double
+            Dim dhK As Long, dhAng As Double
+            If dhStart Then
+                dhYFlat = s * 0.30: dhYNc = s * 0.13
+                dhPierX(0) = dhRw: dhPierY(0) = dhYFlat
+                dhPierX(1) = -dhRw: dhPierY(1) = dhYFlat
+                dhPierX(2) = -dhRw: dhPierY(2) = dhYNc
+                For dhK = 1 To 12
+                    dhAng = PI_VAL + PI_VAL * (CDbl(dhK) / 12#)
+                    dhPierX(2 + dhK) = dhRw * Cos(dhAng)
+                    dhPierY(2 + dhK) = dhYNc + dhRw * Sin(dhAng)
+                Next dhK
+            Else
+                dhYFlat = -s * 0.30: dhYNc = -s * 0.13
+                dhPierX(0) = -dhRw: dhPierY(0) = dhYFlat
+                dhPierX(1) = dhRw: dhPierY(1) = dhYFlat
+                dhPierX(2) = dhRw: dhPierY(2) = dhYNc
+                For dhK = 1 To 12
+                    dhAng = PI_VAL * (CDbl(dhK) / 12#)
+                    dhPierX(2 + dhK) = dhRw * Cos(dhAng)
+                    dhPierY(2 + dhK) = dhYNc + dhRw * Sin(dhAng)
+                Next dhK
+            End If
+            AppendElem elems, cnt, MakePolygonShape(dhPierX, dhPierY, origin, angRad, fgCol, fgCol, True, 0)
+
+            Dim dhXw As Double: dhXw = s * 0.175
+            Dim dhXn As Double: dhXn = s * 0.095
+            Dim dhHt As Double: dhHt = s * 0.031
+            Dim dhHw As Double: dhHw = s * 0.082
+            Dim dhHl As Double: dhHl = s * 0.135
+            Dim dhSide As Long
+            Dim dhY0 As Double, dhY1 As Double, dhDy As Double, dhYc As Double, dhT As Double, dhXa As Double
+            Dim dhCx(0 To 16) As Double, dhCy(0 To 16) As Double
+            Dim dhPolyX(0 To 33) As Double, dhPolyY(0 To 33) As Double
+            Dim dhDx As Double, dhDyy As Double, dhLen As Double, dhNx As Double, dhNy As Double
+            Dim dhAhX(0 To 2) As Double, dhAhY(0 To 2) As Double
+            For dhSide = -1 To 1 Step 2
+                If dhSide = -1 Then
+                    dhY0 = IIf(dhStart, s * 0.25, s * 0.27)
+                    dhY1 = IIf(dhStart, -s * 0.17, -s * 0.165)
+                Else
+                    dhY0 = IIf(dhStart, -s * 0.27, -s * 0.25)
+                    dhY1 = IIf(dhStart, s * 0.165, s * 0.17)
+                End If
+                For dhK = 0 To 16
+                    dhDy = dhY0 + (dhY1 - dhY0) * (CDbl(dhK) / 16#)
+                    dhYc = IIf(dhStart, dhDy, -dhDy)
+                    If dhYc <= -s * 0.08 Then
+                        dhXa = dhXn
+                    ElseIf dhYc >= s * 0.11 Then
+                        dhXa = dhXw
+                    Else
+                        dhT = (dhYc - (-s * 0.08)) / (s * 0.19)
+                        dhXa = dhXn + (dhXw - dhXn) * 0.5 * (1# - Cos(PI_VAL * dhT))
+                    End If
+                    dhCx(dhK) = dhSide * dhXa
+                    dhCy(dhK) = dhDy
+                Next dhK
+                For dhK = 0 To 16
+                    If dhK = 0 Then
+                        dhDx = dhCx(1) - dhCx(0): dhDyy = dhCy(1) - dhCy(0)
+                    ElseIf dhK = 16 Then
+                        dhDx = dhCx(16) - dhCx(15): dhDyy = dhCy(16) - dhCy(15)
+                    Else
+                        dhDx = dhCx(dhK + 1) - dhCx(dhK - 1): dhDyy = dhCy(dhK + 1) - dhCy(dhK - 1)
+                    End If
+                    dhLen = Sqr(dhDx * dhDx + dhDyy * dhDyy)
+                    If dhLen < 0.000001 Then dhLen = 1#
+                    dhNx = -dhDyy / dhLen * dhHt: dhNy = dhDx / dhLen * dhHt
+                    dhPolyX(dhK) = dhCx(dhK) + dhNx: dhPolyY(dhK) = dhCy(dhK) + dhNy
+                    dhPolyX(33 - dhK) = dhCx(dhK) - dhNx: dhPolyY(33 - dhK) = dhCy(dhK) - dhNy
+                Next dhK
+                AppendElem elems, cnt, MakePolygonShape(dhPolyX, dhPolyY, origin, angRad, fgCol, fgCol, True, 0)
+                If dhSide = -1 Then
+                    dhAhX(0) = dhCx(16): dhAhY(0) = dhY1 - dhHl
+                    dhAhX(1) = dhCx(16) - dhHw: dhAhY(1) = dhY1 + s * 0.01
+                    dhAhX(2) = dhCx(16) + dhHw: dhAhY(2) = dhY1 + s * 0.01
+                Else
+                    dhAhX(0) = dhCx(16): dhAhY(0) = dhY1 + dhHl
+                    dhAhX(1) = dhCx(16) - dhHw: dhAhY(1) = dhY1 - s * 0.01
+                    dhAhX(2) = dhCx(16) + dhHw: dhAhY(2) = dhY1 - s * 0.01
+                End If
+                AppendElem elems, cnt, MakePolygonShape(dhAhX, dhAhY, origin, angRad, fgCol, fgCol, True, 0)
+            Next dhSide
 
         Case "two_way"
             AppendElem elems, cnt, MakeArrowShape(-s * 0.14, 0#, s * 0.15, s * 0.46, "arrow_down", origin, angRad, fgCol)

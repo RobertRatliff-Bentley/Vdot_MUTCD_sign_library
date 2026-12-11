@@ -2580,17 +2580,101 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
         return
 
     if sym in ("divided_hwy", "divided_hwy_ends"):
+        # Official MUTCD W6-1 (Divided Highway) / W6-2 (Divided Highway Ends):
+        # rounded-nose median island + two opposing S-curved directional arrows
         p.save()
         p.setPen(Qt.NoPen)
         p.setBrush(QBrush(fg))
-        if sym == "divided_hwy":
-            p.drawRoundedRect(QRectF(cx - s * 0.07, cy - s * 0.30, s * 0.14, s * 0.28), 4, 4)
+        is_start = (sym == "divided_hwy")
+        rw = s * 0.060
+        # Median island (top for W6-1 with bottom semicircular nose; bottom for W6-2 with top nose)
+        if is_start:
+            y_flat = cy - s * 0.30
+            y_nc = cy - s * 0.13
+            mp = QPainterPath()
+            mp.moveTo(cx - rw, y_flat)
+            mp.lineTo(cx + rw, y_flat)
+            mp.lineTo(cx + rw, y_nc)
+            for k in range(1, 13):
+                ang = math.pi * (k / 12.0)  # 0 -> pi (downward semicircle in Qt +Y down)
+                mp.lineTo(cx + rw * math.cos(ang), y_nc + rw * math.sin(ang))
+            mp.closeSubpath()
         else:
-            p.drawRoundedRect(QRectF(cx - s * 0.07, cy + s * 0.02, s * 0.14, s * 0.28), 4, 4)
-        pen = QPen(fg, max(1.8, s * 0.07))
+            y_flat = cy + s * 0.30
+            y_nc = cy + s * 0.13
+            mp = QPainterPath()
+            mp.moveTo(cx + rw, y_flat)
+            mp.lineTo(cx - rw, y_flat)
+            mp.lineTo(cx - rw, y_nc)
+            for k in range(1, 13):
+                ang = math.pi + math.pi * (k / 12.0)  # pi -> 2pi (upward semicircle in Qt +Y down)
+                mp.lineTo(cx + rw * math.cos(ang), y_nc + rw * math.sin(ang))
+            mp.closeSubpath()
+        p.drawPath(mp)
+
+        # Opposing S-curved arrows (left points DOWN, right points UP)
+        x_wide = s * 0.175
+        x_narrow = s * 0.095
+        sw_a = max(1.8, s * 0.062)
+        hw = s * 0.082
+        hl = s * 0.135
+        pen = QPen(fg, sw_a, Qt.SolidLine, Qt.FlatCap, Qt.RoundJoin)
         p.setPen(pen)
-        p.drawLine(QPointF(cx - s * 0.20, cy - s * 0.26), QPointF(cx - s * 0.20, cy + s * 0.26))
-        p.drawLine(QPointF(cx + s * 0.20, cy - s * 0.26), QPointF(cx + s * 0.20, cy + s * 0.26))
+        p.setBrush(Qt.NoBrush)
+
+        def _x_at_dgn_y(dy):
+            # dy in DGN +Y-up coordinates
+            y_c = dy if is_start else -dy
+            if y_c <= -s * 0.08:
+                return x_narrow
+            if y_c >= s * 0.11:
+                return x_wide
+            t = (y_c - (-s * 0.08)) / (s * 0.19)
+            return x_narrow + (x_wide - x_narrow) * 0.5 * (1.0 - math.cos(math.pi * t))
+
+        # Left arrow (points DOWN in DGN, i.e. +Y in Qt)
+        l_top_dy = s * 0.25 if is_start else s * 0.27
+        l_base_dy = -s * 0.17 if is_start else -s * 0.165
+        l_tip_dy = l_base_dy - hl
+        lp = QPainterPath()
+        for k in range(17):
+            dy = l_top_dy + (l_base_dy - l_top_dy) * (k / 16.0)
+            px, py = cx - _x_at_dgn_y(dy), cy - dy
+            if k == 0:
+                lp.moveTo(px, py)
+            else:
+                lp.lineTo(px, py)
+        p.drawPath(lp)
+
+        # Right arrow (points UP in DGN, i.e. -Y in Qt)
+        r_bot_dy = -s * 0.27 if is_start else -s * 0.25
+        r_base_dy = s * 0.165 if is_start else s * 0.17
+        r_tip_dy = r_base_dy + hl
+        rp = QPainterPath()
+        for k in range(17):
+            dy = r_bot_dy + (r_base_dy - r_bot_dy) * (k / 16.0)
+            px, py = cx + _x_at_dgn_y(dy), cy - dy
+            if k == 0:
+                rp.moveTo(px, py)
+            else:
+                rp.lineTo(px, py)
+        p.drawPath(rp)
+
+        # Arrowheads
+        p.setPen(Qt.NoPen)
+        p.setBrush(QBrush(fg))
+        lx_tip = cx - _x_at_dgn_y(l_base_dy)
+        p.drawPolygon(QPolygonF([
+            QPointF(lx_tip, cy - l_tip_dy),
+            QPointF(lx_tip - hw, cy - (l_base_dy + s * 0.01)),
+            QPointF(lx_tip + hw, cy - (l_base_dy + s * 0.01)),
+        ]))
+        rx_tip = cx + _x_at_dgn_y(r_base_dy)
+        p.drawPolygon(QPolygonF([
+            QPointF(rx_tip, cy - r_tip_dy),
+            QPointF(rx_tip - hw, cy - (r_base_dy - s * 0.01)),
+            QPointF(rx_tip + hw, cy - (r_base_dy - s * 0.01)),
+        ]))
         p.restore()
         return
 
@@ -4778,10 +4862,77 @@ def _add_dgn_symbol(
         return True
 
     if sym in ("divided_hwy", "divided_hwy_ends"):
-        my = s * 0.16 if sym == "divided_hwy" else -s * 0.16
-        _add_poly(_dgn_rect_pts(0.0, my, s * 0.14, s * 0.28))
-        _add_bar(-s * 0.20, -s * 0.26, -s * 0.20, s * 0.26, s * 0.07)
-        _add_bar(s * 0.20, -s * 0.26, s * 0.20, s * 0.26, s * 0.07)
+        # Official MUTCD W6-1 (Divided Highway) / W6-2 (Divided Highway Ends):
+        # rounded-nose median island + two opposing S-curved directional arrows
+        is_start = (sym == "divided_hwy")
+        rw = s * 0.060
+        if is_start:
+            y_flat = s * 0.30
+            y_nc = s * 0.13
+            pier_pts = [(rw, y_flat), (-rw, y_flat), (-rw, y_nc)]
+            for k in range(1, 13):
+                ang = math.pi + math.pi * (k / 12.0)  # bottom semicircle
+                pier_pts.append((rw * math.cos(ang), y_nc + rw * math.sin(ang)))
+        else:
+            y_flat = -s * 0.30
+            y_nc = -s * 0.13
+            pier_pts = [(-rw, y_flat), (rw, y_flat), (rw, y_nc)]
+            for k in range(1, 13):
+                ang = math.pi * (k / 12.0)  # top semicircle
+                pier_pts.append((rw * math.cos(ang), y_nc + rw * math.sin(ang)))
+        _add_poly(pier_pts)
+
+        x_wide = s * 0.175
+        x_narrow = s * 0.095
+        ht = s * 0.031
+        hw = s * 0.082
+        hl = s * 0.135
+
+        def _x_at_y(dy):
+            y_c = dy if is_start else -dy
+            if y_c <= -s * 0.08:
+                return x_narrow
+            if y_c >= s * 0.11:
+                return x_wide
+            t = (y_c - (-s * 0.08)) / (s * 0.19)
+            return x_narrow + (x_wide - x_narrow) * 0.5 * (1.0 - math.cos(math.pi * t))
+
+        def _ribbon_poly(pts_xy, half_w):
+            left_s, right_s = [], []
+            n = len(pts_xy)
+            for k in range(n):
+                if k == 0:
+                    dx = pts_xy[1][0] - pts_xy[0][0]
+                    dy = pts_xy[1][1] - pts_xy[0][1]
+                elif k == n - 1:
+                    dx = pts_xy[k][0] - pts_xy[k - 1][0]
+                    dy = pts_xy[k][1] - pts_xy[k - 1][1]
+                else:
+                    dx = pts_xy[k + 1][0] - pts_xy[k - 1][0]
+                    dy = pts_xy[k + 1][1] - pts_xy[k - 1][1]
+                L = math.hypot(dx, dy) or 1.0
+                nx, ny = -dy / L * half_w, dx / L * half_w
+                left_s.append((pts_xy[k][0] + nx, pts_xy[k][1] + ny))
+                right_s.append((pts_xy[k][0] - nx, pts_xy[k][1] - ny))
+            return left_s + list(reversed(right_s))
+
+        # Left arrow (points DOWN)
+        l_top_y = s * 0.25 if is_start else s * 0.27
+        l_base_y = -s * 0.17 if is_start else -s * 0.165
+        l_pts = [(-_x_at_y(l_top_y + (l_base_y - l_top_y) * (k / 16.0)),
+                  l_top_y + (l_base_y - l_top_y) * (k / 16.0)) for k in range(17)]
+        _add_poly(_ribbon_poly(l_pts, ht))
+        lx_tip = -_x_at_y(l_base_y)
+        _add_poly([(lx_tip, l_base_y - hl), (lx_tip - hw, l_base_y + s * 0.01), (lx_tip + hw, l_base_y + s * 0.01)])
+
+        # Right arrow (points UP)
+        r_bot_y = -s * 0.27 if is_start else -s * 0.25
+        r_base_y = s * 0.165 if is_start else s * 0.17
+        r_pts = [(_x_at_y(r_bot_y + (r_base_y - r_bot_y) * (k / 16.0)),
+                  r_bot_y + (r_base_y - r_bot_y) * (k / 16.0)) for k in range(17)]
+        _add_poly(_ribbon_poly(r_pts, ht))
+        rx_tip = _x_at_y(r_base_y)
+        _add_poly([(rx_tip, r_base_y + hl), (rx_tip - hw, r_base_y - s * 0.01), (rx_tip + hw, r_base_y - s * 0.01)])
         return True
 
     if sym in ("keep_right", "keep_left"):

@@ -790,11 +790,75 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
             DrawRectGdi hdc, cx, cy + s * 0.01, s * 0.036, s * 0.06, fgCol
 
         Case "divided_hwy", "divided_hwy_ends"
-            Dim islYP As Double: islYP = cy + IIf(symL = "divided_hwy", -s * 0.13, s * 0.13)
-            DrawRectGdi hdc, cx, islYP, s * 0.10, s * 0.16, fgCol
-            DrawFilledCircle hdc, CLng(cx), CLng(islYP + IIf(symL = "divided_hwy", s * 0.08, -s * 0.08)), CLng(s * 0.05), fgCol, -1, 0
-            DrawArrowGdi hdc, cx - s * 0.15, cy, s * 0.13, s * 0.40, "down", fgCol
-            DrawArrowGdi hdc, cx + s * 0.15, cy, s * 0.13, s * 0.40, "up", fgCol
+            Dim dhStartP As Boolean: dhStartP = (symL = "divided_hwy")
+            Dim dhRwP As Double: dhRwP = s * 0.06
+            Dim dhYFlatP As Double, dhYNcP As Double
+            Dim dhPierP(0 To 14) As POINTAPI
+            Dim dhKP As Long, dhAngP As Double
+            If dhStartP Then
+                dhYFlatP = cy - s * 0.30: dhYNcP = cy - s * 0.13
+                dhPierP(0).X = CLng(cx - dhRwP): dhPierP(0).Y = CLng(dhYFlatP)
+                dhPierP(1).X = CLng(cx + dhRwP): dhPierP(1).Y = CLng(dhYFlatP)
+                dhPierP(2).X = CLng(cx + dhRwP): dhPierP(2).Y = CLng(dhYNcP)
+                For dhKP = 1 To 12
+                    dhAngP = 3.14159265358979 * (CDbl(dhKP) / 12#)
+                    dhPierP(2 + dhKP).X = CLng(cx + dhRwP * Cos(dhAngP))
+                    dhPierP(2 + dhKP).Y = CLng(dhYNcP + dhRwP * Sin(dhAngP))
+                Next dhKP
+            Else
+                dhYFlatP = cy + s * 0.30: dhYNcP = cy + s * 0.13
+                dhPierP(0).X = CLng(cx + dhRwP): dhPierP(0).Y = CLng(dhYFlatP)
+                dhPierP(1).X = CLng(cx - dhRwP): dhPierP(1).Y = CLng(dhYFlatP)
+                dhPierP(2).X = CLng(cx - dhRwP): dhPierP(2).Y = CLng(dhYNcP)
+                For dhKP = 1 To 12
+                    dhAngP = 3.14159265358979 + 3.14159265358979 * (CDbl(dhKP) / 12#)
+                    dhPierP(2 + dhKP).X = CLng(cx + dhRwP * Cos(dhAngP))
+                    dhPierP(2 + dhKP).Y = CLng(dhYNcP + dhRwP * Sin(dhAngP))
+                Next dhKP
+            End If
+            DrawFilledPoly hdc, dhPierP, 15, fgCol, -1, 0
+
+            Dim dhXwP As Double: dhXwP = s * 0.175
+            Dim dhXnP As Double: dhXnP = s * 0.095
+            Dim dhHwP As Double: dhHwP = s * 0.082
+            Dim dhHlP As Double: dhHlP = s * 0.135
+            Dim dhWP As Long: dhWP = CLng(s * 0.062): If dhWP < 2 Then dhWP = 2
+            Dim dhSideP As Long, dhY0P As Double, dhY1P As Double, dhDyP As Double, dhYcP As Double, dhTP As Double, dhXaP As Double
+            Dim dhLPts(0 To 16) As POINTAPI, dhAhP(0 To 2) As POINTAPI
+            For dhSideP = -1 To 1 Step 2
+                If dhSideP = -1 Then
+                    dhY0P = IIf(dhStartP, s * 0.25, s * 0.27)
+                    dhY1P = IIf(dhStartP, -s * 0.17, -s * 0.165)
+                Else
+                    dhY0P = IIf(dhStartP, -s * 0.27, -s * 0.25)
+                    dhY1P = IIf(dhStartP, s * 0.165, s * 0.17)
+                End If
+                For dhKP = 0 To 16
+                    dhDyP = dhY0P + (dhY1P - dhY0P) * (CDbl(dhKP) / 16#)
+                    dhYcP = IIf(dhStartP, dhDyP, -dhDyP)
+                    If dhYcP <= -s * 0.08 Then
+                        dhXaP = dhXnP
+                    ElseIf dhYcP >= s * 0.11 Then
+                        dhXaP = dhXwP
+                    Else
+                        dhTP = (dhYcP - (-s * 0.08)) / (s * 0.19)
+                        dhXaP = dhXnP + (dhXwP - dhXnP) * 0.5 * (1# - Cos(3.14159265358979 * dhTP))
+                    End If
+                    dhLPts(dhKP).X = CLng(cx + dhSideP * dhXaP)
+                    dhLPts(dhKP).Y = CLng(cy - dhDyP)
+                Next dhKP
+                DrawPolylineGdi hdc, dhLPts, 17, fgCol, dhWP
+                If dhSideP = -1 Then
+                    dhAhP(0).X = dhLPts(16).X: dhAhP(0).Y = CLng(cy - (dhY1P - dhHlP))
+                    dhAhP(1).X = CLng(dhLPts(16).X - dhHwP): dhAhP(1).Y = CLng(cy - (dhY1P + s * 0.01))
+                    dhAhP(2).X = CLng(dhLPts(16).X + dhHwP): dhAhP(2).Y = CLng(cy - (dhY1P + s * 0.01))
+                Else
+                    dhAhP(0).X = dhLPts(16).X: dhAhP(0).Y = CLng(cy - (dhY1P + dhHlP))
+                    dhAhP(1).X = CLng(dhLPts(16).X - dhHwP): dhAhP(1).Y = CLng(cy - (dhY1P - s * 0.01))
+                    dhAhP(2).X = CLng(dhLPts(16).X + dhHwP): dhAhP(2).Y = CLng(cy - (dhY1P - s * 0.01))
+                End If
+                DrawFilledPoly hdc, dhAhP, 3, fgCol, -1, 0
+            Next dhSideP
 
         Case "two_way"
             DrawArrowGdi hdc, cx - s * 0.14, cy, s * 0.15, s * 0.44, "down", fgCol
