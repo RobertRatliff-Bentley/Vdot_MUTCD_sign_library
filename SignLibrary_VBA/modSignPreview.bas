@@ -592,10 +592,11 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
                                 CLng(cx + txOff + sw * 0.32), CLng(cy + sh * 0.22), colBlk, CLng(sh * 0.32)
 
         Case "do_not_enter"
-            DrawFilledCircle hdc, CLng(cx), CLng(cy), CLng(s * 0.42), colRed, -1, 0
-            DrawRectGdi hdc, cx, cy, s * 0.68, s * 0.18, colWht
-            DrawCenteredTextBox hdc, "DO NOT", CLng(cx - s * 0.3), CLng(cy - s * 0.36), CLng(cx + s * 0.3), CLng(cy - s * 0.1), colWht, CLng(s * 0.16)
-            DrawCenteredTextBox hdc, "ENTER", CLng(cx - s * 0.3), CLng(cy + s * 0.1), CLng(cx + s * 0.3), CLng(cy + s * 0.36), colWht, CLng(s * 0.16)
+            Dim dneRP As Double: dneRP = IIf(sw < sh, sw, sh) * 0.465
+            DrawFilledCircle hdc, CLng(cx), CLng(cy), CLng(dneRP), colRed, -1, 0
+            DrawRectGdi hdc, cx, cy, dneRP * 1.52, dneRP * 0.31, colWht
+            DrawCenteredTextBox hdc, "DO NOT", CLng(cx - dneRP * 0.72), CLng(cy - dneRP * 0.74), CLng(cx + dneRP * 0.72), CLng(cy - dneRP * 0.20), colWht, CLng(dneRP * 0.28)
+            DrawCenteredTextBox hdc, "ENTER", CLng(cx - dneRP * 0.72), CLng(cy + dneRP * 0.20), CLng(cx + dneRP * 0.72), CLng(cy + dneRP * 0.74), colWht, CLng(dneRP * 0.28)
 
         Case "rr", "rr_circle"
             DrawThickLine hdc, CLng(cx - s * 0.3), CLng(cy - s * 0.3), CLng(cx + s * 0.3), CLng(cy + s * 0.3), fgCol, CLng(s * 0.08)

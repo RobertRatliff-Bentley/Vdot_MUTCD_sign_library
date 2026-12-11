@@ -549,8 +549,9 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             AppendElem elems, cnt, MakePolyShape(ox, oy, 7, origin, angRad, colWhite, colWhite, True, 0)
 
         Case "do_not_enter"
-            AppendElem elems, cnt, MakeCircleShape(0#, 0#, s * 0.38, 28, origin, angRad, colRed, colRed, True, 0)
-            AppendElem elems, cnt, MakeRectShape(0#, 0#, s * 0.60, s * 0.14, origin, angRad, colWhite, colWhite, True, 0)
+            Dim dneR As Double: dneR = IIf(w < h, w, h) * 0.465
+            AppendElem elems, cnt, MakeCircleShape(0#, 0#, dneR, 36, origin, angRad, colRed, colRed, True, 0)
+            AppendElem elems, cnt, MakeRectShape(0#, 0#, dneR * 1.52, dneR * 0.31, origin, angRad, colWhite, colWhite, True, 0)
 
         Case "rr"
             Dim d As Double
@@ -2483,10 +2484,10 @@ Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
             If GetRegulatoryTextSpec(sDef, 2, dneArr, dneSer) And sDef.HeightIn > 0# Then
                 serName = dneSer
                 dneH = dneArr(0) * (h / sDef.HeightIn)
-                If dneH > sMin * 0.165 Then dneH = sMin * 0.165
+                If dneH > sMin * 0.118 Then dneH = sMin * 0.118
             End If
-            AppendElem elems, cnt, MakeTextElem("DO NOT", 0#, sMin * 0.185, origin, angRad, dneH, colWhite, 0#, serName)
-            AppendElem elems, cnt, MakeTextElem("ENTER", 0#, -sMin * 0.185, origin, angRad, dneH, colWhite, 0#, serName)
+            AppendElem elems, cnt, MakeTextElem("DO NOT", 0#, sMin * 0.205, origin, angRad, dneH, colWhite, 0#, serName)
+            AppendElem elems, cnt, MakeTextElem("ENTER", 0#, -sMin * 0.205, origin, angRad, dneH, colWhite, 0#, serName)
         ElseIf sym = "rr" Then
             AppendElem elems, cnt, MakeTextElem("R", -sMin * 0.26, 0#, origin, angRad, sMin * 0.22, fgCol, 0#, serName)
             AppendElem elems, cnt, MakeTextElem("R", sMin * 0.26, 0#, origin, angRad, sMin * 0.22, fgCol, 0#, serName)

@@ -329,7 +329,7 @@ Private Sub InitCatalogPart1()
     AddSign "R4-2", "Pass With Care", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "PASS" & vbLf & "WITH" & vbLf & "CARE", 36, 48, "", "2B.29 / 6G.02", ""
     AddSign "R4-7", "Keep Right (Symbol)", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "KEEP" & vbLf & "RIGHT", 36, 48, "keep_right", "2B.32", ""
     AddSign "R4-9", "Stay In Lane", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "", "STAY IN" & vbLf & "LANE", 36, 48, "", "6G.07", ""
-    AddSign "R5-1", "Do Not Enter", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "#C8102E", "DO NOT" & vbLf & "ENTER", 36, 36, "do_not_enter", "2B.37", ""
+    AddSign "R5-1", "Do Not Enter", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#FFFFFF", "#C8102E", "DO NOT" & vbLf & "ENTER", 36, 36, "do_not_enter", "2B.37", ""
     AddSign "R5-1a", "Wrong Way", "MUTCD", "", "Regulatory", "rect", "#C8102E", "#FFFFFF", "#FFFFFF", "", "WRONG" & vbLf & "WAY", 36, 24, "", "2B.38", ""
     AddSign "R5-2", "No Trucks", "MUTCD", "", "Regulatory", "rect", "#FFFFFF", "#111111", "#111111", "#C8102E", "", 24, 24, "no_trucks", "2B.39", "commercial vehicle"
     AddSign "R6-1L", "One Way (Left)", "MUTCD", "", "Regulatory", "rect", "#111111", "#FFFFFF", "#FFFFFF", "", "ONE WAY", 36, 12, "one_way_left", "2B.40", ""

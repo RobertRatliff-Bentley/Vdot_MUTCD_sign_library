@@ -1062,7 +1062,7 @@ def build_sign_catalog() -> List[SignDefinition]:
         _reg("R4-2", "Pass With Care", "PASS\nWITH\nCARE", 36, 48, sec="2B.29 / 6G.02", fw="48 x 60"),
         _reg("R4-7", "Keep Right (Symbol)", "KEEP\nRIGHT", 36, 48, symbol="keep_right", sec="2B.32", fw="48 x 60"),
         _reg("R4-9", "Stay In Lane", "STAY IN\nLANE", 36, 48, sec="6G.07", fw="48 x 60"),
-        _reg("R5-1", "Do Not Enter", "DO NOT\nENTER", 36, 36, symbol="do_not_enter", accent=COL_RED, sec="2B.37", fw="48 x 48", mn="30 x 30"),
+        _reg("R5-1", "Do Not Enter", "DO NOT\nENTER", 36, 36, border=COL_WHITE, symbol="do_not_enter", accent=COL_RED, sec="2B.37", fw="48 x 48", mn="30 x 30"),
         _reg("R5-1a", "Wrong Way", "WRONG\nWAY", 36, 24, bg=COL_RED, fg=COL_WHITE, border=COL_WHITE, sec="2B.38", fw="42 x 30"),
         _reg("R5-2", "No Trucks", "", 24, 24, symbol="no_trucks", accent=COL_RED, sec="2B.39", kw="commercial vehicle"),
         _reg("R6-1L", "One Way (Left)", "ONE WAY", 36, 12, bg=COL_BLACK, fg=COL_WHITE, border=COL_WHITE, symbol="one_way_left", sec="2B.40", fw="54 x 18"),
@@ -2713,12 +2713,13 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
 
     if sym == "do_not_enter":
         p.save()
-        r = s * 0.40
+        # Official MUTCD R5-1: 35" dia red circle on 36"x36" white plate + white bar
+        r = min(w, h) * 0.465
         p.setPen(Qt.NoPen)
         p.setBrush(QBrush(QColor(COL_RED)))
         p.drawEllipse(QPointF(cx, cy), r, r)
         p.setBrush(QBrush(QColor(COL_WHITE)))
-        p.drawRect(QRectF(cx - r * 0.72, cy - r * 0.15, r * 1.44, r * 0.30))
+        p.drawRect(QRectF(cx - r * 0.76, cy - r * 0.155, r * 1.52, r * 0.31))
         p.restore()
         return
 
@@ -3829,11 +3830,11 @@ def render_sign_pixmap(
         p.setPen(QPen(QColor(COL_WHITE)))
         f_dne = QFont("Arial Narrow")
         f_dne.setBold(True)
-        f_dne.setPixelSize(max(6, int(min(inner.width(), inner.height()) * 0.165)))
+        f_dne.setPixelSize(max(6, int(min(inner.width(), inner.height()) * 0.14)))
         p.setFont(f_dne)
-        p.drawText(QRectF(inner.left(), inner.top() + inner.height() * 0.14, inner.width(), inner.height() * 0.26),
+        p.drawText(QRectF(inner.left(), inner.top() + inner.height() * 0.15, inner.width(), inner.height() * 0.24),
                    Qt.AlignCenter, "DO NOT")
-        p.drawText(QRectF(inner.left(), inner.center().y() + inner.height() * 0.11, inner.width(), inner.height() * 0.26),
+        p.drawText(QRectF(inner.left(), inner.center().y() + inner.height() * 0.12, inner.width(), inner.height() * 0.24),
                    Qt.AlignCenter, "ENTER")
         p.restore()
     elif legend_text and sign.symbol == "rr":
@@ -5103,9 +5104,10 @@ def _add_dgn_symbol(
 
     # --- Prohibitions & Regulatory Symbols ---
     if sym == "do_not_enter":
-        r = s * 0.40
-        _add_poly(_dgn_circle_pts(0.0, 0.0, r, 28), fill_c=col_red)
-        _add_poly(_dgn_rect_pts(0.0, 0.0, r * 1.44, r * 0.30), fill_c=col_white)
+        # Official MUTCD R5-1: 35" dia red circle on 36"x36" white plate + white bar
+        r = min(w_uor, h_uor) * 0.465
+        _add_poly(_dgn_circle_pts(0.0, 0.0, r, 36), fill_c=col_red)
+        _add_poly(_dgn_rect_pts(0.0, 0.0, r * 1.52, r * 0.31), fill_c=col_white)
         return True
 
     if sym in ("no_left", "no_right", "no_u", "no_u_left", "no_parking", "no_parking_top", "no_trucks", "no_bike", "no_ped"):
@@ -5824,10 +5826,10 @@ def build_sign_cell(
             if shs_dne is not None:
                 dne_heights, dne_ser = shs_dne
                 font_spec = FHWA_SERIES_SPECS.get(dne_ser, font_spec)
-                text_h = min(dne_heights[0] * uor_per_inch * max(0.05, scale_factor), s_min * 0.165)
+                text_h = min(dne_heights[0] * uor_per_inch * max(0.05, scale_factor), s_min * 0.118)
             else:
                 text_h = s_min * 0.115
-            positions = [(0.0, s_min * 0.185), (0.0, -s_min * 0.185)][:len(lines)]
+            positions = [(0.0, s_min * 0.205), (0.0, -s_min * 0.205)][:len(lines)]
             line_heights = [text_h] * len(lines)
         elif sym_drawn and sym == "rr":
             # Official MUTCD W10-1: "R" cleanly in left and right quadrants of the X
