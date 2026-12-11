@@ -536,6 +536,44 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
             DrawThickLine hdc, CLng(bpBxP - bpBsP * 0.20), CLng(bpByP - bpBsP * 0.20), CLng(bpBxP - bpBsP * 0.04), CLng(bpByP - bpBsP * 0.20), fgCol, CLng(IIf(bpBsP * 0.06 < 1, 1, bpBsP * 0.06))
             DrawThickLine hdc, CLng(bpBxP + bpBsP * 0.10), CLng(bpByP - bpBsP * 0.25), CLng(bpBxP + bpBsP * 0.24), CLng(bpByP - bpBsP * 0.25), fgCol, CLng(IIf(bpBsP * 0.06 < 1, 1, bpBsP * 0.06))
 
+        Case "ped_push_walk", "ped_push_cross"
+            Dim ppSyP As Double: ppSyP = cy + sh * 0.08
+            Dim ppWxP As Double, ppWhP As Double, ppWtP As Long
+            If symL = "ped_push_walk" Then
+                ppWxP = cx: ppWhP = sh * 0.26
+            Else
+                ppWxP = cx - sw * 0.19: ppWhP = sh * 0.22
+            End If
+            ppWtP = CLng(IIf(ppWhP * 0.095 < 2, 2, ppWhP * 0.095))
+            DrawFilledCircle hdc, CLng(ppWxP + ppWhP * 0.02), CLng(ppSyP - ppWhP * 0.36), CLng(IIf(ppWhP * 0.115 < 2, 2, ppWhP * 0.115)), fgCol, -1, 0
+            DrawThickLine hdc, CLng(ppWxP), CLng(ppSyP - ppWhP * 0.22), CLng(ppWxP - ppWhP * 0.03), CLng(ppSyP + ppWhP * 0.06), fgCol, ppWtP
+            DrawThickLine hdc, CLng(ppWxP - ppWhP * 0.01), CLng(ppSyP - ppWhP * 0.14), CLng(ppWxP + ppWhP * 0.16), CLng(ppSyP - ppWhP * 0.02), fgCol, ppWtP
+            DrawThickLine hdc, CLng(ppWxP - ppWhP * 0.01), CLng(ppSyP - ppWhP * 0.14), CLng(ppWxP - ppWhP * 0.17), CLng(ppSyP - ppWhP * 0.01), fgCol, ppWtP
+            DrawThickLine hdc, CLng(ppWxP - ppWhP * 0.03), CLng(ppSyP + ppWhP * 0.06), CLng(ppWxP + ppWhP * 0.15), CLng(ppSyP + ppWhP * 0.42), fgCol, ppWtP
+            DrawThickLine hdc, CLng(ppWxP - ppWhP * 0.03), CLng(ppSyP + ppWhP * 0.06), CLng(ppWxP - ppWhP * 0.17), CLng(ppSyP + ppWhP * 0.42), fgCol, ppWtP
+            If symL = "ped_push_cross" Then
+                Dim ppHxP As Double: ppHxP = cx + sw * 0.19
+                Dim ppHhP As Double: ppHhP = sh * 0.21
+                Dim ppFwP As Double: ppFwP = ppHhP * 0.085
+                DrawRectGdi hdc, ppHxP, ppSyP + ppHhP * 0.18, ppHhP * 0.44, ppHhP * 0.42, fgCol
+                DrawRectGdi hdc, ppHxP - ppHhP * 0.17, ppSyP - ppHhP * 0.15, ppFwP, ppHhP * 0.38, fgCol
+                DrawRectGdi hdc, ppHxP - ppHhP * 0.06, ppSyP - ppHhP * 0.18, ppFwP, ppHhP * 0.44, fgCol
+                DrawRectGdi hdc, ppHxP + ppHhP * 0.05, ppSyP - ppHhP * 0.175, ppFwP, ppHhP * 0.43, fgCol
+                DrawRectGdi hdc, ppHxP + ppHhP * 0.16, ppSyP - ppHhP * 0.135, ppFwP, ppHhP * 0.35, fgCol
+                DrawRectGdi hdc, ppHxP - ppHhP * 0.27, ppSyP + ppHhP * 0.12, ppHhP * 0.14, ppHhP * 0.22, fgCol
+            End If
+            Dim ppAyP As Double: ppAyP = cy + sh * 0.33
+            Dim ppAxLP As Double: ppAxLP = cx - sw * 0.25
+            Dim ppAxRP As Double: ppAxRP = cx + sw * 0.25
+            Dim ppAhWP As Double: ppAhWP = sw * 0.15
+            Dim ppAhHP As Double: ppAhHP = sh * 0.06
+            DrawThickLine hdc, CLng(ppAxLP), CLng(ppAyP), CLng(ppAxRP - ppAhWP * 0.75), CLng(ppAyP), fgCol, CLng(IIf(sh * 0.032 < 2, 2, sh * 0.032))
+            Dim ppArP(0 To 2) As POINTAPI
+            ppArP(0).X = CLng(ppAxRP): ppArP(0).Y = CLng(ppAyP)
+            ppArP(1).X = CLng(ppAxRP - ppAhWP): ppArP(1).Y = CLng(ppAyP - ppAhHP)
+            ppArP(2).X = CLng(ppAxRP - ppAhWP): ppArP(2).Y = CLng(ppAyP + ppAhHP)
+            DrawFilledPoly hdc, ppArP, 3, fgCol, -1, 0
+
         Case "one_way_left", "one_way_right"
             Dim d As Double
             d = IIf(symL = "one_way_left", -1#, 1#)
@@ -1641,7 +1679,7 @@ Private Sub DrawSignGraphicOnDC(ByVal hdc As LongPtr, ByRef sDef As SignDef, ByV
                 ElseIf symL = "two_way_left_center" Then
                     DrawCenteredTextBox hdc, "CENTER" & vbLf & "LANE", x1 + tPadX, y1 + tPadY, x2 - tPadX, CLng(y1 + sh * 0.36), fgCol, CLng(sh * 0.13), fFace, fWeight, fWidthR
                     DrawCenteredTextBox hdc, "ONLY", x1 + tPadX, CLng(y2 - sh * 0.28), x2 - tPadX, y2 - tPadY, fgCol, CLng(sh * 0.14), fFace, fWeight, fWidthR
-                ElseIf symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "arrow_adv_diag" Or symL = "double_arrow_horiz" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback" Or symL = "wheelchair" Or symL = "bike_passing" Then
+                ElseIf symL = "arrow_right" Or symL = "arrow_left" Or symL = "arrow_diag_up" Or symL = "arrow_diag_down" Or symL = "arrow_adv_diag" Or symL = "double_arrow_horiz" Or symL = "turn_right" Or symL = "turn_left" Or symL = "speed_feedback" Or symL = "wheelchair" Or symL = "bike_passing" Or symL = "ped_push_walk" Or symL = "ped_push_cross" Then
                     ' Symbol at bottom -> legend in top band
                     DrawCenteredTextBox hdc, legTxt, x1 + tPadX, y1 + tPadY, x2 - tPadX, CLng(y1 + sh * 0.46), fgCol, CLng(sh * 0.20), fFace, fWeight, fWidthR
                 Else

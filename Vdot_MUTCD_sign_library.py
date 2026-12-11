@@ -1334,11 +1334,11 @@ def build_sign_catalog() -> List[SignDefinition]:
         _reg("R10-3a", "Push Button for Walk Signal", "PUSH\nBUTTON\nFOR\nWALK\nSIGNAL", 9, 12, sec="2B.52", kw="pedestrian signal"),
         _reg("R10-4", "Push Button for Green Light (Wait)", "TO CROSS\nSTREET\nPUSH BUTTON\nWAIT FOR\nGREEN LIGHT", 9, 12, sec="2B.52", kw="pedestrian signal"),
         _reg("R10-4a", "Push Button for Walk Signal (Wait)", "TO CROSS\nSTREET\nPUSH BUTTON\nWAIT FOR\nWALK SIGNAL", 9, 12, sec="2B.52", kw="pedestrian signal"),
-        _reg("R10-3b", "Push Button to Cross (Symbol)", "PUSH BUTTON\nTO CROSS\nSTART / DON'T START", 9, 12, sec="2B.52", kw="pedestrian signal"),
-        _reg("R10-3c", "Push Button to Cross (Word/Symbol)", "PUSH BUTTON\nFOR WALK\nSTART / DON'T START", 9, 15, sec="2B.52", kw="pedestrian signal"),
-        _reg("R10-3d", "Push Button to Cross (Flashing/Steady)", "PUSH BUTTON\nFLASHING: FINISH\nSTEADY: DON'T CROSS", 9, 15, sec="2B.52", kw="pedestrian signal"),
-        _reg("R10-3e", "Push Button to Cross (Countdown)", "PUSH BUTTON\nTIME REMAINING\nTO FINISH CROSSING", 9, 15, sec="2B.52", kw="pedestrian signal"),
-        _reg("R10-4b", "Push Button for Walk (Symbol)", "PUSH\nBUTTON\nFOR WALK", 9, 12, sec="2B.52", kw="pedestrian signal"),
+        _reg("R10-3b", "Push Button to Cross (Symbol)", "PUSH BUTTON\nTO CROSS", 9, 12, symbol="ped_push_cross", sec="2B.52", kw="pedestrian signal"),
+        _reg("R10-3c", "Push Button to Cross (Word/Symbol)", "PUSH BUTTON\nFOR WALK\nSTART / STOP", 9, 15, symbol="ped_push_cross", sec="2B.52", kw="pedestrian signal"),
+        _reg("R10-3d", "Push Button to Cross (Flashing/Steady)", "PUSH BUTTON\nFLASH: FINISH\nSTEADY: STOP", 9, 15, symbol="ped_push_cross", sec="2B.52", kw="pedestrian signal"),
+        _reg("R10-3e", "Push Button to Cross (Countdown)", "PUSH BUTTON\nCOUNTDOWN\nTO FINISH", 9, 15, symbol="ped_push_cross", sec="2B.52", kw="pedestrian signal"),
+        _reg("R10-4b", "Push Button for Walk (Symbol)", "PUSH BUTTON\nFOR", 9, 12, symbol="ped_push_walk", sec="2B.52", kw="pedestrian signal"),
         _reg("R10-5", "Left on Green Arrow Only", "LEFT ON\nGREEN\nARROW\nONLY", 24, 30, sec="2B.53", kw="signal left turn"),
         _reg("R10-6a", "Stop Here on Red (Diagonal Arrow)", "STOP\nHERE ON\nRED", 24, 30, sec="2B.53", kw="signal"),
         _reg("R10-8", "Use Lane With Green Arrow", "USE LANE\nWITH GREEN\nARROW", 36, 42, sec="2B.53", kw="signal lane"),
@@ -2950,6 +2950,57 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
         p.restore()
         return
 
+    if sym in ("ped_push_walk", "ped_push_cross"):
+        # Official MUTCD R10-3b/c/d/e & R10-4b pedestrian push-button symbols:
+        # Walking person (+ upraised hand for R10-3b/c/d/e) in middle, right arrow at bottom
+        p.save()
+        def _draw_walker_qt(wcx, wcy, wh):
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(fg))
+            hr = wh * 0.12
+            p.drawEllipse(QPointF(wcx + wh * 0.02, wcy - wh * 0.36), hr, hr)
+            pen_w = QPen(fg, max(1.6, wh * 0.11), Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+            p.setPen(pen_w)
+            p.drawLine(QPointF(wcx, wcy - wh * 0.22), QPointF(wcx - wh * 0.03, wcy + wh * 0.06))
+            p.drawLine(QPointF(wcx - wh * 0.01, wcy - wh * 0.14), QPointF(wcx + wh * 0.16, wcy - wh * 0.02))
+            p.drawLine(QPointF(wcx - wh * 0.01, wcy - wh * 0.14), QPointF(wcx - wh * 0.17, wcy - wh * 0.01))
+            p.drawLine(QPointF(wcx - wh * 0.03, wcy + wh * 0.06), QPointF(wcx + wh * 0.15, wcy + wh * 0.42))
+            p.drawLine(QPointF(wcx - wh * 0.03, wcy + wh * 0.06), QPointF(wcx - wh * 0.17, wcy + wh * 0.42))
+
+        def _draw_hand_qt(hcx, hcy, hh):
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(fg))
+            # Palm
+            p.drawRoundedRect(QRectF(hcx - hh * 0.22, hcy - hh * 0.02, hh * 0.44, hh * 0.42), 2, 2)
+            # 4 upright fingers + thumb
+            fw_h = hh * 0.085
+            for idx_f, (fx, fh_f) in enumerate([(-0.17, 0.34), (-0.06, 0.40), (0.05, 0.39), (0.16, 0.31)]):
+                p.drawRoundedRect(QRectF(hcx + hh * fx - fw_h * 0.5, hcy - hh * fh_f, fw_h, hh * (fh_f + 0.04)), 1.2, 1.2)
+            p.drawRoundedRect(QRectF(hcx - hh * 0.33, hcy + hh * 0.02, hh * 0.14, hh * 0.22), 1.2, 1.2)
+
+        sym_y = inner.top() + h * 0.58
+        if sym == "ped_push_walk":
+            _draw_walker_qt(cx, sym_y, h * 0.26)
+        else:
+            _draw_walker_qt(cx - w * 0.20, sym_y, h * 0.22)
+            _draw_hand_qt(cx + w * 0.20, sym_y, h * 0.21)
+
+        # Bottom horizontal right-pointing arrow
+        ay = inner.bottom() - h * 0.14
+        ax_l, ax_r = cx - w * 0.26, cx + w * 0.26
+        ah_w, ah_h = w * 0.16, h * 0.065
+        p.setPen(QPen(fg, max(1.8, h * 0.035), Qt.SolidLine, Qt.FlatCap))
+        p.drawLine(QPointF(ax_l, ay), QPointF(ax_r - ah_w * 0.75, ay))
+        p.setPen(Qt.NoPen)
+        p.setBrush(QBrush(fg))
+        p.drawPolygon(QPolygonF([
+            QPointF(ax_r, ay),
+            QPointF(ax_r - ah_w, ay - ah_h),
+            QPointF(ax_r - ah_w, ay + ah_h),
+        ]))
+        p.restore()
+        return
+
     if sym == "ev_charging":
         p.save()
         # Lightning bolt + plug silhouette in lower half (or center if short legend)
@@ -3825,6 +3876,9 @@ def render_sign_pixmap(
         elif sign.symbol in ("hm_green", "hm_no"):
             text_rect = inner.adjusted(inner.width() * 0.22, inner.height() * 0.22,
                                        -inner.width() * 0.22, -inner.height() * 0.22)
+        elif sign.symbol in ("ped_push_walk", "ped_push_cross"):
+            text_rect = QRectF(inner.left() + inner.width() * 0.06, inner.top() + inner.height() * 0.03,
+                               inner.width() * 0.88, inner.height() * 0.39)
         elif sign.symbol and sign.symbol not in ("rr", "interstate", "us_route", "no_parking"):
             text_rect = QRectF(inner.left(), inner.top(), inner.width(), inner.height() * 0.56)
 
@@ -5180,6 +5234,43 @@ def _add_dgn_symbol(
         _add_bike(w_uor * 0.255, car_bot + ch * 0.48, w_uor * 0.26, h_uor * 0.20, col=fg_col)
         return True
 
+    if sym in ("ped_push_walk", "ped_push_cross"):
+        # Official MUTCD R10-3b/c/d/e & R10-4b pedestrian push-button symbols:
+        # Walking person (+ upraised hand for R10-3b/c/d/e) in middle, right arrow at bottom
+        def _add_walker_dgn(wcx, wcy, wh):
+            hr = wh * 0.115
+            t = wh * 0.095
+            _add_poly(_dgn_circle_pts(wcx + wh * 0.02, wcy + wh * 0.36, hr, 12), fill_c=fg_col)
+            _add_bar(wcx, wcy + wh * 0.22, wcx - wh * 0.03, wcy - wh * 0.06, t * 1.15, col=fg_col)
+            _add_bar(wcx - wh * 0.01, wcy + wh * 0.14, wcx + wh * 0.16, wcy + wh * 0.02, t * 0.85, col=fg_col)
+            _add_bar(wcx - wh * 0.01, wcy + wh * 0.14, wcx - wh * 0.17, wcy + wh * 0.01, t * 0.85, col=fg_col)
+            _add_bar(wcx - wh * 0.03, wcy - wh * 0.06, wcx + wh * 0.15, wcy - wh * 0.42, t * 0.95, col=fg_col)
+            _add_bar(wcx - wh * 0.03, wcy - wh * 0.06, wcx - wh * 0.17, wcy - wh * 0.42, t * 0.95, col=fg_col)
+
+        def _add_hand_dgn(hcx, hcy, hh):
+            # Palm
+            _add_poly(_dgn_rect_pts(hcx, hcy - hh * 0.18, hh * 0.44, hh * 0.42), fill_c=fg_col)
+            # 4 upright fingers + thumb
+            fw_h = hh * 0.085
+            for fx, fh_f in [(-0.17, 0.34), (-0.06, 0.40), (0.05, 0.39), (0.16, 0.31)]:
+                _add_poly(_dgn_rect_pts(hcx + hh * fx, hcy + hh * (fh_f * 0.5 - 0.02), fw_h, hh * (fh_f + 0.04)), fill_c=fg_col)
+            _add_poly(_dgn_rect_pts(hcx - hh * 0.27, hcy - hh * 0.12, hh * 0.14, hh * 0.22), fill_c=fg_col)
+
+        sym_y = -h_uor * 0.08
+        if sym == "ped_push_walk":
+            _add_walker_dgn(0.0, sym_y, h_uor * 0.26)
+        else:
+            _add_walker_dgn(-w_uor * 0.19, sym_y, h_uor * 0.22)
+            _add_hand_dgn(w_uor * 0.19, sym_y, h_uor * 0.21)
+
+        # Bottom horizontal right-pointing arrow
+        ay = -h_uor * 0.33
+        ax_l, ax_r = -w_uor * 0.25, w_uor * 0.25
+        ah_w, ah_h = w_uor * 0.15, h_uor * 0.06
+        _add_bar(ax_l, ay, ax_r - ah_w * 0.75, ay, h_uor * 0.032, col=fg_col)
+        _add_poly([(ax_r, ay), (ax_r - ah_w, ay + ah_h), (ax_r - ah_w, ay - ah_h)], fill_c=fg_col)
+        return True
+
     if sym == "ev_charging":
         cy_ev = -h_uor * 0.22 if len(sign.legend or "") > 4 else -h_uor * 0.08
         bh = s * 0.32
@@ -5783,6 +5874,13 @@ def build_sign_cell(
             positions = [(0.0, h_uor * 0.355), (0.0, h_uor * 0.225), (0.0, -h_uor * 0.315)]
             line_heights = [th_c, th_c, h_uor * 0.115]
             lines = lines[:3]
+        elif sym_drawn and sym in ("ped_push_walk", "ped_push_cross"):
+            text_h, positions = _fit_lines_in_shape(
+                sign.shape, w_uor * 0.70, h_uor, lines, dgn_model,
+                font_spec=font_spec,
+                y_center_override=h_uor * 0.24,
+                y_min_limit=h_uor * 0.08,
+            )
         elif sym_drawn and sym in (
             "bike", "bike_passing", "ev_charging", "no_phone", "speed_feedback",
             "truck", "deer", "wheelchair",

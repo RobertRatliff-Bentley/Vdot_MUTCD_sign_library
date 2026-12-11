@@ -1021,6 +1021,48 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             AppendElem elems, cnt, MakeBarShape(bpBx - bpBs * 0.20, bpBy + bpBs * 0.22, bpBx - bpBs * 0.04, bpBy + bpBs * 0.22, bpBs * 0.065, origin, angRad, fgCol)
             AppendElem elems, cnt, MakeBarShape(bpBx + bpBs * 0.10, bpBy + bpBs * 0.26, bpBx + bpBs * 0.24, bpBy + bpBs * 0.26, bpBs * 0.065, origin, angRad, fgCol)
 
+        Case "ped_push_walk", "ped_push_cross"
+            ' Official MUTCD R10-3b/c/d/e & R10-4b pedestrian push-button symbols
+            Dim ppSy As Double: ppSy = -h * 0.08
+            Dim ppWx As Double, ppWh As Double, ppWt As Double
+            If sym = "ped_push_walk" Then
+                ppWx = 0#: ppWh = h * 0.26
+            Else
+                ppWx = -w * 0.19: ppWh = h * 0.22
+            End If
+            ppWt = ppWh * 0.095
+            ' Walking person
+            AppendElem elems, cnt, MakeCircleShape(ppWx + ppWh * 0.02, ppSy + ppWh * 0.36, ppWh * 0.115, 12, origin, angRad, fgCol, fgCol, True, 0)
+            AppendElem elems, cnt, MakeBarShape(ppWx, ppSy + ppWh * 0.22, ppWx - ppWh * 0.03, ppSy - ppWh * 0.06, ppWt * 1.15, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(ppWx - ppWh * 0.01, ppSy + ppWh * 0.14, ppWx + ppWh * 0.16, ppSy + ppWh * 0.02, ppWt * 0.85, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(ppWx - ppWh * 0.01, ppSy + ppWh * 0.14, ppWx - ppWh * 0.17, ppSy + ppWh * 0.01, ppWt * 0.85, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(ppWx - ppWh * 0.03, ppSy - ppWh * 0.06, ppWx + ppWh * 0.15, ppSy - ppWh * 0.42, ppWt * 0.95, origin, angRad, fgCol)
+            AppendElem elems, cnt, MakeBarShape(ppWx - ppWh * 0.03, ppSy - ppWh * 0.06, ppWx - ppWh * 0.17, ppSy - ppWh * 0.42, ppWt * 0.95, origin, angRad, fgCol)
+            If sym = "ped_push_cross" Then
+                ' Upraised hand on right
+                Dim ppHx As Double: ppHx = w * 0.19
+                Dim ppHh As Double: ppHh = h * 0.21
+                Dim ppFw As Double: ppFw = ppHh * 0.085
+                AppendElem elems, cnt, MakeRectShape(ppHx, ppSy - ppHh * 0.18, ppHh * 0.44, ppHh * 0.42, origin, angRad, fgCol, fgCol, True, 0)
+                AppendElem elems, cnt, MakeRectShape(ppHx - ppHh * 0.17, ppSy + ppHh * 0.15, ppFw, ppHh * 0.38, origin, angRad, fgCol, fgCol, True, 0)
+                AppendElem elems, cnt, MakeRectShape(ppHx - ppHh * 0.06, ppSy + ppHh * 0.18, ppFw, ppHh * 0.44, origin, angRad, fgCol, fgCol, True, 0)
+                AppendElem elems, cnt, MakeRectShape(ppHx + ppHh * 0.05, ppSy + ppHh * 0.175, ppFw, ppHh * 0.43, origin, angRad, fgCol, fgCol, True, 0)
+                AppendElem elems, cnt, MakeRectShape(ppHx + ppHh * 0.16, ppSy + ppHh * 0.135, ppFw, ppHh * 0.35, origin, angRad, fgCol, fgCol, True, 0)
+                AppendElem elems, cnt, MakeRectShape(ppHx - ppHh * 0.27, ppSy - ppHh * 0.12, ppHh * 0.14, ppHh * 0.22, origin, angRad, fgCol, fgCol, True, 0)
+            End If
+            ' Bottom right-pointing arrow
+            Dim ppAy As Double: ppAy = -h * 0.33
+            Dim ppAxL As Double: ppAxL = -w * 0.25
+            Dim ppAxR As Double: ppAxR = w * 0.25
+            Dim ppAhW As Double: ppAhW = w * 0.15
+            Dim ppAhH As Double: ppAhH = h * 0.06
+            AppendElem elems, cnt, MakeBarShape(ppAxL, ppAy, ppAxR - ppAhW * 0.75, ppAy, h * 0.032, origin, angRad, fgCol)
+            Dim ppArX(0 To 2) As Double, ppArY(0 To 2) As Double
+            ppArX(0) = ppAxR: ppArY(0) = ppAy
+            ppArX(1) = ppAxR - ppAhW: ppArY(1) = ppAy + ppAhH
+            ppArX(2) = ppAxR - ppAhW: ppArY(2) = ppAy - ppAhH
+            AppendElem elems, cnt, MakePolygonShape(ppArX, ppArY, origin, angRad, fgCol, fgCol, True, 0)
+
         Case "stop_ahead"
             ' W3-1 Red Octagon + Black Up Arrow
             Dim saX() As Double, saY() As Double, saN As Long
@@ -2586,6 +2628,8 @@ Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
                         yCenter = -h * IIf(LCase$(sDef.Shape) = "diamond", 0.18, 0.26)
                     ElseIf sym = "speed_feedback" Then
                         zoneH = h * 0.28: yCenter = h * 0.26
+                    ElseIf sym = "ped_push_walk" Or sym = "ped_push_cross" Then
+                        zoneH = h * 0.34: yCenter = h * 0.24: widthFrac = 0.66
                     Else
                         zoneH = h * 0.42: yCenter = h * 0.20
                     End If
