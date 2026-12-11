@@ -730,8 +730,17 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             AppendElem elems, cnt, MakeArrowShape(0#, s * 0.26, s * 0.22, s * 0.18, "arrow_down", origin, angRad, fgCol)
             AppendElem elems, cnt, MakeArrowShape(0#, -s * 0.26, s * 0.22, s * 0.18, "arrow_up", origin, angRad, fgCol)
 
-        Case "hm_green", "hm_no", "no_parking", "no_trucks", "no_left", "no_right", "no_u", "no_bike", "no_ped"
+        Case "hm_green", "hm_no", "no_parking", "no_parking_top", "no_trucks", "no_left", "no_right", "no_u", "no_u_left", "no_bike", "no_ped"
             ' Draw black underlying symbol FIRST so red prohibition circle & slash overlay cleanly
+            If sym = "no_parking_top" Then
+                Dim nptCy As Double: nptCy = h * 0.17
+                Dim nptR As Double: nptR = s * 0.34
+                AppendElem elems, cnt, MakeTextElem("P", 0#, nptCy, origin, angRad, nptR * 1.05, colBlack)
+                AppendElem elems, cnt, MakeRingShape(0#, nptCy, nptR, nptR * 0.78, 24, origin, angRad, colRed)
+                Dim nptD As Double: nptD = nptR * 0.68
+                AppendElem elems, cnt, MakeBarShape(-nptD, nptCy + nptD, nptD, nptCy - nptD, nptR * 0.22, origin, angRad, colRed)
+                Exit Sub
+            End If
             If sym = "no_left" Or sym = "no_right" Then
                 Dim nDir As Double: nDir = IIf(sym = "no_left", -1#, 1#)
                 Dim nlX(0 To 5) As Double, nlY(0 To 5) As Double, nlK As Long, nlA As Double
@@ -764,6 +773,30 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
                 nuhX(1) = -s * 0.21: nuhY(1) = -s * 0.07
                 nuhX(2) = -s * 0.01: nuhY(2) = -s * 0.07
                 AppendElem elems, cnt, MakePolyShape(nuhX, nuhY, 3, origin, angRad, colBlack, colBlack, True, 0)
+            ElseIf sym = "no_u_left" Then
+                Dim nulX(0 To 10) As Double, nulY(0 To 10) As Double, nulK As Long, nulA As Double
+                Dim nulCx As Double: nulCx = s * 0.045
+                Dim nulCy As Double: nulCy = s * 0.055
+                Dim nulR As Double: nulR = s * 0.095
+                nulX(0) = nulCx + nulR: nulY(0) = -s * 0.20
+                For nulK = 0 To 8
+                    nulA = (CDbl(nulK) / 8#) * PI_VAL
+                    nulX(nulK + 1) = nulCx + nulR * Cos(nulA)
+                    nulY(nulK + 1) = nulCy + nulR * Sin(nulA)
+                Next nulK
+                nulX(10) = nulCx - nulR: nulY(10) = -s * 0.09
+                AppendElem elems, cnt, MakeRibbonShape(nulX, nulY, 11, s * 0.068, origin, angRad, colBlack)
+                Dim nulhX(0 To 2) As Double, nulhY(0 To 2) As Double
+                nulhX(0) = nulCx - nulR: nulhY(0) = -s * 0.21
+                nulhX(1) = nulCx - nulR - s * 0.08: nulhY(1) = -s * 0.075
+                nulhX(2) = nulCx - nulR + s * 0.08: nulhY(2) = -s * 0.075
+                AppendElem elems, cnt, MakePolyShape(nulhX, nulhY, 3, origin, angRad, colBlack, colBlack, True, 0)
+                AppendElem elems, cnt, MakeBarShape(nulCx - nulR + s * 0.015, nulCy + s * 0.01, -s * 0.17, nulCy + s * 0.01, s * 0.068, origin, angRad, colBlack)
+                Dim nulbX(0 To 2) As Double, nulbY(0 To 2) As Double
+                nulbX(0) = -s * 0.27: nulbY(0) = nulCy + s * 0.01
+                nulbX(1) = -s * 0.145: nulbY(1) = nulCy + s * 0.09
+                nulbX(2) = -s * 0.145: nulbY(2) = nulCy - s * 0.07
+                AppendElem elems, cnt, MakePolyShape(nulbX, nulbY, 3, origin, angRad, colBlack, colBlack, True, 0)
             ElseIf sym = "no_trucks" Then
                 AppendElem elems, cnt, MakeRectShape(-s * 0.07, s * 0.03, s * 0.26, s * 0.16, origin, angRad, colBlack, colBlack, True, 0)
                 AppendElem elems, cnt, MakeRectShape(s * 0.13, 0#, s * 0.11, s * 0.11, origin, angRad, colBlack, colBlack, True, 0)
@@ -1154,11 +1187,19 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             ' Handled directly as MUTCD M1-4 black plate + white classic U.S. shield cutout in CreateSignCellElement
 
         Case "wheelchair"
-            AppendElem elems, cnt, MakeCircleShape(-s * 0.06, -s * 0.12, s * 0.18, 18, origin, angRad, fgCol, fgCol, False, 3)
-            AppendElem elems, cnt, MakeCircleShape(-s * 0.06, s * 0.24, s * 0.07, 12, origin, angRad, fgCol, fgCol, True, 0)
-            AppendElem elems, cnt, MakeBarShape(-s * 0.06, s * 0.16, -s * 0.06, -s * 0.02, s * 0.07, origin, angRad, fgCol)
-            AppendElem elems, cnt, MakeBarShape(-s * 0.06, -s * 0.02, s * 0.16, -s * 0.02, s * 0.07, origin, angRad, fgCol)
-            AppendElem elems, cnt, MakeBarShape(s * 0.16, -s * 0.02, s * 0.22, -s * 0.24, s * 0.07, origin, angRad, fgCol)
+            Dim wcHasLeg As Boolean: wcHasLeg = (Len(Trim$(sDef.Legend)) > 0)
+            Dim wcCy As Double: wcCy = IIf(wcHasLeg, -h * 0.19, 0#)
+            Dim wcS As Double: wcS = IIf(wcHasLeg, s * 0.62, s)
+            Dim wcCol As Long: wcCol = fgCol
+            If wcHasLeg Then
+                AppendElem elems, cnt, MakeRectShape(0#, wcCy, wcS * 0.92, wcS * 0.92, origin, angRad, colBlue, colBlue, True, 0)
+                wcCol = colWhite
+            End If
+            AppendElem elems, cnt, MakeCircleShape(-wcS * 0.06, wcCy - wcS * 0.12, wcS * 0.18, 18, origin, angRad, wcCol, wcCol, False, 3)
+            AppendElem elems, cnt, MakeCircleShape(-wcS * 0.06, wcCy + wcS * 0.24, wcS * 0.07, 12, origin, angRad, wcCol, wcCol, True, 0)
+            AppendElem elems, cnt, MakeBarShape(-wcS * 0.06, wcCy + wcS * 0.16, -wcS * 0.06, wcCy - wcS * 0.02, wcS * 0.07, origin, angRad, wcCol)
+            AppendElem elems, cnt, MakeBarShape(-wcS * 0.06, wcCy - wcS * 0.02, wcS * 0.16, wcCy - wcS * 0.02, wcS * 0.07, origin, angRad, wcCol)
+            AppendElem elems, cnt, MakeBarShape(wcS * 0.16, wcCy - wcS * 0.02, wcS * 0.22, wcCy - wcS * 0.24, wcS * 0.07, origin, angRad, wcCol)
 
         Case "restroom"
             ' Male & Female figures + divider
@@ -2300,7 +2341,7 @@ Public Function BuildSignCell(ByRef sDef As SignDef, ByRef origin As Point3d, _
                     ' Fit HM / P cleanly inside the inner diameter (0.63*s) of the filled ring
                     zoneH = sMin * 0.35: yCenter = 0#: widthFrac = 0.44
                 ElseIf Len(sym) > 0 And sym <> "interstate" And sym <> "us_route" And sym <> "low_clearance" Then
-                    If sym = "keep_right" Or sym = "keep_left" Or sym = "ev_charging" Or sym = "no_phone" Or sym = "bike" Or sym = "bike_lane_control" Or sym = "bike_passing" Then
+                    If sym = "keep_right" Or sym = "keep_left" Or sym = "no_parking_top" Or sym = "ev_charging" Or sym = "no_phone" Or sym = "bike" Or sym = "bike_lane_control" Or sym = "bike_passing" Then
                         zoneH = h * IIf(LCase$(sDef.Shape) = "diamond", 0.26, 0.34)
                         yCenter = -h * IIf(LCase$(sDef.Shape) = "diamond", 0.18, 0.24)
                     ElseIf sym = "speed_feedback" Then

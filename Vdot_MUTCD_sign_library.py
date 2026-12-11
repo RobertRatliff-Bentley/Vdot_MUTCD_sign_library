@@ -1269,7 +1269,7 @@ def build_sign_catalog() -> List[SignDefinition]:
         _reg("R3-17", "Bike Lane", "BIKE LANE", 30, 24, symbol="bike", sec="9B.04", kw="bicycle lane"),
         _reg("R3-17a", "Bike Lane Ahead (Plaque)", "AHEAD", 30, 12, sec="9B.04", kw="bicycle plaque"),
         _reg("R3-17b", "Bike Lane Ends (Plaque)", "ENDS", 30, 12, sec="9B.04", kw="bicycle plaque"),
-        _reg("R3-18", "No U-Turn or Left Turn", "NO U-TURN\nNO LEFT\nTURN", 24, 24, symbol="no_u", accent=COL_RED, sec="2B.18", kw="prohibition"),
+        _reg("R3-18", "No U-Turn or Left Turn", "", 24, 24, symbol="no_u_left", accent=COL_RED, sec="2B.18", kw="prohibition"),
         _reg("R4-3", "Slower Traffic Keep Right", "SLOWER\nTRAFFIC\nKEEP\nRIGHT", 24, 30, sec="2B.30", kw="passing lane"),
         _reg("R4-4", "Begin Right Turn Lane Yield to Bikes", "BEGIN\nRIGHT TURN LANE\nYIELD TO BIKES", 36, 30, sec="9B.05", kw="bicycle turn lane"),
         _reg("R4-5", "Trucks Use Right Lane", "TRUCKS\nUSE\nRIGHT\nLANE", 24, 30, sec="2B.31", kw="truck lane"),
@@ -1301,7 +1301,7 @@ def build_sign_catalog() -> List[SignDefinition]:
         _reg("R7-8a", "Van Accessible (Plaque)", "VAN\nACCESSIBLE", 12, 6, fg=COL_GREEN, border=COL_GREEN, sec="2B.46", kw="handicap ada plaque"),
         _reg("R7-8b", "Van Accessible (Arrow Plaque)", "VAN\nACCESSIBLE", 12, 6, fg=COL_GREEN, border=COL_GREEN, sec="2B.46", kw="handicap ada plaque"),
         _reg("R7-9", "No Parking Bike Lane", "NO\nPARKING\nBIKE LANE", 12, 18, fg=COL_RED, border=COL_RED, sec="9B.10", kw="bicycle parking"),
-        _reg("R7-9a", "No Parking Bike Lane (Symbol)", "BIKE LANE", 12, 18, symbol="no_parking", accent=COL_RED, sec="9B.10", kw="bicycle parking"),
+        _reg("R7-9a", "No Parking Bike Lane (Symbol)", "BIKE\nLANE", 12, 18, symbol="no_parking_top", accent=COL_RED, sec="9B.10", kw="bicycle parking"),
         _reg("R7-107", "No Parking Bus Stop (Logo)", "NO\nPARKING\nBUS STOP", 12, 18, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking transit"),
         _reg("R7-107a", "No Parking Bus Stop (Symbol)", "BUS STOP", 12, 30, fg=COL_RED, border=COL_RED, sec="2B.46", kw="parking transit"),
         _reg("R7-108", "2 Hour Parking (Time)", "2 HR\nPARKING\n8:30 AM\nTO 5:30 PM", 12, 18, fg=COL_GREEN, border=COL_GREEN, sec="2B.46", kw="parking time limit"),
@@ -2594,8 +2594,23 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
         p.restore()
         return
 
-    if sym in ("no_left", "no_right", "no_u", "no_parking", "no_trucks", "no_bike", "no_ped"):
+    if sym in ("no_left", "no_right", "no_u", "no_u_left", "no_parking", "no_parking_top", "no_trucks", "no_bike", "no_ped"):
         p.save()
+        if sym == "no_parking_top":
+            cy_p = rect.top() + rect.height() * 0.34
+            r_p = s * 0.30
+            p.setPen(QPen(fg))
+            f_p = QFont("Arial", max(8, int(r_p * 1.15)), QFont.Bold)
+            p.setFont(f_p)
+            p.drawText(QRectF(cx - r_p, cy_p - r_p, r_p * 2.0, r_p * 2.0), Qt.AlignCenter, "P")
+            pen_r = QPen(QColor(COL_RED), max(2.0, r_p * 0.24))
+            p.setPen(pen_r)
+            p.setBrush(Qt.NoBrush)
+            p.drawEllipse(QPointF(cx, cy_p), r_p, r_p)
+            d_p = r_p * 0.70
+            p.drawLine(QPointF(cx - d_p, cy_p - d_p), QPointF(cx + d_p, cy_p + d_p))
+            p.restore()
+            return
         if sym == "no_right":
             _draw_symbol_inner_turn(p, cx, cy, s * 0.75, fg, flip=False)
         elif sym == "no_left":
@@ -2617,6 +2632,33 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
                 QPointF(cx - r_u, cy + s * 0.22),
                 QPointF(cx - r_u - s * 0.10, cy + s * 0.07),
                 QPointF(cx - r_u + s * 0.10, cy + s * 0.07),
+            ]))
+        elif sym == "no_u_left":
+            # MUTCD R3-18: combined U-turn arch + left-turn horizontal branch inside red circle
+            pen = QPen(fg, max(2.0, s * 0.072), Qt.SolidLine, Qt.FlatCap)
+            p.setPen(pen)
+            p.setBrush(Qt.NoBrush)
+            r_u = s * 0.095
+            cx_u = cx + s * 0.045
+            cy_u = cy - s * 0.055
+            path = QPainterPath()
+            path.moveTo(cx_u + r_u, cy + s * 0.20)
+            path.lineTo(cx_u + r_u, cy_u)
+            path.arcTo(QRectF(cx_u - r_u, cy_u - r_u, r_u * 2.0, r_u * 2.0), 0, 180)
+            path.lineTo(cx_u - r_u, cy + s * 0.09)
+            p.drawPath(path)
+            p.drawLine(QPointF(cx_u - r_u, cy_u - s * 0.01), QPointF(cx - s * 0.17, cy_u - s * 0.01))
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(fg))
+            p.drawPolygon(QPolygonF([
+                QPointF(cx_u - r_u, cy + s * 0.21),
+                QPointF(cx_u - r_u - s * 0.08, cy + s * 0.075),
+                QPointF(cx_u - r_u + s * 0.08, cy + s * 0.075),
+            ]))
+            p.drawPolygon(QPolygonF([
+                QPointF(cx - s * 0.27, cy_u - s * 0.01),
+                QPointF(cx - s * 0.145, cy_u - s * 0.09),
+                QPointF(cx - s * 0.145, cy_u + s * 0.07),
             ]))
         elif sym == "no_trucks":
             _draw_truck(p, QRectF(cx - s * 0.28, cy - s * 0.20, s * 0.56, s * 0.40), fg)
@@ -3537,7 +3579,7 @@ def render_sign_pixmap(
         if sign.symbol == "speed_feedback":
             legend_text = legend_text.split("\n")[0]
             text_rect = QRectF(inner.left(), inner.top(), inner.width(), inner.height() * 0.50)
-        elif sign.symbol in ("keep_right", "keep_left"):
+        elif sign.symbol in ("keep_right", "keep_left", "no_parking_top"):
             text_rect = QRectF(inner.left(), inner.center().y() + inner.height() * 0.04, inner.width(), inner.height() * 0.44)
         elif sign.symbol == "low_clearance":
             text_rect = QRectF(inner.left(), inner.center().y() - inner.height() * 0.22, inner.width(), inner.height() * 0.44)
@@ -4641,7 +4683,18 @@ def _add_dgn_symbol(
         _add_poly(_dgn_rect_pts(0.0, 0.0, r * 1.44, r * 0.30), fill_c=col_white)
         return True
 
-    if sym in ("no_left", "no_right", "no_u", "no_parking", "no_trucks", "no_bike", "no_ped"):
+    if sym in ("no_left", "no_right", "no_u", "no_u_left", "no_parking", "no_parking_top", "no_trucks", "no_bike", "no_ped"):
+        if sym == "no_parking_top":
+            cy_p = h_uor * 0.17
+            r_out = min(w_uor, h_uor) * 0.34
+            r_in = r_out * 0.78
+            t_p = _create_text_child("P", 0.0, cy_p, origin, angle_rad, r_out * 1.05, fg_col, dgn_model)
+            if t_p is not None:
+                NormalCellHeaderHandler.AddChildElement(cell_eeh, t_p)
+            _add_ring(0.0, cy_p, r_out, r_in, col=col_red, segs=24)
+            d = r_out * 0.68
+            _add_bar(-d, cy_p + d, d, cy_p - d, r_out - r_in, col=col_red)
+            return True
         if sym in ("no_right", "no_left"):
             flip = -1.0 if sym == "no_left" else 1.0
             t = s * 0.075
@@ -4666,6 +4719,21 @@ def _add_dgn_symbol(
             pts_u.append((-r_u, -s * 0.09))
             _add_path(pts_u, t)
             _add_poly([(-r_u, -s * 0.22), (-r_u - s * 0.095, -s * 0.07), (-r_u + s * 0.095, -s * 0.07)])
+        elif sym == "no_u_left":
+            # MUTCD R3-18: combined U-turn arch + left-turn horizontal branch
+            t = s * 0.068
+            r_u = s * 0.095
+            cx_u = s * 0.045
+            cy_u = s * 0.055
+            pts_u = [(cx_u + r_u, -s * 0.20)]
+            for k in range(13):
+                ang = (k / 12.0) * math.pi
+                pts_u.append((cx_u + r_u * math.cos(ang), cy_u + r_u * math.sin(ang)))
+            pts_u.append((cx_u - r_u, -s * 0.09))
+            _add_path(pts_u, t)
+            _add_poly([(cx_u - r_u, -s * 0.21), (cx_u - r_u - s * 0.08, -s * 0.075), (cx_u - r_u + s * 0.08, -s * 0.075)])
+            _add_bar(cx_u - r_u + t * 0.2, cy_u + s * 0.01, -s * 0.17, cy_u + s * 0.01, t)
+            _add_poly([(-s * 0.27, cy_u + s * 0.01), (-s * 0.145, cy_u + s * 0.09), (-s * 0.145, cy_u - s * 0.07)])
         elif sym == "no_trucks":
             _add_truck(0.0, 0.0, s * 0.48, s * 0.34, col=fg_col)
         elif sym == "no_bike":
@@ -4857,12 +4925,20 @@ def _add_dgn_symbol(
         return True
 
     if sym == "wheelchair":
-        _add_ring(-s * 0.06, -s * 0.12, s * 0.18, s * 0.12, col=fg_col, segs=20)
-        _add_poly(_dgn_circle_pts(-s * 0.06, s * 0.24, s * 0.065, 12), fill_c=fg_col)
-        t = s * 0.065
-        _add_bar(-s * 0.06, s * 0.15, -s * 0.06, -s * 0.05, t)
-        _add_bar(-s * 0.06, -s * 0.05, s * 0.16, -s * 0.05, t)
-        _add_bar(s * 0.16, -s * 0.05, s * 0.22, -s * 0.26, t)
+        has_leg = bool((sign.legend or "").strip())
+        cy_w = -h_uor * 0.19 if has_leg else 0.0
+        sw = s * 0.62 if has_leg else s
+        w_col = fg_col
+        if has_leg:
+            col_blue = _get_dgn_color(COL_BLUE, dgn_file)
+            _add_poly(_dgn_rounded_rect_pts(0.0, cy_w, sw * 0.92, sw * 0.92, sw * 0.08), fill_c=col_blue)
+            w_col = col_white
+        _add_ring(-sw * 0.06, cy_w - sw * 0.12, sw * 0.18, sw * 0.12, col=w_col, segs=20)
+        _add_poly(_dgn_circle_pts(-sw * 0.06, cy_w + sw * 0.24, sw * 0.065, 12), fill_c=w_col)
+        t = sw * 0.065
+        _add_bar(-sw * 0.06, cy_w + sw * 0.15, -sw * 0.06, cy_w - sw * 0.05, t, col=w_col)
+        _add_bar(-sw * 0.06, cy_w - sw * 0.05, sw * 0.16, cy_w - sw * 0.05, t, col=w_col)
+        _add_bar(sw * 0.16, cy_w - sw * 0.05, sw * 0.22, cy_w - sw * 0.26, t, col=w_col)
         return True
 
     if sym == "anchor":
@@ -5282,18 +5358,18 @@ def build_sign_cell(
             tx_off = w_uor * 0.12 if sym == "one_way_left" else -w_uor * 0.12
             positions = [(tx_off, 0.0)]
             line_heights = [text_h] * len(lines)
-        elif sym_drawn and sym in ("keep_right", "keep_left"):
-            # Symbol in upper half, "KEEP / RIGHT" in lower half
+        elif sym_drawn and sym in ("keep_right", "keep_left", "no_parking_top"):
+            # Symbol in upper half, text in lower half
             text_h, positions = _fit_lines_in_shape(
                 sign.shape, w_uor, h_uor, lines, dgn_model,
                 font_spec=font_spec,
-                y_center_override=-h_uor * 0.22,
-                y_min_limit=-h_uor * 0.40,
+                y_center_override=-h_uor * 0.24,
+                y_min_limit=-h_uor * 0.42,
             )
             line_heights = [text_h] * len(lines)
         elif sym_drawn and sym in (
             "bike", "bike_passing", "ev_charging", "no_phone", "speed_feedback",
-            "truck", "deer",
+            "truck", "deer", "wheelchair",
             "arrow_right", "arrow_left", "arrow_up", "arrow_down",
             "arrow_diag_up", "arrow_diag_down", "arrow_adv_diag", "double_arrow_horiz",
             "turn_right", "turn_left", "curve_right", "curve_left",
