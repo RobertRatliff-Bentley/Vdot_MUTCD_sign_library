@@ -3288,6 +3288,8 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
         return
 
     if sym == "wheelchair":
+        # Official MUTCD International Symbol of Accessibility (ISA):
+        # Solid head, torso + forward arm, seat + angled lower leg + foot, open C-arc wheel
         p.save()
         has_leg = bool((sign.legend or "").strip())
         cy_w = rect.top() + rect.height() * 0.69 if has_leg else cy
@@ -3298,15 +3300,28 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
             p.setBrush(QBrush(QColor(COL_BLUE)))
             p.drawRoundedRect(QRectF(cx - sw * 0.46, cy_w - sw * 0.46, sw * 0.92, sw * 0.92), sw * 0.08, sw * 0.08)
             w_fg = QColor(COL_WHITE)
-        p.setPen(QPen(w_fg, max(2.0, sw * 0.08), Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        # Open C-arc wheel (122 deg CCW to 338 deg so it does not cut through torso/seat)
+        wcx, wcy = cx - sw * 0.065, cy_w + sw * 0.140
+        wr = sw * 0.185
+        p.setPen(QPen(w_fg, max(2.0, sw * 0.060), Qt.SolidLine, Qt.FlatCap))
         p.setBrush(Qt.NoBrush)
-        p.drawEllipse(QPointF(cx - sw * 0.08, cy_w + sw * 0.14), sw * 0.20, sw * 0.20)
-        p.drawLine(QPointF(cx - sw * 0.08, cy_w - sw * 0.18), QPointF(cx - sw * 0.08, cy_w + sw * 0.06))
-        p.drawLine(QPointF(cx - sw * 0.08, cy_w + sw * 0.06), QPointF(cx + sw * 0.18, cy_w + sw * 0.06))
-        p.drawLine(QPointF(cx + sw * 0.18, cy_w + sw * 0.06), QPointF(cx + sw * 0.26, cy_w + sw * 0.30))
+        p.drawArc(QRectF(wcx - wr, wcy - wr, wr * 2.0, wr * 2.0), int(122 * 16), int(216 * 16))
+        # Continuous body: torso -> seat -> lower leg -> foot
+        p.setPen(QPen(w_fg, max(2.0, sw * 0.068), Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        body_path = QPainterPath()
+        body_path.moveTo(cx - sw * 0.075, cy_w - sw * 0.195)
+        body_path.lineTo(cx - sw * 0.075, cy_w + sw * 0.055)
+        body_path.lineTo(cx + sw * 0.165, cy_w + sw * 0.055)
+        body_path.lineTo(cx + sw * 0.250, cy_w + sw * 0.295)
+        body_path.lineTo(cx + sw * 0.315, cy_w + sw * 0.270)
+        p.drawPath(body_path)
+        # Forward arm at chest height
+        p.setPen(QPen(w_fg, max(1.8, sw * 0.058), Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(QPointF(cx - sw * 0.075, cy_w - sw * 0.075), QPointF(cx + sw * 0.115, cy_w - sw * 0.075))
+        # Solid head
         p.setPen(Qt.NoPen)
         p.setBrush(QBrush(w_fg))
-        p.drawEllipse(QPointF(cx - sw * 0.08, cy_w - sw * 0.30), sw * 0.08, sw * 0.08)
+        p.drawEllipse(QPointF(cx - sw * 0.075, cy_w - sw * 0.295), sw * 0.072, sw * 0.072)
         p.restore()
         return
 
@@ -5428,6 +5443,8 @@ def _add_dgn_symbol(
         return True
 
     if sym == "wheelchair":
+        # Official MUTCD International Symbol of Accessibility (ISA):
+        # Solid head, torso + forward arm, seat + angled lower leg + foot, open C-arc wheel
         has_leg = bool((sign.legend or "").strip())
         cy_w = -h_uor * 0.19 if has_leg else 0.0
         sw = s * 0.62 if has_leg else s
@@ -5436,12 +5453,36 @@ def _add_dgn_symbol(
             col_blue = _get_dgn_color(COL_BLUE, dgn_file)
             _add_poly(_dgn_rect_pts(0.0, cy_w, sw * 0.92, sw * 0.92), fill_c=col_blue)
             w_col = col_white
-        _add_ring(-sw * 0.06, cy_w - sw * 0.12, sw * 0.18, sw * 0.12, col=w_col, segs=20)
-        _add_poly(_dgn_circle_pts(-sw * 0.06, cy_w + sw * 0.24, sw * 0.065, 12), fill_c=w_col)
-        t = sw * 0.065
-        _add_bar(-sw * 0.06, cy_w + sw * 0.15, -sw * 0.06, cy_w - sw * 0.05, t, col=w_col)
-        _add_bar(-sw * 0.06, cy_w - sw * 0.05, sw * 0.16, cy_w - sw * 0.05, t, col=w_col)
-        _add_bar(sw * 0.16, cy_w - sw * 0.05, sw * 0.22, cy_w - sw * 0.26, t, col=w_col)
+        # Open C-arc wheel ribbon (122 deg CCW to 338 deg)
+        wcx, wcy = -sw * 0.065, cy_w - sw * 0.140
+        r_out, r_in = sw * 0.215, sw * 0.155
+        n_arc = 22
+        arc_pts = []
+        for i in range(n_arc + 1):
+            a = math.radians(122.0 + 216.0 * i / n_arc)
+            arc_pts.append((wcx + r_out * math.cos(a), wcy + r_out * math.sin(a)))
+        for i in range(n_arc, -1, -1):
+            a = math.radians(122.0 + 216.0 * i / n_arc)
+            arc_pts.append((wcx + r_in * math.cos(a), wcy + r_in * math.sin(a)))
+        _add_poly(arc_pts, fill_c=w_col)
+        # Solid head
+        _add_poly(_dgn_circle_pts(-sw * 0.075, cy_w + sw * 0.295, sw * 0.072, 16), fill_c=w_col)
+        # Torso, forward arm, seat, lower leg, foot + rounded joint caps
+        t = sw * 0.068
+        _add_bar(-sw * 0.075, cy_w + sw * 0.195, -sw * 0.075, cy_w - sw * 0.055, t, col=w_col)
+        _add_bar(-sw * 0.075, cy_w + sw * 0.075, sw * 0.115, cy_w + sw * 0.075, sw * 0.058, col=w_col)
+        _add_bar(-sw * 0.075, cy_w - sw * 0.055, sw * 0.165, cy_w - sw * 0.055, t, col=w_col)
+        _add_bar(sw * 0.165, cy_w - sw * 0.055, sw * 0.250, cy_w - sw * 0.295, t, col=w_col)
+        _add_bar(sw * 0.250, cy_w - sw * 0.295, sw * 0.315, cy_w - sw * 0.270, sw * 0.060, col=w_col)
+        for jx, jy, jr in [
+            (-sw * 0.075, cy_w + sw * 0.195, t * 0.5),
+            (-sw * 0.075, cy_w - sw * 0.055, t * 0.5),
+            (sw * 0.115, cy_w + sw * 0.075, sw * 0.029),
+            (sw * 0.165, cy_w - sw * 0.055, t * 0.5),
+            (sw * 0.250, cy_w - sw * 0.295, t * 0.48),
+            (sw * 0.315, cy_w - sw * 0.270, sw * 0.030),
+        ]:
+            _add_poly(_dgn_circle_pts(jx, jy, jr, 10), fill_c=w_col)
         return True
 
     if sym == "anchor":

@@ -1065,6 +1065,7 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
             ' Shield crowns and classic U.S. Route shield cutouts are drawn directly in Case "shield"
 
         Case "wheelchair"
+            ' Official MUTCD International Symbol of Accessibility (ISA)
             Dim wcHasLeg As Boolean: wcHasLeg = (Len(Trim$(sDef.Legend)) > 0)
             Dim wcCy As Double: wcCy = IIf(wcHasLeg, cy + sh * 0.19, cy)
             Dim wcS As Double: wcS = IIf(wcHasLeg, s * 0.62, s)
@@ -1073,11 +1074,30 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
                 DrawRectGdi hdc, cx, wcCy, wcS * 0.92, wcS * 0.92, RGB(0, 63, 135)
                 wcCol = RGB(255, 255, 255)
             End If
-            DrawFilledCircle hdc, CLng(cx - wcS * 0.06), CLng(wcCy + wcS * 0.12), CLng(wcS * 0.18), -1, wcCol, CLng(wcS * 0.07)
-            DrawFilledCircle hdc, CLng(cx - wcS * 0.06), CLng(wcCy - wcS * 0.22), CLng(wcS * 0.07), wcCol, -1, 0
-            DrawThickLine hdc, CLng(cx - wcS * 0.06), CLng(wcCy - wcS * 0.14), CLng(cx - wcS * 0.06), CLng(wcCy + wcS * 0.02), wcCol, CLng(wcS * 0.07)
-            DrawThickLine hdc, CLng(cx - wcS * 0.06), CLng(wcCy + wcS * 0.02), CLng(cx + wcS * 0.16), CLng(wcCy + wcS * 0.02), wcCol, CLng(wcS * 0.07)
-            DrawThickLine hdc, CLng(cx + wcS * 0.16), CLng(wcCy + wcS * 0.02), CLng(cx + wcS * 0.22), CLng(wcCy + wcS * 0.22), wcCol, CLng(wcS * 0.07)
+            ' Open C-arc wheel ribbon (122 deg CCW to 338 deg; GDI Y-down)
+            Dim wcWxP As Double: wcWxP = cx - wcS * 0.065
+            Dim wcWyP As Double: wcWyP = wcCy + wcS * 0.140
+            Dim wcRoP As Double: wcRoP = wcS * 0.215
+            Dim wcRiP As Double: wcRiP = wcS * 0.155
+            Dim wcArcP(0 To 45) As POINTAPI
+            Dim wcIP As Long, wcAngP As Double
+            For wcIP = 0 To 22
+                wcAngP = (122# + 216# * CDbl(wcIP) / 22#) * 3.14159265358979 / 180#
+                wcArcP(wcIP).X = CLng(wcWxP + wcRoP * Cos(wcAngP))
+                wcArcP(wcIP).Y = CLng(wcWyP - wcRoP * Sin(wcAngP))
+                wcArcP(45 - wcIP).X = CLng(wcWxP + wcRiP * Cos(wcAngP))
+                wcArcP(45 - wcIP).Y = CLng(wcWyP - wcRiP * Sin(wcAngP))
+            Next wcIP
+            DrawFilledPoly hdc, wcArcP, 46, wcCol, -1, 0
+            ' Solid head + torso, forward arm, seat, lower leg, foot
+            Dim wcTP As Long: wcTP = CLng(IIf(wcS * 0.068 < 2, 2, wcS * 0.068))
+            Dim wcArmP As Long: wcArmP = CLng(IIf(wcS * 0.058 < 2, 2, wcS * 0.058))
+            DrawFilledCircle hdc, CLng(cx - wcS * 0.075), CLng(wcCy - wcS * 0.295), CLng(wcS * 0.072), wcCol, -1, 0
+            DrawThickLine hdc, CLng(cx - wcS * 0.075), CLng(wcCy - wcS * 0.195), CLng(cx - wcS * 0.075), CLng(wcCy + wcS * 0.055), wcCol, wcTP
+            DrawThickLine hdc, CLng(cx - wcS * 0.075), CLng(wcCy - wcS * 0.075), CLng(cx + wcS * 0.115), CLng(wcCy - wcS * 0.075), wcCol, wcArmP
+            DrawThickLine hdc, CLng(cx - wcS * 0.075), CLng(wcCy + wcS * 0.055), CLng(cx + wcS * 0.165), CLng(wcCy + wcS * 0.055), wcCol, wcTP
+            DrawThickLine hdc, CLng(cx + wcS * 0.165), CLng(wcCy + wcS * 0.055), CLng(cx + wcS * 0.250), CLng(wcCy + wcS * 0.295), wcCol, wcTP
+            DrawThickLine hdc, CLng(cx + wcS * 0.250), CLng(wcCy + wcS * 0.295), CLng(cx + wcS * 0.315), CLng(wcCy + wcS * 0.270), wcCol, wcArmP
 
         Case "restroom"
             DrawThickLine hdc, CLng(cx), CLng(cy - s * 0.28), CLng(cx), CLng(cy + s * 0.28), fgCol, CLng(s * 0.04)

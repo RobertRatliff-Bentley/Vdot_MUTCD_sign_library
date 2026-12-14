@@ -1462,6 +1462,7 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             ' Handled directly as MUTCD M1-4 black plate + white classic U.S. shield cutout in CreateSignCellElement
 
         Case "wheelchair"
+            ' Official MUTCD International Symbol of Accessibility (ISA)
             Dim wcHasLeg As Boolean: wcHasLeg = (Len(Trim$(sDef.Legend)) > 0)
             Dim wcCy As Double: wcCy = IIf(wcHasLeg, -h * 0.19, 0#)
             Dim wcS As Double: wcS = IIf(wcHasLeg, s * 0.62, s)
@@ -1470,11 +1471,35 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
                 AppendElem elems, cnt, MakeRectShape(0#, wcCy, wcS * 0.92, wcS * 0.92, origin, angRad, colBlue, colBlue, True, 0)
                 wcCol = colWhite
             End If
-            AppendElem elems, cnt, MakeCircleShape(-wcS * 0.06, wcCy - wcS * 0.12, wcS * 0.18, 18, origin, angRad, wcCol, wcCol, False, 3)
-            AppendElem elems, cnt, MakeCircleShape(-wcS * 0.06, wcCy + wcS * 0.24, wcS * 0.07, 12, origin, angRad, wcCol, wcCol, True, 0)
-            AppendElem elems, cnt, MakeBarShape(-wcS * 0.06, wcCy + wcS * 0.16, -wcS * 0.06, wcCy - wcS * 0.02, wcS * 0.07, origin, angRad, wcCol)
-            AppendElem elems, cnt, MakeBarShape(-wcS * 0.06, wcCy - wcS * 0.02, wcS * 0.16, wcCy - wcS * 0.02, wcS * 0.07, origin, angRad, wcCol)
-            AppendElem elems, cnt, MakeBarShape(wcS * 0.16, wcCy - wcS * 0.02, wcS * 0.22, wcCy - wcS * 0.24, wcS * 0.07, origin, angRad, wcCol)
+            ' Open C-arc wheel ribbon (122 deg CCW to 338 deg)
+            Dim wcWx As Double: wcWx = -wcS * 0.065
+            Dim wcWy As Double: wcWy = wcCy - wcS * 0.140
+            Dim wcRo As Double: wcRo = wcS * 0.215
+            Dim wcRi As Double: wcRi = wcS * 0.155
+            Dim wcArcX(0 To 45) As Double, wcArcY(0 To 45) As Double
+            Dim wcI As Long, wcAng As Double
+            For wcI = 0 To 22
+                wcAng = (122# + 216# * CDbl(wcI) / 22#) * PI_VAL / 180#
+                wcArcX(wcI) = wcWx + wcRo * Cos(wcAng)
+                wcArcY(wcI) = wcWy + wcRo * Sin(wcAng)
+                wcArcX(45 - wcI) = wcWx + wcRi * Cos(wcAng)
+                wcArcY(45 - wcI) = wcWy + wcRi * Sin(wcAng)
+            Next wcI
+            AppendElem elems, cnt, MakePolygonShape(wcArcX, wcArcY, origin, angRad, wcCol, wcCol, True, 0)
+            ' Solid head + torso, forward arm, seat, lower leg, foot + rounded joints
+            Dim wcT As Double: wcT = wcS * 0.068
+            AppendElem elems, cnt, MakeCircleShape(-wcS * 0.075, wcCy + wcS * 0.295, wcS * 0.072, 16, origin, angRad, wcCol, wcCol, True, 0)
+            AppendElem elems, cnt, MakeBarShape(-wcS * 0.075, wcCy + wcS * 0.195, -wcS * 0.075, wcCy - wcS * 0.055, wcT, origin, angRad, wcCol)
+            AppendElem elems, cnt, MakeBarShape(-wcS * 0.075, wcCy + wcS * 0.075, wcS * 0.115, wcCy + wcS * 0.075, wcS * 0.058, origin, angRad, wcCol)
+            AppendElem elems, cnt, MakeBarShape(-wcS * 0.075, wcCy - wcS * 0.055, wcS * 0.165, wcCy - wcS * 0.055, wcT, origin, angRad, wcCol)
+            AppendElem elems, cnt, MakeBarShape(wcS * 0.165, wcCy - wcS * 0.055, wcS * 0.250, wcCy - wcS * 0.295, wcT, origin, angRad, wcCol)
+            AppendElem elems, cnt, MakeBarShape(wcS * 0.250, wcCy - wcS * 0.295, wcS * 0.315, wcCy - wcS * 0.270, wcS * 0.060, origin, angRad, wcCol)
+            AppendElem elems, cnt, MakeCircleShape(-wcS * 0.075, wcCy + wcS * 0.195, wcT * 0.5, 10, origin, angRad, wcCol, wcCol, True, 0)
+            AppendElem elems, cnt, MakeCircleShape(-wcS * 0.075, wcCy - wcS * 0.055, wcT * 0.5, 10, origin, angRad, wcCol, wcCol, True, 0)
+            AppendElem elems, cnt, MakeCircleShape(wcS * 0.115, wcCy + wcS * 0.075, wcS * 0.029, 10, origin, angRad, wcCol, wcCol, True, 0)
+            AppendElem elems, cnt, MakeCircleShape(wcS * 0.165, wcCy - wcS * 0.055, wcT * 0.5, 10, origin, angRad, wcCol, wcCol, True, 0)
+            AppendElem elems, cnt, MakeCircleShape(wcS * 0.250, wcCy - wcS * 0.295, wcT * 0.48, 10, origin, angRad, wcCol, wcCol, True, 0)
+            AppendElem elems, cnt, MakeCircleShape(wcS * 0.315, wcCy - wcS * 0.270, wcS * 0.030, 10, origin, angRad, wcCol, wcCol, True, 0)
 
         Case "restroom"
             ' Male & Female figures + divider
