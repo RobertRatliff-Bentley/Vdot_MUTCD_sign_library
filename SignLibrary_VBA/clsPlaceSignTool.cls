@@ -66,7 +66,21 @@ Public Sub Configure(ByRef sDef As SignDef, ByVal scaleFactor As Double, ByVal r
     Set mOnPlacedHost = uiHost
 End Sub
 
+Private Sub EnsureViewsFillEnabled()
+    On Error Resume Next
+    Dim vi As Long
+    For vi = 1 To 8
+        If ActiveDesignFile.Views(vi).IsOpen Then
+            If Not ActiveDesignFile.Views(vi).DisplaysFill Then
+                ActiveDesignFile.Views(vi).DisplaysFill = True
+                ActiveDesignFile.Views(vi).Redraw
+            End If
+        End If
+    Next vi
+End Sub
+
 Private Sub IPrimitiveCommandEvents_Start()
+    EnsureViewsFillEnabled
     ShowCommand "Place Sign: " & mSign.Code & " - " & mSign.Name
     ShowPrompt "Left-click to place sign (Right-click to finish)"
     mPreviewOrigin = Point3dZero

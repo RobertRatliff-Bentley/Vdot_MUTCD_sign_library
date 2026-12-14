@@ -6489,6 +6489,19 @@ if HAS_MICROSTATION:
                 self._get_cached_cell(self._get_state())
             except Exception:
                 pass
+            try:
+                vset = IViewManager.GetActiveViewSet()
+                if vset is not None:
+                    for v_idx in range(8):
+                        vp = vset.GetViewport(v_idx)
+                        if vp is not None:
+                            vi = vp.GetViewInfo()
+                            vf = vi.GetViewFlags()
+                            if not vf.Fill:
+                                vf.Fill = True
+                                vp.SynchWithViewInfo(True, True)
+            except Exception:
+                pass
             self._BeginDynamics()
             MessageCenter.ShowInfoMessage(
                 "Sign Library: Left-click in view to place sign. Right-click to finish.",
