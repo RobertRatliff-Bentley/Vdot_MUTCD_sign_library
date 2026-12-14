@@ -152,6 +152,21 @@ Private Sub DrawThickLine(ByVal hdc As LongPtr, ByVal X1 As Long, ByVal Y1 As Lo
     DeleteObject hPen
 End Sub
 
+Private Sub DrawPolylineGdi(ByVal hdc As LongPtr, ByRef pts() As POINTAPI, ByVal nPts As Long, _
+                            ByVal col As Long, ByVal w As Long)
+    If nPts < 2 Then Exit Sub
+    Dim hPen As LongPtr, hOldPen As LongPtr
+    Dim i As Long
+    hPen = CreatePen(PS_SOLID, IIf(w < 1, 1, w), col)
+    hOldPen = SelectObject(hdc, hPen)
+    MoveToEx hdc, pts(0).X, pts(0).Y, 0
+    For i = 1 To nPts - 1
+        LineTo hdc, pts(i).X, pts(i).Y
+    Next i
+    SelectObject hdc, hOldPen
+    DeleteObject hPen
+End Sub
+
 Private Sub DrawFilledCircle(ByVal hdc As LongPtr, ByVal cx As Long, ByVal cy As Long, _
                              ByVal r As Long, ByVal fillCol As Long, ByVal penCol As Long, ByVal penW As Long)
     Dim hBr As LongPtr, hOldBr As LongPtr
@@ -503,10 +518,10 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
             bpWinP(1).X = CLng(bpCarXP + bpCwP * 0.33): bpWinP(1).Y = CLng(bpBotP - bpChP * 0.59)
             bpWinP(2).X = CLng(bpCarXP + bpCwP * 0.23): bpWinP(2).Y = CLng(bpBotP - bpChP * 0.91)
             bpWinP(3).X = CLng(bpCarXP - bpCwP * 0.23): bpWinP(3).Y = CLng(bpBotP - bpChP * 0.91)
-            DrawFilledPoly hdc, bpWinP, 4, colWhite, -1, 0
-            DrawRectGdi hdc, bpCarXP - bpCwP * 0.33, bpBotP - bpChP * 0.385, bpCwP * 0.18, bpChP * 0.11, colWhite
-            DrawRectGdi hdc, bpCarXP + bpCwP * 0.33, bpBotP - bpChP * 0.385, bpCwP * 0.18, bpChP * 0.11, colWhite
-            DrawRectGdi hdc, bpCarXP, bpBotP - bpChP * 0.36, bpCwP * 0.20, bpChP * 0.10, colWhite
+            DrawFilledPoly hdc, bpWinP, 4, colWht, -1, 0
+            DrawRectGdi hdc, bpCarXP - bpCwP * 0.33, bpBotP - bpChP * 0.385, bpCwP * 0.18, bpChP * 0.11, colWht
+            DrawRectGdi hdc, bpCarXP + bpCwP * 0.33, bpBotP - bpChP * 0.385, bpCwP * 0.18, bpChP * 0.11, colWht
+            DrawRectGdi hdc, bpCarXP, bpBotP - bpChP * 0.36, bpCwP * 0.20, bpChP * 0.10, colWht
             Dim bpMyP As Double: bpMyP = bpBotP - bpChP * 0.46
             Dim bpAxLP As Double: bpAxLP = cx - sw * 0.085
             Dim bpAxRP As Double: bpAxRP = cx + sw * 0.085
@@ -1066,7 +1081,7 @@ Private Sub DrawSymbolPreview(ByVal hdc As LongPtr, ByVal sym As String, _
 
         Case "wheelchair"
             ' Official MUTCD International Symbol of Accessibility (ISA)
-            Dim wcHasLeg As Boolean: wcHasLeg = (Len(Trim$(sDef.Legend)) > 0)
+            Dim wcHasLeg As Boolean: wcHasLeg = hasLeg
             Dim wcCy As Double: wcCy = IIf(wcHasLeg, cy + sh * 0.19, cy)
             Dim wcS As Double: wcS = IIf(wcHasLeg, s * 0.62, s)
             Dim wcCol As Long: wcCol = fgCol

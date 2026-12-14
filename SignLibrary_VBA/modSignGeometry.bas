@@ -48,6 +48,14 @@ Private Function RotPt(ByVal lx As Double, ByVal ly As Double, ByVal angRad As D
     RotPt.Z = origin.Z
 End Function
 
+Private Function MakePolygonShape(ByRef xs() As Double, ByRef ys() As Double, _
+                                  ByRef origin As Point3d, ByVal angRad As Double, _
+                                  ByVal strokeCol As Long, ByVal fillCol As Long, _
+                                  Optional ByVal doFill As Boolean = True, _
+                                  Optional ByVal lineWeight As Long = 2) As ShapeElement
+    Set MakePolygonShape = MakePolyShape(xs, ys, UBound(xs) - LBound(xs) + 1, origin, angRad, strokeCol, fillCol, doFill, lineWeight)
+End Function
+
 Private Function MakePolyShape(ByRef xs() As Double, ByRef ys() As Double, ByVal nPts As Long, _
                                ByRef origin As Point3d, ByVal angRad As Double, _
                                ByVal strokeCol As Long, ByVal fillCol As Long, _
@@ -510,13 +518,14 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
     sym = LCase$(Trim$(sDef.Symbol))
     If Len(sym) = 0 Then Exit Sub
 
-    Dim s As Double, colRed As Long, colWhite As Long, colBlack As Long, colGreen As Long, colYellow As Long
+    Dim s As Double, colRed As Long, colWhite As Long, colBlack As Long, colGreen As Long, colYellow As Long, colBlue As Long
     s = IIf(w < h, w, h)
     colRed = DgnColorFromHex("#C8102E")
     colWhite = DgnColorFromHex("#FFFFFF")
     colBlack = DgnColorFromHex("#111111")
     colGreen = DgnColorFromHex("#006B54")
     colYellow = DgnColorFromHex("#FFCD00")
+    colBlue = DgnColorFromHex("#003F87")
     Dim hasLeg As Boolean
     hasLeg = (Len(Trim$(sDef.Legend)) > 0)
 
@@ -573,7 +582,7 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             kpX(2) = krMx - krRw: kpY(2) = krNc
             Dim kpi As Long
             For kpi = 1 To 12
-                Dim kAng As Double: kAng = PI + PI * (CDbl(kpi) / 12#)
+                Dim kAng As Double: kAng = PI_VAL + PI_VAL * (CDbl(kpi) / 12#)
                 kpX(2 + kpi) = krMx + krRw * Cos(kAng)
                 kpY(2 + kpi) = krNc + krRw * Sin(kAng)
             Next kpi
@@ -589,7 +598,7 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             krPx = krX0: krPy = krY0
             For kpi = 1 To 12
                 Dim kt As Double: kt = CDbl(kpi) / 12#
-                krNx = krX0 + (krX1 - krX0) * 0.5 * (1# - Cos(PI * kt))
+                krNx = krX0 + (krX1 - krX0) * 0.5 * (1# - Cos(PI_VAL * kt))
                 krNy = krY0 + (krY1 - krY0) * kt
                 AppendElem elems, cnt, MakeBarShape(krPx, krPy, krNx, krNy, krT, origin, angRad, fgCol)
                 krPx = krNx: krPy = krNy
@@ -775,7 +784,18 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
                 Dim nptCy As Double: nptCy = h * 0.17
                 Dim nptR As Double: nptR = s * 0.34
                 AppendElem elems, cnt, MakeTextElem("P", 0#, nptCy, origin, angRad, nptR * 1.05, colBlack)
-                AppendElem elems, cnt, MakeRingShape(0#, nptCy, nptR, nptR * 0.78, 24, origin, angRad, colRed)
+                Dim nptK As Long, nptA0 As Double, nptA1 As Double, nptRi As Double
+                nptRi = nptR * 0.78
+                Dim nptRx(0 To 3) As Double, nptRy(0 To 3) As Double
+                For nptK = 0 To 23
+                    nptA0 = (2# * PI_VAL * CDbl(nptK)) / 24#
+                    nptA1 = (2# * PI_VAL * CDbl(nptK + 1)) / 24#
+                    nptRx(0) = nptR * Cos(nptA0):  nptRy(0) = nptCy + nptR * Sin(nptA0)
+                    nptRx(1) = nptR * Cos(nptA1):  nptRy(1) = nptCy + nptR * Sin(nptA1)
+                    nptRx(2) = nptRi * Cos(nptA1): nptRy(2) = nptCy + nptRi * Sin(nptA1)
+                    nptRx(3) = nptRi * Cos(nptA0): nptRy(3) = nptCy + nptRi * Sin(nptA0)
+                    AppendElem elems, cnt, MakePolyShape(nptRx, nptRy, 4, origin, angRad, colRed, colRed, True, 0)
+                Next nptK
                 Dim nptD As Double: nptD = nptR * 0.68
                 AppendElem elems, cnt, MakeBarShape(-nptD, nptCy + nptD, nptD, nptCy - nptD, nptR * 0.22, origin, angRad, colRed)
                 Exit Sub
@@ -1364,7 +1384,7 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             Dim twPx As Double, twPy As Double, twNx As Double, twNy As Double, twk As Long
             twPx = uX0: twPy = uYh + twR
             For twk = 1 To 8
-                Dim twAng As Double: twAng = PI + (PI / 2#) * (CDbl(twk) / 8#)
+                Dim twAng As Double: twAng = PI_VAL + (PI_VAL / 2#) * (CDbl(twk) / 8#)
                 twNx = uX0 + twR + twR * Cos(twAng)
                 twNy = uYh + twR + twR * Sin(twAng)
                 AppendElem elems, cnt, MakeBarShape(twPx, twPy, twNx, twNy, twT, origin, angRad, fgCol)
@@ -1385,7 +1405,7 @@ Private Sub AddSymbolElements(ByRef elems() As Element, ByRef cnt As Long, _
             AppendElem elems, cnt, MakeBarShape(lX0, lY0, lX0, lYh - twR, twT, origin, angRad, fgCol)
             twPx = lX0: twPy = lYh - twR
             For twk = 1 To 8
-                Dim twAng2 As Double: twAng2 = (PI / 2#) * (CDbl(twk) / 8#)
+                Dim twAng2 As Double: twAng2 = (PI_VAL / 2#) * (CDbl(twk) / 8#)
                 twNx = lX0 - twR + twR * Cos(twAng2)
                 twNy = lYh - twR + twR * Sin(twAng2)
                 AppendElem elems, cnt, MakeBarShape(twPx, twPy, twNx, twNy, twT, origin, angRad, fgCol)
