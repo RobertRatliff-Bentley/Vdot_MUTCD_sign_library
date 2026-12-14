@@ -5,7 +5,7 @@ Modern MUTCD (11th Edition / Rev. 1 / 2024 SHS) & VDOT VWAPM (Version 11.0, Jan 
 Traffic Sign Library for Bentley MicroStation 2026 Python.
 
 Created by Robert Ratliff
-Build Date: 2026-12-04
+Build Date: 2026-12-14
 
 Features:
   - 329 standard signs: 229 MUTCD (including 59 new 11th Edition / 2024 SHS signs & plaques)
@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Set, Tuple, cast
 
 APP_AUTHOR = "Robert Ratliff"
-APP_BUILD_DATE = "2026-12-04"
+APP_BUILD_DATE = "2026-12-14"
 APP_CREDIT = f"Created by {APP_AUTHOR}  |  Build Date: {APP_BUILD_DATE}"
 
 # Embedded VDOT logo (base64 PNG) so the script stays 100% self-contained in one file.
