@@ -2779,7 +2779,10 @@ Public Function EnsureSignItemType() As ItemType
     Dim dirty As Boolean
     dirty = False
 
+    On Error Resume Next
     Set lib = libs.FindByName(ITEM_LIB_NAME)
+    Err.Clear
+    On Error GoTo ErrHandler
     If lib Is Nothing Then
         Set lib = libs.CreateLib(ITEM_LIB_NAME, False)
         dirty = True
@@ -2787,7 +2790,10 @@ Public Function EnsureSignItemType() As ItemType
     If lib Is Nothing Then Exit Function
 
     Dim it As ItemType
+    On Error Resume Next
     Set it = lib.GetItemTypeByName(ITEM_TYPE_NAME)
+    Err.Clear
+    On Error GoTo ErrHandler
     If it Is Nothing Then
         Set it = lib.AddItemType(ITEM_TYPE_NAME, False)
         dirty = True
@@ -2825,7 +2831,11 @@ Public Function EnsureSignItemType() As ItemType
     For i = LBound(propSpecs) To UBound(propSpecs)
         pName = CStr(propSpecs(i)(0))
         pType = CLng(propSpecs(i)(1))
+        Set existingProp = Nothing
+        On Error Resume Next
         Set existingProp = it.GetPropertyByName(pName)
+        Err.Clear
+        On Error GoTo ErrHandler
         If existingProp Is Nothing Then
             Set newProp = it.AddProperty(pName, pType, False)
             If Not newProp Is Nothing Then dirty = True
@@ -2860,10 +2870,14 @@ Public Function AttachSignItemTypeData(ByVal hostElem As Element, ByRef sDef As 
     If it Is Nothing Then Exit Function
 
     Dim propHdl As ItemTypePropertyHandler
+    On Error Resume Next
     Set propHdl = it.AttachItem(hostElem)
+    Err.Clear
     If propHdl Is Nothing Then
         Set propHdl = it.FindItem(hostElem)
+        Err.Clear
     End If
+    On Error GoTo ErrHandler
     If propHdl Is Nothing Then Exit Function
 
     Dim effCode As String, effDesc As String, effEdition As String
