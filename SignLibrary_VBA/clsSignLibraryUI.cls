@@ -38,6 +38,7 @@ Private Const CARD_GAP_Y As Single = 8
 Private Const RIGHT_PANEL_W As Single = 296
 Private Const MIN_FORM_W As Single = 580
 Private Const MIN_FORM_H As Single = 480
+Private Const MAX_GRID_SLOTS As Long = 32
 
 Private mGridCols As Long
 Private mGridRows As Long
@@ -287,7 +288,8 @@ Private Sub BuildLayout()
     mGridRows = 3
     mGridSlots = mGridCols * mGridRows
     mAllocatedSlots = 0
-    EnsureCardSlots mGridSlots
+    ' Pre-allocate full slot pool once during Initialize (never call Controls.Add during WM_SIZE)
+    EnsureCardSlots MAX_GRID_SLOTS
     LayoutCardSlots
 
     Set scrGrid = fraGrid.Controls.Add("Forms.ScrollBar.1", "scrGrid", True)
@@ -707,15 +709,9 @@ Public Sub OnResize()
     mInResize = True
     On Error GoTo ResizeExit
 
-    ' Enforce comfortable minimum size
-    If inW < MIN_FORM_W Then
-        mForm.Width = mForm.Width + (MIN_FORM_W - inW)
-        inW = mForm.InsideWidth
-    End If
-    If inH < MIN_FORM_H Then
-        mForm.Height = mForm.Height + (MIN_FORM_H - inH)
-        inH = mForm.InsideHeight
-    End If
+    ' Clamp layout math without mutating mForm.Width/Height inside WM_SIZE
+    If inW < MIN_FORM_W Then inW = MIN_FORM_W
+    If inH < MIN_FORM_H Then inH = MIN_FORM_H
 
     ' Top Header & Filter Toolbar stretch full width
     fraHeader.Width = inW
@@ -772,7 +768,7 @@ Public Sub OnResize()
     scrGrid.Top = 0
     scrGrid.Height = contentH - 4
 
-    ' Recalculate dynamic card columns & rows
+    ' Recalculate dynamic card columns & rows within pre-allocated slot pool
     Dim availW As Single, availH As Single
     Dim newCols As Long, newRows As Long
     availW = gridW - 22
@@ -780,25 +776,30 @@ Public Sub OnResize()
     newCols = Int((availW + CARD_GAP_X) / (CARD_W + CARD_GAP_X))
     newRows = Int((availH + CARD_GAP_Y) / (CARD_H + CARD_GAP_Y))
     If newCols < 1 Then newCols = 1
-    If newCols > 10 Then newCols = 10
+    If newCols > 8 Then newCols = 8
     If newRows < 1 Then newRows = 1
-    If newRows > 8 Then newRows = 8
+    If newRows > 6 Then newRows = 6
+    Do While (newCols * newRows) > mAllocatedSlots And newRows > 1
+        newRows = newRows - 1
+    Loop
+    Do While (newCols * newRows) > mAllocatedSlots And newCols > 1
+        newCols = newCols - 1
+    Loop
 
     If newCols <> mGridCols Or newRows <> mGridRows Then
         mGridCols = newCols
         mGridRows = newRows
         mGridSlots = mGridCols * mGridRows
-        EnsureCardSlots mGridSlots
         LayoutCardSlots
         UpdateGridScrollBar False
-        RenderVisibleGridCards
+        RenderVisibleGridCards False
     End If
 
 ResizeExit:
     mInResize = False
 End Sub
 
-Private Sub RenderVisibleGridCards()
+Private Sub RenderVisibleGridCards(Optional ByVal allowDoEvents As Boolean = True)
     Dim slot As Long
     Dim filtPos As Long
     Dim catIdx As Long
@@ -835,7 +836,7 @@ Private Sub RenderVisibleGridCards()
     On Error Resume Next
     If Not fraGrid Is Nothing Then fraGrid.Repaint
     If Not mForm Is Nothing Then mForm.Repaint
-    DoEvents
+    If allowDoEvents Then DoEvents
     On Error GoTo 0
 End Sub
 
