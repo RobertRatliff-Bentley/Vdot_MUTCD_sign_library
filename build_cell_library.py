@@ -1,12 +1,18 @@
 """
-Build the VDOT / MUTCD 11th Ed. MicroStation Cell Library (VDOT_MUTCD_Sign_Library.cel)
-containing all 640 official traffic signs as 1:1 true-scale Graphic Cells, each with the
-22-property SignLibrary / TrafficSign Item Type attached directly to the cell model so
+Build the VDOT / MUTCD 11th Ed. MicroStation Cell Libraries:
+  - VDOT_MUTCD_Sign_Library_2D.cel (2D Graphic Cells, Is3D=False)
+  - VDOT_MUTCD_Sign_Library_3D.cel (3D Graphic Cells, Is3D=True)
+
+Each contains all 640 official traffic signs as 1:1 true-scale Graphic Cells, with the
+22-property SignLibrary / TrafficSign Item Type attached directly to each cell model so
 that MicroStation automatically propagates full sign metadata whenever a cell is placed.
 
 Usage (from Windows Python with MicroStation 2026 running):
-    python build_cell_library.py
+    python build_cell_library.py                # builds both 2D and 3D
+    python build_cell_library.py --mode 2d      # builds 2D only
+    python build_cell_library.py --mode 3d      # builds 3D only
 """
+import argparse
 import os
 import re
 import sys
@@ -24,7 +30,8 @@ import Vdot_MUTCD_sign_library as sl
 SEED_DGN = r"C:\ProgramData\Bentley\MicroStation 2026\Configuration\WorkSpaces\Test\WorkSets\Test\dgn\Test  floor map GIS Data.dgn"
 RESTORE_DGN = SEED_DGN
 SHEET_DGN = os.path.join(SCRIPT_DIR, "VDOT_MUTCD_Sign_Library_Contact_Sheet.dgn")
-OUT_CEL = os.path.join(SCRIPT_DIR, "VDOT_MUTCD_Sign_Library.cel")
+OUT_CEL_2D = os.path.join(SCRIPT_DIR, "VDOT_MUTCD_Sign_Library_2D.cel")
+OUT_CEL_3D = os.path.join(SCRIPT_DIR, "VDOT_MUTCD_Sign_Library_3D.cel")
 STATUS_FILE = os.path.join(SCRIPT_DIR, "_cell_library_status.json")
 
 # MicroStation COM ItemPropertyType constants
@@ -137,8 +144,10 @@ def _cel_model_name(code: str) -> str:
     return re.sub(r"[^A-Za-z0-9_-]+", "_", code).strip("_")
 
 
-def build_cell_library():
+def build_cell_library(is_3d: bool = False):
     t0 = time.time()
+    out_cel = OUT_CEL_3D if is_3d else OUT_CEL_2D
+    dim_label = "3D" if is_3d else "2D"
     catalog = sl.build_sign_catalog()
 
     if not os.path.exists(SEED_DGN):
@@ -146,10 +155,10 @@ def build_cell_library():
     if not os.path.exists(SHEET_DGN):
         raise FileNotFoundError(f"Contact Sheet DGN not found: {SHEET_DGN}")
 
-    # Create fresh .cel from clean USFootSeed.dgn
-    if os.path.exists(OUT_CEL):
-        os.remove(OUT_CEL)
-    shutil.copy2(SEED_DGN, OUT_CEL)
+    # Create fresh .cel from WorkSet-branded seed
+    if os.path.exists(out_cel):
+        os.remove(out_cel)
+    shutil.copy2(SEED_DGN, out_cel)
 
     ms = win32com.client.GetActiveObject("MicroStationDGN.Application")
 
@@ -168,10 +177,10 @@ def build_cell_library():
             if cname.startswith("SIGN_"):
                 src_cells[cname[5:]] = el.AsCellElement
 
-    print(f"Indexed {len(src_cells)} SIGN_* cells from contact sheet.", flush=True)
+    print(f"[{dim_label}] Indexed {len(src_cells)} SIGN_* cells from contact sheet.", flush=True)
 
     # 2. Open fresh .cel as ActiveDesignFile (WorkSet-branded seed -> zero Mismatch Alert)
-    ms.OpenDesignFile(OUT_CEL, False)
+    ms.OpenDesignFile(out_cel, False)
     time.sleep(1.5)
     df_cel = ms.ActiveDesignFile
     seed_model = df_cel.DefaultModelReference
@@ -214,15 +223,15 @@ def build_cell_library():
             h_str = f"{int(s.height_in)}" if float(s.height_in).is_integer() else f"{s.height_in:g}"
             desc = f'{s.code} - {s.name} ({w_str}"x{h_str}")'
 
-            # Add new cell model copying settings/units from Default seed model
-            new_model = df_cel.Models.Add(seed_model, cell_name, desc, MSD_MODEL_TYPE_NORMAL, True)
+            # Add new 2D or 3D cell model copying settings/units from Default seed model
+            new_model = df_cel.Models.Add(seed_model, cell_name, desc, MSD_MODEL_TYPE_NORMAL, is_3d)
             new_model.CanBePlacedAsCell = True
 
             # Copy subelements centered at (0, 0, 0)
             rng = src_cell.Range
             cx = (rng.Low.X + rng.High.X) * 0.5
             cy = (rng.Low.Y + rng.High.Y) * 0.5
-            cz = (rng.Low.Z + rng.High.Z) * 0.5
+            cz = (rng.Low.Z + rng.High.Z) * 0.5 if is_3d else 0.0
             offset = ms.Point3dFromXYZ(-cx, -cy, -cz)
 
             subs = src_cell.GetSubElements().BuildArrayFromContents()
@@ -241,7 +250,7 @@ def build_cell_library():
 
             created += 1
             if idx % 100 == 0 or idx == len(catalog):
-                print(f"  Progress: {idx}/{len(catalog)} ({created} cells, {item_attached} ItemTypes)", flush=True)
+                print(f"  [{dim_label}] Progress: {idx}/{len(catalog)} ({created} cells, {item_attached} ItemTypes)", flush=True)
 
         except Exception as ex:
             failed.append({"code": s.code, "cell_name": cell_name, "error": str(ex)})
@@ -256,8 +265,9 @@ def build_cell_library():
     elapsed = round(time.time() - t0, 1)
     summary = {
         "status": "ok" if not missing and not failed else "partial",
-        "output": OUT_CEL,
-        "file_size_mb": round(os.path.getsize(OUT_CEL) / (1024 * 1024), 2),
+        "dimension": dim_label,
+        "output": out_cel,
+        "file_size_mb": round(os.path.getsize(out_cel) / (1024 * 1024), 2),
         "total_catalog": len(catalog),
         "created_cells": created,
         "item_types_attached": item_attached,
@@ -271,4 +281,10 @@ def build_cell_library():
 
 
 if __name__ == "__main__":
-    build_cell_library()
+    parser = argparse.ArgumentParser(description="Build VDOT/MUTCD 2D/3D MicroStation cell libraries.")
+    parser.add_argument("--mode", choices=["2d", "3d", "both"], default="both")
+    args = parser.parse_args()
+    if args.mode in ("2d", "both"):
+        build_cell_library(is_3d=False)
+    if args.mode in ("3d", "both"):
+        build_cell_library(is_3d=True)
