@@ -7870,6 +7870,10 @@ class SignLibraryWindow(QMainWindow):
         pl.addLayout(form3)
 
         # Quick VDOT Sheet Scale presets (25, 50, 100 scale)
+        sec_sheet_sizes = QLabel("VDOT Sheet Sizes")
+        sec_sheet_sizes.setObjectName("SectionHeader")
+        pl.addWidget(sec_sheet_sizes)
+
         scale_row = QHBoxLayout()
         for lbl, combo_txt in (
             ("1:1", "1:1 (Full Size)"),

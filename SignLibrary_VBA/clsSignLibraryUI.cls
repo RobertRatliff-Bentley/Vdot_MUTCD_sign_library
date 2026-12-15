@@ -413,47 +413,48 @@ Private Sub BuildLayout()
         .Min = 0: .Max = 359: .Value = 0
     End With
 
-    ' Quick Scale Preset Buttons Row
-    Set btnScale1 = AddBtn(fraTabProps, "btnScale1", "1:1", 8, 413, 65, 20, BG_WHITE, FG_DARK, 8.5)
-    Set btnScale25 = AddBtn(fraTabProps, "btnScale25", "1""=25'", 78, 413, 65, 20, BG_WHITE, FG_DARK, 8.5)
-    Set btnScale50 = AddBtn(fraTabProps, "btnScale50", "1""=50'", 148, 413, 65, 20, BG_WHITE, FG_DARK, 8.5)
-    Set btnScale100 = AddBtn(fraTabProps, "btnScale100", "1""=100'", 218, 413, 66, 20, BG_WHITE, FG_DARK, 8.5)
+    ' VDOT SHEET SIZES (Quick Scale Preset Buttons Row)
+    AddLbl fraTabProps, "lblSecVdotSheet", "VDOT SHEET SIZES", 8, 413, 220, 11, FG_SUBTLE, 7.5, True
+    Set btnScale1 = AddBtn(fraTabProps, "btnScale1", "1:1", 8, 426, 65, 20, BG_WHITE, FG_DARK, 8.5)
+    Set btnScale25 = AddBtn(fraTabProps, "btnScale25", "1""=25'", 78, 426, 65, 20, BG_WHITE, FG_DARK, 8.5)
+    Set btnScale50 = AddBtn(fraTabProps, "btnScale50", "1""=50'", 148, 426, 65, 20, BG_WHITE, FG_DARK, 8.5)
+    Set btnScale100 = AddBtn(fraTabProps, "btnScale100", "1""=100'", 218, 426, 66, 20, BG_WHITE, FG_DARK, 8.5)
 
     ' Live Model Dimension Readout
-    Set lblModelDims = AddLbl(fraTabProps, "lblModelDims", "Model: 3.00' x 3.00' (Scale 1.00x)", 8, 436, 276, 12, FG_MUTED, 7.5)
+    Set lblModelDims = AddLbl(fraTabProps, "lblModelDims", "Model: 3.00' x 3.00' (Scale 1.00x)", 8, 449, 276, 12, FG_MUTED, 7.5)
 
     ' ClearviewHwy 5-W Checkbox
     Set chkClearview = fraTabProps.Controls.Add("Forms.CheckBox.1", "chkClearview", True)
     With chkClearview
         .Caption = "Use ClearviewHwy 5-W (IA-5 Guide Signs Only)": .Value = False
-        .Left = 8: .Top = 449: .Width = 276: .Height = 15
+        .Left = 8: .Top = 462: .Width = 276: .Height = 15
         .BackStyle = fmBackStyleTransparent: .ForeColor = FG_DARK
         .Font.Name = "Segoe UI": .Font.Size = 8
     End With
 
     ' Quick Rotation Preset Buttons Row
-    Set btnRot0 = AddBtn(fraTabProps, "btnRot0", "0" & ChrW(176), 8, 467, 65, 20, BG_WHITE, FG_DARK, 8.5)
-    Set btnRot90 = AddBtn(fraTabProps, "btnRot90", "90" & ChrW(176), 78, 467, 65, 20, BG_WHITE, FG_DARK, 8.5)
-    Set btnRot180 = AddBtn(fraTabProps, "btnRot180", "180" & ChrW(176), 148, 467, 65, 20, BG_WHITE, FG_DARK, 8.5)
-    Set btnRot270 = AddBtn(fraTabProps, "btnRot270", "270" & ChrW(176), 218, 467, 66, 20, BG_WHITE, FG_DARK, 8.5)
+    Set btnRot0 = AddBtn(fraTabProps, "btnRot0", "0" & ChrW(176), 8, 480, 65, 20, BG_WHITE, FG_DARK, 8.5)
+    Set btnRot90 = AddBtn(fraTabProps, "btnRot90", "90" & ChrW(176), 78, 480, 65, 20, BG_WHITE, FG_DARK, 8.5)
+    Set btnRot180 = AddBtn(fraTabProps, "btnRot180", "180" & ChrW(176), 148, 480, 65, 20, BG_WHITE, FG_DARK, 8.5)
+    Set btnRot270 = AddBtn(fraTabProps, "btnRot270", "270" & ChrW(176), 218, 480, 66, 20, BG_WHITE, FG_DARK, 8.5)
 
     ' TRAFFIC ENGINEERING SIGNING LEVELS (TED)
     mTedLevelToken = TED_LEVEL_PROPOSED
     mTedSignStatus = "Proposed"
-    AddLbl fraTabProps, "lblSecTed", "TED SIGNING LEVELS", 8, 491, 220, 11, FG_SUBTLE, 7.5, True
-    Set btnTedProposed = AddBtn(fraTabProps, "btnTedProposed", "Proposed (TRAF_GN_DES_SI)", 8, 504, 136, 19, ACCENT_INDIGO, BG_WHITE, 7.5)
-    Set btnTedExisting = AddBtn(fraTabProps, "btnTedExisting", "Existing (TRAF_EX_DES_SI)", 148, 504, 136, 19, BG_WHITE, FG_DARK, 7.5)
-    Set btnTedApply = AddBtn(fraTabProps, "btnTedApply", "Put Selected on TED Level (TRAF_GN_DES_SI)", 8, 526, 276, 19, BG_WHITE, FG_DARK, 7.5)
+    AddLbl fraTabProps, "lblSecTed", "TED SIGNING LEVELS", 8, 504, 220, 11, FG_SUBTLE, 7.5, True
+    Set btnTedProposed = AddBtn(fraTabProps, "btnTedProposed", "Proposed (TRAF_GN_DES_SI)", 8, 517, 136, 19, ACCENT_INDIGO, BG_WHITE, 7.5)
+    Set btnTedExisting = AddBtn(fraTabProps, "btnTedExisting", "Existing (TRAF_EX_DES_SI)", 148, 517, 136, 19, BG_WHITE, FG_DARK, 7.5)
+    Set btnTedApply = AddBtn(fraTabProps, "btnTedApply", "Put Selected on TED Level (TRAF_GN_DES_SI)", 8, 539, 276, 19, BG_WHITE, FG_DARK, 7.5)
 
     ' MUTCD SIGN SIZE (Conventional Road / Minimum / Oversized)
     mMutcdSizeClass = "Conventional Road"
-    AddLbl fraTabProps, "lblSecMutcdSize", "MUTCD SIGN SIZE", 8, 549, 220, 11, FG_SUBTLE, 7.5, True
-    Set btnSizeConv = AddBtn(fraTabProps, "btnSizeConv", "Conv. 36x36", 8, 562, 90, 21, ACCENT_INDIGO, BG_WHITE, 7.5)
-    Set btnSizeMin = AddBtn(fraTabProps, "btnSizeMin", "Min 30x30", 101, 562, 90, 21, BG_WHITE, FG_DARK, 7.5)
-    Set btnSizeOver = AddBtn(fraTabProps, "btnSizeOver", "Over 48x48", 194, 562, 90, 21, BG_WHITE, FG_DARK, 7.5)
+    AddLbl fraTabProps, "lblSecMutcdSize", "MUTCD SIGN SIZE", 8, 562, 220, 11, FG_SUBTLE, 7.5, True
+    Set btnSizeConv = AddBtn(fraTabProps, "btnSizeConv", "Conv. 36x36", 8, 575, 90, 21, ACCENT_INDIGO, BG_WHITE, 7.5)
+    Set btnSizeMin = AddBtn(fraTabProps, "btnSizeMin", "Min 30x30", 101, 575, 90, 21, BG_WHITE, FG_DARK, 7.5)
+    Set btnSizeOver = AddBtn(fraTabProps, "btnSizeOver", "Over 48x48", 194, 575, 90, 21, BG_WHITE, FG_DARK, 7.5)
 
     ' Primary Action Button
-    Set btnPlaceSign = AddBtn(fraTabProps, "btnPlaceSign", "Place Sign in DGN (Click in View)", 8, 587, 276, 26, ACCENT_INDIGO, BG_WHITE, 9)
+    Set btnPlaceSign = AddBtn(fraTabProps, "btnPlaceSign", "Place Sign in DGN (Click in View)", 8, 600, 276, 26, ACCENT_INDIGO, BG_WHITE, 9)
 
     ' === TAB 2: MANIFEST ===
     Set fraTabManifest = fraRightOuter.Controls.Add("Forms.Frame.1", "fraTabManifest", True)
@@ -741,9 +742,9 @@ Public Sub OnResize()
     If tabBodyH < 320 Then tabBodyH = 320
 
     fraTabProps.Height = tabBodyH
-    If tabBodyH < 618 Then
+    If tabBodyH < 634 Then
         fraTabProps.ScrollBars = fmScrollBarsVertical
-        fraTabProps.ScrollHeight = 618
+        fraTabProps.ScrollHeight = 634
     Else
         fraTabProps.ScrollBars = fmScrollBarsNone
         fraTabProps.ScrollTop = 0
