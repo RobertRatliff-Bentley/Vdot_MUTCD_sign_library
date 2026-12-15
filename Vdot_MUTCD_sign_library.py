@@ -6951,16 +6951,17 @@ QScrollArea {
 }
 QScrollBar:vertical {
     background: #13151E;
-    width: 8px;
+    width: 12px;
     margin: 0;
 }
 QScrollBar::handle:vertical {
-    background: #333A56;
-    border-radius: 4px;
-    min-height: 24px;
+    background: #4F587A;
+    border-radius: 5px;
+    min-height: 30px;
+    margin: 2px;
 }
 QScrollBar::handle:vertical:hover {
-    background: #5B5CE6;
+    background: #7C7EFF;
 }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
     height: 0px;
@@ -7221,14 +7222,15 @@ QScrollArea {
     background-color: transparent;
 }
 QScrollBar:vertical {
-    background: #F1F5F9;
-    width: 8px;
+    background: #E2E8F0;
+    width: 12px;
     margin: 0;
 }
 QScrollBar::handle:vertical {
-    background: #CBD5E1;
-    border-radius: 4px;
-    min-height: 24px;
+    background: #94A3B8;
+    border-radius: 5px;
+    min-height: 30px;
+    margin: 2px;
 }
 QScrollBar::handle:vertical:hover {
     background: #4F46E5;
@@ -7592,8 +7594,7 @@ class SignGridView(QListView):
         self.setViewMode(QListView.IconMode)
         self.setResizeMode(QListView.Adjust)
         self.setMovement(QListView.Static)
-        self.setLayoutMode(QListView.Batched)
-        self.setBatchSize(40)
+        self.setLayoutMode(QListView.SinglePass)
         self.setUniformItemSizes(True)
         self.setWrapping(True)
         self.setSpacing(5)
@@ -7601,7 +7602,8 @@ class SignGridView(QListView):
         self.setMouseTracking(True)
         self.setSelectionMode(QListView.SingleSelection)
         self.setVerticalScrollMode(QListView.ScrollPerPixel)
-        self.verticalScrollBar().setSingleStep(28)
+        self.verticalScrollBar().setSingleStep(40)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOn)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setFrameShape(QFrame.NoFrame)
         self.setCursor(Qt.PointingHandCursor)
@@ -7609,6 +7611,16 @@ class SignGridView(QListView):
             "QListView { background: transparent; border: none; outline: none; }"
             "QListView::item { background: transparent; border: none; }"
         )
+
+    def wheelEvent(self, ev):
+        delta = ev.angleDelta().y()
+        if delta != 0:
+            sb = self.verticalScrollBar()
+            step = int(-delta / 120.0 * 110)
+            sb.setValue(sb.value() + step)
+            ev.accept()
+            return
+        super().wheelEvent(ev)
 
     def mousePressEvent(self, ev):
         if ev.button() == Qt.LeftButton:
@@ -7910,7 +7922,11 @@ class SignLibraryWindow(QMainWindow):
         # --- Tab 1: Properties & Place ---
         prop_scroll = QScrollArea()
         prop_scroll.setWidgetResizable(True)
+        prop_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOn)
+        prop_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        prop_scroll.verticalScrollBar().setSingleStep(32)
         prop_widget = QWidget()
+        prop_widget.setMinimumWidth(0)
         pl = QVBoxLayout(prop_widget)
         pl.setContentsMargins(14, 12, 14, 14)
         pl.setSpacing(10)
@@ -7980,6 +7996,9 @@ class SignLibraryWindow(QMainWindow):
         self.sz_over_btn.setToolTip("MUTCD Oversized sign size (high-speed / multi-lane / expressway)")
         self.sz_over_btn.clicked.connect(lambda: self._select_mutcd_size(MUTCD_SIZE_CLASS_OVER))
 
+        for _b in (self.sz_conv_btn, self.sz_min_btn, self.sz_over_btn):
+            _b.setMinimumWidth(0)
+            _b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
         sz_row.addWidget(self.sz_conv_btn)
         sz_row.addWidget(self.sz_min_btn)
         sz_row.addWidget(self.sz_over_btn)
@@ -8070,6 +8089,8 @@ class SignLibraryWindow(QMainWindow):
             ('1"=100\'', 'VDOT 100 Scale (1" = 100\')'),
         ):
             sb = QPushButton(lbl)
+            sb.setMinimumWidth(0)
+            sb.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
             sb.setToolTip(f"Set VDOT plan sheet scale to {combo_txt}")
             sb.clicked.connect(lambda checked, t=combo_txt: self.sheet_scale_combo.setCurrentText(t))
             scale_row.addWidget(sb)
@@ -8106,17 +8127,21 @@ class SignLibraryWindow(QMainWindow):
         self._ted_sign_status = "Proposed"
 
         ted_row = QHBoxLayout()
-        self.ted_prop_btn = QPushButton("Proposed (TRAF_GN_DES_SI)")
+        self.ted_prop_btn = QPushButton("Proposed\n(TRAF_GN_DES_SI)")
         self.ted_prop_btn.setCheckable(True)
         self.ted_prop_btn.setChecked(True)
+        self.ted_prop_btn.setMinimumWidth(0)
+        self.ted_prop_btn.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
         self.ted_prop_btn.setToolTip(
             "Proposed / General Signing Design — places signs on level containing TRAF_GN_DES_SI"
         )
         self.ted_prop_btn.clicked.connect(lambda: self._select_ted_level(TED_LEVEL_PROPOSED, "Proposed"))
 
-        self.ted_exist_btn = QPushButton("Existing (TRAF_EX_DES_SI)")
+        self.ted_exist_btn = QPushButton("Existing\n(TRAF_EX_DES_SI)")
         self.ted_exist_btn.setCheckable(True)
         self.ted_exist_btn.setChecked(False)
+        self.ted_exist_btn.setMinimumWidth(0)
+        self.ted_exist_btn.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
         self.ted_exist_btn.setToolTip(
             "Existing Signing — places signs on level containing TRAF_EX_DES_SI"
         )
@@ -8137,6 +8162,17 @@ class SignLibraryWindow(QMainWindow):
         self.place_btn.setObjectName("PrimaryPlaceBtn")
         self.place_btn.clicked.connect(self._start_placement_tool)
         pl.addWidget(self.place_btn)
+
+        # Prevent combos/spinboxes inside Properties from hijacking scroll-wheel events
+        for _w in (
+            self.entry_mode_combo,
+            self.unit_combo,
+            self.sheet_scale_combo,
+            self.scale_spin,
+            self.rot_spin,
+        ):
+            _w.setFocusPolicy(Qt.StrongFocus)
+            _w.wheelEvent = lambda ev, _obj=_w: ev.ignore()
 
         pl.addStretch()
         prop_scroll.setWidget(prop_widget)
