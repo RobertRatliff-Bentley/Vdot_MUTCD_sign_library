@@ -11,14 +11,40 @@ Option Explicit
 
 ' =============================================================================
 ' Modern Light-Mode VDOT / MUTCD 11th Ed. Traffic Sign Library UI Controller
-' Matches sign_library.py: 4x3 Visual Sign Card Grid + Properties/Manifest Tabs
+' Matches sign_library.py: Responsive Visual Sign Card Grid + Properties/Manifest Tabs
 ' 100% Native MicroStation VBA (Zero Python)
 ' Created by Robert Ratliff - Build 2026-12-14
 ' =============================================================================
 
-Private Const GRID_COLS As Long = 4
-Private Const GRID_ROWS As Long = 3
-Private Const GRID_SLOTS As Long = 12
+Private Declare PtrSafe Function FindWindowW Lib "user32" (ByVal lpClassName As LongPtr, ByVal lpWindowName As LongPtr) As LongPtr
+Private Declare PtrSafe Function GetWindowLongPtrW Lib "user32" (ByVal hWnd As LongPtr, ByVal nIndex As Long) As LongPtr
+Private Declare PtrSafe Function SetWindowLongPtrW Lib "user32" (ByVal hWnd As LongPtr, ByVal nIndex As Long, ByVal dwNewLong As LongPtr) As LongPtr
+Private Declare PtrSafe Function DrawMenuBar Lib "user32" (ByVal hWnd As LongPtr) As Long
+Private Declare PtrSafe Function SetWindowPos Lib "user32" (ByVal hWnd As LongPtr, ByVal hWndInsertAfter As LongPtr, ByVal X As Long, ByVal Y As Long, ByVal cx As Long, ByVal cy As Long, ByVal uFlags As Long) As Long
+
+Private Const GWL_STYLE As Long = -16
+Private Const WS_THICKFRAME As Long = &H40000
+Private Const WS_MINIMIZEBOX As Long = &H20000
+Private Const WS_MAXIMIZEBOX As Long = &H10000
+Private Const SWP_NOMOVE As Long = &H2
+Private Const SWP_NOSIZE As Long = &H1
+Private Const SWP_NOZORDER As Long = &H4
+Private Const SWP_FRAMECHANGED As Long = &H20
+
+Private Const CARD_W As Single = 112
+Private Const CARD_H As Single = 178
+Private Const CARD_GAP_X As Single = 6
+Private Const CARD_GAP_Y As Single = 8
+Private Const RIGHT_PANEL_W As Single = 296
+Private Const MIN_FORM_W As Single = 580
+Private Const MIN_FORM_H As Single = 480
+
+Private mGridCols As Long
+Private mGridRows As Long
+Private mGridSlots As Long
+Private mAllocatedSlots As Long
+Private mResizeEnabled As Boolean
+Private mInResize As Boolean
 
 Private mForm As Object
 Private mFilteredIndices() As Long
@@ -28,10 +54,15 @@ Private mTopRow As Long
 Private mInitializing As Boolean
 Private mActiveTab As String
 
-' Card grid slots
+' Top-level layout frames
+Private fraHeader As MSForms.Frame
+Private fraFilter As MSForms.Frame
+Private fraRightOuter As MSForms.Frame
+
+' Card grid slots (dynamically grown when window is enlarged)
 Private fraGrid As MSForms.Frame
-Private mCardSlots(1 To GRID_SLOTS) As clsCardSlot
-Private mSlotCatalogIdx(1 To GRID_SLOTS) As Long
+Private mCardSlots() As clsCardSlot
+Private mSlotCatalogIdx() As Long
 
 ' Top filter controls
 Private WithEvents txtSearch As MSForms.TextBox
@@ -212,7 +243,6 @@ Private Sub BuildLayout()
     End With
 
     ' --- Compact VDOT Navy Top Header ---
-    Dim fraHeader As MSForms.Frame
     Set fraHeader = mForm.Controls.Add("Forms.Frame.1", "fraHeader", True)
     With fraHeader
         .Left = 0: .Top = 0: .Width = 806: .Height = 36
@@ -225,7 +255,6 @@ Private Sub BuildLayout()
     AddLbl fraHeader, "lblSub", "Created by Robert Ratliff  |  Build 2026-12-14  |  500 Official Signs  |  Native MicroStation VBA", 64, 20, 500, 12, &HD8C8B8, 7.5
 
     ' --- Filter Toolbar Row ---
-    Dim fraFilter As MSForms.Frame
     Set fraFilter = mForm.Controls.Add("Forms.Frame.1", "fraFilter", True)
     With fraFilter
         .Left = 0: .Top = 36: .Width = 806: .Height = 32
@@ -245,7 +274,7 @@ Private Sub BuildLayout()
     Set cboCategory = AddCbo(fraFilter, "cboCategory", 472, 6, 140, 19)
     Set lblCount = AddLbl(fraFilter, "lblCount", "Showing 500 of 500 signs", 624, 8, 170, 16, FG_MUTED, 8.5, False, fmTextAlignRight)
 
-    ' --- LEFT PANE: 4x3 Visual Sign Card Grid + ScrollBar ---
+    ' --- LEFT PANE: Responsive Visual Sign Card Grid + ScrollBar ---
     Set fraGrid = mForm.Controls.Add("Forms.Frame.1", "fraGrid", True)
     With fraGrid
         .Left = 8: .Top = 74: .Width = 486: .Height = 556
@@ -254,43 +283,22 @@ Private Sub BuildLayout()
         .BorderStyle = fmBorderStyleNone
     End With
 
-    Dim cardW As Single, cardH As Single, gapX As Single, gapY As Single
-    cardW = 112: cardH = 178: gapX = 6: gapY = 8
-
-    Dim r As Long, c As Long, slot As Long
-    slot = 0
-    For r = 0 To GRID_ROWS - 1
-        For c = 0 To GRID_COLS - 1
-            slot = slot + 1
-            Dim imgC As MSForms.Image
-            Set imgC = fraGrid.Controls.Add("Forms.Image.1", "imgCard" & CStr(slot), True)
-            With imgC
-                .Left = c * (cardW + gapX)
-                .Top = r * (cardH + gapY)
-                .Width = cardW
-                .Height = cardH
-                .BackColor = BG_APP
-                .BorderStyle = fmBorderStyleNone
-                .PictureSizeMode = fmPictureSizeModeZoom
-                .PictureAlignment = fmPictureAlignmentCenter
-            End With
-            Set mCardSlots(slot) = New clsCardSlot
-            Set mCardSlots(slot).CardImg = imgC
-            mCardSlots(slot).SlotIndex = slot
-            Set mCardSlots(slot).OwnerUI = Me
-        Next c
-    Next r
+    mGridCols = 4
+    mGridRows = 3
+    mGridSlots = mGridCols * mGridRows
+    mAllocatedSlots = 0
+    EnsureCardSlots mGridSlots
+    LayoutCardSlots
 
     Set scrGrid = fraGrid.Controls.Add("Forms.ScrollBar.1", "scrGrid", True)
     With scrGrid
         .Left = 468: .Top = 0: .Width = 16: .Height = 550
         .Orientation = fmOrientationVertical
         .Min = 0: .Max = 0: .Value = 0
-        .SmallChange = 1: .LargeChange = GRID_ROWS
+        .SmallChange = 1: .LargeChange = mGridRows
     End With
 
     ' --- RIGHT PANE: Properties / Manifest Tabbed Panel ---
-    Dim fraRightOuter As MSForms.Frame
     Set fraRightOuter = mForm.Controls.Add("Forms.Frame.1", "fraRightOuter", True)
     With fraRightOuter
         .Left = 500: .Top = 74: .Width = 296: .Height = 648
@@ -579,18 +587,7 @@ Private Sub ApplyFilter()
     lblCount.Caption = "Showing " & CStr(mFilteredCount) & " of " & CStr(gCatalogCount) & " signs"
 
     ' Configure virtualized grid scrollbar
-    Dim totalRows As Long, maxTop As Long
-    totalRows = (mFilteredCount + GRID_COLS - 1) \ GRID_COLS
-    maxTop = totalRows - GRID_ROWS
-    If maxTop < 0 Then maxTop = 0
-
-    mInitializing = True
-    scrGrid.Min = 0
-    scrGrid.Max = maxTop
-    scrGrid.Value = 0
-    scrGrid.Enabled = (maxTop > 0)
-    mTopRow = 0
-    mInitializing = False
+    UpdateGridScrollBar True
 
     If mFilteredCount > 0 Then
         mSelectedSignIdx = mFilteredIndices(1)
@@ -602,6 +599,204 @@ Private Sub ApplyFilter()
     RenderVisibleGridCards
 End Sub
 
+Private Sub UpdateGridScrollBar(ByVal resetToTop As Boolean)
+    Dim totalRows As Long, maxTop As Long
+    If mGridCols < 1 Then mGridCols = 1
+    If mGridRows < 1 Then mGridRows = 1
+    totalRows = (mFilteredCount + mGridCols - 1) \ mGridCols
+    maxTop = totalRows - mGridRows
+    If maxTop < 0 Then maxTop = 0
+
+    Dim prevInit As Boolean
+    prevInit = mInitializing
+    mInitializing = True
+    scrGrid.Min = 0
+    scrGrid.Max = maxTop
+    scrGrid.LargeChange = mGridRows
+    If resetToTop Then
+        mTopRow = 0
+    ElseIf mTopRow > maxTop Then
+        mTopRow = maxTop
+    End If
+    scrGrid.Value = mTopRow
+    scrGrid.Enabled = (maxTop > 0)
+    mInitializing = prevInit
+End Sub
+
+Private Sub EnsureCardSlots(ByVal needed As Long)
+    If needed <= mAllocatedSlots Then Exit Sub
+    Dim oldAlloc As Long, slot As Long
+    oldAlloc = mAllocatedSlots
+    If oldAlloc = 0 Then
+        ReDim mCardSlots(1 To needed)
+        ReDim mSlotCatalogIdx(1 To needed)
+    Else
+        ReDim Preserve mCardSlots(1 To needed)
+        ReDim Preserve mSlotCatalogIdx(1 To needed)
+    End If
+    For slot = oldAlloc + 1 To needed
+        Dim imgC As MSForms.Image
+        Set imgC = fraGrid.Controls.Add("Forms.Image.1", "imgCard" & CStr(slot), True)
+        With imgC
+            .Left = 0: .Top = 0
+            .Width = CARD_W: .Height = CARD_H
+            .BackColor = BG_APP
+            .BorderStyle = fmBorderStyleNone
+            .PictureSizeMode = fmPictureSizeModeZoom
+            .PictureAlignment = fmPictureAlignmentCenter
+            .Visible = False
+        End With
+        Set mCardSlots(slot) = New clsCardSlot
+        Set mCardSlots(slot).CardImg = imgC
+        mCardSlots(slot).SlotIndex = slot
+        Set mCardSlots(slot).OwnerUI = Me
+        mSlotCatalogIdx(slot) = 0
+    Next slot
+    mAllocatedSlots = needed
+End Sub
+
+Private Sub LayoutCardSlots()
+    Dim r As Long, c As Long, slot As Long
+    slot = 0
+    For r = 0 To mGridRows - 1
+        For c = 0 To mGridCols - 1
+            slot = slot + 1
+            With mCardSlots(slot).CardImg
+                .Left = c * (CARD_W + CARD_GAP_X)
+                .Top = r * (CARD_H + CARD_GAP_Y)
+                .Width = CARD_W
+                .Height = CARD_H
+            End With
+        Next c
+    Next r
+    For slot = mGridSlots + 1 To mAllocatedSlots
+        mCardSlots(slot).CardImg.Visible = False
+        mSlotCatalogIdx(slot) = 0
+    Next slot
+End Sub
+
+Public Sub EnableFormResizing()
+    If mResizeEnabled Or mForm Is Nothing Then Exit Sub
+    On Error Resume Next
+    Dim hWnd As LongPtr
+    hWnd = FindWindowW(StrPtr("ThunderDFrame"), StrPtr(mForm.Caption))
+    If hWnd = 0 Then Exit Sub
+
+    Dim style As LongPtr
+    style = GetWindowLongPtrW(hWnd, GWL_STYLE)
+    style = style Or WS_THICKFRAME Or WS_MINIMIZEBOX Or WS_MAXIMIZEBOX
+    SetWindowLongPtrW hWnd, GWL_STYLE, style
+    SetWindowPos hWnd, 0, 0, 0, 0, 0, SWP_NOMOVE Or SWP_NOSIZE Or SWP_NOZORDER Or SWP_FRAMECHANGED
+    DrawMenuBar hWnd
+    mResizeEnabled = True
+    OnResize
+    On Error GoTo 0
+End Sub
+
+Public Sub OnResize()
+    If mInitializing Or mInResize Or mForm Is Nothing Then Exit Sub
+    If fraHeader Is Nothing Or fraGrid Is Nothing Or fraRightOuter Is Nothing Then Exit Sub
+
+    Dim inW As Single, inH As Single
+    inW = mForm.InsideWidth
+    inH = mForm.InsideHeight
+    ' Ignore minimized state
+    If inW < 50 Or inH < 50 Then Exit Sub
+
+    mInResize = True
+    On Error GoTo ResizeExit
+
+    ' Enforce comfortable minimum size
+    If inW < MIN_FORM_W Then
+        mForm.Width = mForm.Width + (MIN_FORM_W - inW)
+        inW = mForm.InsideWidth
+    End If
+    If inH < MIN_FORM_H Then
+        mForm.Height = mForm.Height + (MIN_FORM_H - inH)
+        inH = mForm.InsideHeight
+    End If
+
+    ' Top Header & Filter Toolbar stretch full width
+    fraHeader.Width = inW
+    fraFilter.Width = inW
+    Dim countLeft As Single
+    countLeft = inW - lblCount.Width - 10
+    If countLeft < 618 Then countLeft = 618
+    lblCount.Left = countLeft
+
+    ' Bottom Status Bar
+    lblStatusBar.Top = inH - 20
+    lblStatusBar.Width = inW - 20
+
+    ' Right Tabbed Panel docked to right edge
+    Dim contentH As Single
+    contentH = inH - 74 - 26
+    If contentH < 360 Then contentH = 360
+
+    fraRightOuter.Left = inW - RIGHT_PANEL_W - 8
+    fraRightOuter.Height = contentH
+
+    Dim tabBodyH As Single
+    tabBodyH = contentH - 32
+    If tabBodyH < 320 Then tabBodyH = 320
+
+    fraTabProps.Height = tabBodyH
+    If tabBodyH < 618 Then
+        fraTabProps.ScrollBars = fmScrollBarsVertical
+        fraTabProps.ScrollHeight = 618
+    Else
+        fraTabProps.ScrollBars = fmScrollBarsNone
+        fraTabProps.ScrollTop = 0
+        fraTabProps.ScrollHeight = tabBodyH
+    End If
+
+    fraTabManifest.Height = tabBodyH
+    btnPlaceTable.Top = tabBodyH - 36
+    btnRefreshManifest.Top = btnPlaceTable.Top - 36
+    btnClearManifest.Top = btnPlaceTable.Top - 36
+    Dim listH As Single
+    listH = btnRefreshManifest.Top - 54
+    If listH < 100 Then listH = 100
+    lstManifest.Height = listH
+
+    ' Left Sign Card Grid fills remaining area
+    Dim gridW As Single
+    gridW = fraRightOuter.Left - 14
+    If gridW < 140 Then gridW = 140
+
+    fraGrid.Width = gridW
+    fraGrid.Height = contentH
+
+    scrGrid.Left = gridW - 18
+    scrGrid.Top = 0
+    scrGrid.Height = contentH - 4
+
+    ' Recalculate dynamic card columns & rows
+    Dim availW As Single, availH As Single
+    Dim newCols As Long, newRows As Long
+    availW = gridW - 22
+    availH = contentH
+    newCols = Int((availW + CARD_GAP_X) / (CARD_W + CARD_GAP_X))
+    newRows = Int((availH + CARD_GAP_Y) / (CARD_H + CARD_GAP_Y))
+    If newCols < 1 Then newCols = 1
+    If newCols > 10 Then newCols = 10
+    If newRows < 1 Then newRows = 1
+    If newRows > 8 Then newRows = 8
+
+    If newCols <> mGridCols Or newRows <> mGridRows Then
+        mGridCols = newCols
+        mGridRows = newRows
+        mGridSlots = mGridCols * mGridRows
+        EnsureCardSlots mGridSlots
+        LayoutCardSlots
+        UpdateGridScrollBar False
+        RenderVisibleGridCards
+    End If
+
+ResizeExit:
+    mInResize = False
+End Sub
+
 Private Sub RenderVisibleGridCards()
     Dim slot As Long
     Dim filtPos As Long
@@ -611,15 +806,15 @@ Private Sub RenderVisibleGridCards()
 
     ' Pass 1: Clear old pictures first so MSForms always registers a Picture change
     ' and never leaves stale bitmaps behind after a ComboBox dropdown closes.
-    For slot = 1 To GRID_SLOTS
+    For slot = 1 To mGridSlots
         On Error Resume Next
         Set mCardSlots(slot).CardImg.Picture = Nothing
         On Error GoTo 0
     Next slot
 
     ' Pass 2: Render and assign fresh card pictures for the current page.
-    For slot = 1 To GRID_SLOTS
-        filtPos = (mTopRow * GRID_COLS) + slot
+    For slot = 1 To mGridSlots
+        filtPos = (mTopRow * mGridCols) + slot
         If filtPos >= 1 And filtPos <= mFilteredCount Then
             catIdx = mFilteredIndices(filtPos)
             mSlotCatalogIdx(slot) = catIdx
@@ -644,7 +839,7 @@ Private Sub RenderVisibleGridCards()
 End Sub
 
 Public Sub OnCardSlotClick(ByVal slotIdx As Long)
-    If slotIdx < 1 Or slotIdx > GRID_SLOTS Then Exit Sub
+    If slotIdx < 1 Or slotIdx > mGridSlots Then Exit Sub
     Dim catIdx As Long
     catIdx = mSlotCatalogIdx(slotIdx)
     If catIdx >= 1 And catIdx <= gCatalogCount Then

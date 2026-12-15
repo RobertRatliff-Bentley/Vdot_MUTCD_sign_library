@@ -7464,7 +7464,9 @@ class SignLibraryWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(f"Sign Library — MUTCD & VDOT VWAPM  |  {APP_CREDIT}")
-        self.resize(1160, 760)
+        self.setMinimumSize(680, 500)
+        w, h = self._load_window_size()
+        self.resize(w, h)
 
         self.all_signs: List[SignDefinition] = build_sign_catalog()
         self.filtered_signs: List[SignDefinition] = list(self.all_signs)
@@ -7485,6 +7487,37 @@ class SignLibraryWindow(QMainWindow):
     # ------------------------------------------------------------------
     # Theme & Favorites persistence
     # ------------------------------------------------------------------
+    def _load_window_size(self) -> Tuple[int, int]:
+        try:
+            if os.path.isfile(SETTINGS_PATH):
+                with open(SETTINGS_PATH, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                w = int(data.get("window_width", 1160))
+                h = int(data.get("window_height", 760))
+                return max(680, w), max(500, h)
+        except Exception:
+            pass
+        return 1160, 760
+
+    def _save_window_size(self):
+        try:
+            if self.isMaximized() or self.isMinimized():
+                return
+            data = {}
+            if os.path.isfile(SETTINGS_PATH):
+                with open(SETTINGS_PATH, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+            data["window_width"] = self.width()
+            data["window_height"] = self.height()
+            with open(SETTINGS_PATH, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2)
+        except Exception:
+            pass
+
+    def closeEvent(self, event):
+        self._save_window_size()
+        super().closeEvent(event)
+
     def _load_theme(self) -> str:
         try:
             if os.path.isfile(SETTINGS_PATH):

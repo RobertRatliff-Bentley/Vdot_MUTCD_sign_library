@@ -19,13 +19,19 @@ How to load into MicroStation (4 quick steps):
      and import all .bas and .cls files from SignLibrary_VBA\.
   4. In the Visual Basic Editor, click Insert -> UserForm, change its (Name) property to:
        frmSignLibrary
-     Double-click the blank UserForm and paste these 7 lines:
+     Double-click the blank UserForm and paste these lines:
 
        Option Explicit
        Private mUI As clsSignLibraryUI
        Private Sub UserForm_Initialize()
            Set mUI = New clsSignLibraryUI
            mUI.AttachToForm Me
+       End Sub
+       Private Sub UserForm_Activate()
+           If Not mUI Is Nothing Then mUI.EnableFormResizing
+       End Sub
+       Private Sub UserForm_Resize()
+           If Not mUI Is Nothing Then mUI.OnResize
        End Sub
 
   5. Save the project (Ctrl+S). Run anytime in MicroStation with:
