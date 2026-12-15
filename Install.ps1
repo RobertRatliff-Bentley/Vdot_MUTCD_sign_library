@@ -20,12 +20,16 @@ param(
 $ErrorActionPreference = 'Stop'
 $ScriptName = 'Vdot_MUTCD_sign_library.py'
 $VbaFileName = 'Vdot_MUTCD_sign_library.mvba'
-$ExtraFiles = @($VbaFileName, 'requirements.txt', 'VDOT_MUTCD_Sign_Library_Contact_Sheet.pdf')
+$Cel2dFileName = 'VDOT_MUTCD_Sign_Library_2D.cel'
+$Cel3dFileName = 'VDOT_MUTCD_Sign_Library_3D.cel'
+$ExtraFiles = @($VbaFileName, $Cel2dFileName, $Cel3dFileName, 'requirements.txt', 'VDOT_MUTCD_Sign_Library_Contact_Sheet.pdf')
 $ExtraDirs = @('SignLibrary_VBA', 'assets')
 $LibDir = Join-Path $InstallDir 'lib'
 $PyVar = 'MS_USERADDEDPYTHONSCRIPTS'
 $VbaDirVar = 'MS_VBASEARCHDIRECTORIES'
 $VbaAutoVar = 'MS_VBAAUTOLOADPROJECTS'
+$CellDirVar = 'MS_CELL'
+$CellListVar = 'MS_CELLLIST'
 $VbaProjectName = 'Vdot_MUTCD_sign_library'
 $PythonRoot = 'C:\ProgramData\Bentley\PowerPlatformPython\python'
 
@@ -37,6 +41,8 @@ $Products = @(
 $Target = Join-Path $InstallDir $ScriptName
 $TargetEntry = $Target.Replace('\', '/')
 $VbaDirEntry = $InstallDir.Replace('\', '/').TrimEnd('/') + '/'
+$Cel2dEntry = (Join-Path $InstallDir $Cel2dFileName).Replace('\', '/')
+$Cel3dEntry = (Join-Path $InstallDir $Cel3dFileName).Replace('\', '/')
 $Utf8Bom = New-Object System.Text.UTF8Encoding($true)
 
 function Test-UcfEntry([string]$Line, [string]$VarName, [string]$ExpectedVal) {
@@ -125,6 +131,8 @@ if (-not $Uninstall) {
             Copy-Item $file (Join-Path $InstallDir $name) -Force
             if ($name -eq $VbaFileName) {
                 Write-Host "Copied VBA edition to:  $(Join-Path $InstallDir $name)"
+            } elseif ($name -eq $Cel2dFileName -or $name -eq $Cel3dFileName) {
+                Write-Host "Copied Cell Library to: $(Join-Path $InstallDir $name)"
             }
         }
     }
@@ -219,16 +227,22 @@ foreach ($product in $Products) {
     foreach ($file in $files) {
         try {
             if ($Uninstall) {
-                $rPy   = Remove-UcfEntry $file $PyVar $TargetEntry $true
-                $rVbaD = Remove-UcfEntry $file $VbaDirVar $VbaDirEntry $false
-                $rVbaA = Remove-UcfEntry $file $VbaAutoVar $VbaProjectName $false
+                $rPy    = Remove-UcfEntry $file $PyVar $TargetEntry $true
+                $rVbaD  = Remove-UcfEntry $file $VbaDirVar $VbaDirEntry $false
+                $rVbaA  = Remove-UcfEntry $file $VbaAutoVar $VbaProjectName $false
+                $rCelD  = Remove-UcfEntry $file $CellDirVar $VbaDirEntry $false
+                $rCel2  = Remove-UcfEntry $file $CellListVar $Cel2dEntry $false
+                $rCel3  = Remove-UcfEntry $file $CellListVar $Cel3dEntry $false
             } else {
-                $rPy   = Add-UcfEntry $file $PyVar $TargetEntry '='
-                $rVbaD = Add-UcfEntry $file $VbaDirVar $VbaDirEntry '>'
-                $rVbaA = Add-UcfEntry $file $VbaAutoVar $VbaProjectName '>'
+                $rPy    = Add-UcfEntry $file $PyVar $TargetEntry '='
+                $rVbaD  = Add-UcfEntry $file $VbaDirVar $VbaDirEntry '>'
+                $rVbaA  = Add-UcfEntry $file $VbaAutoVar $VbaProjectName '>'
+                $rCelD  = Add-UcfEntry $file $CellDirVar $VbaDirEntry '>'
+                $rCel2  = Add-UcfEntry $file $CellListVar $Cel2dEntry '>'
+                $rCel3  = Add-UcfEntry $file $CellListVar $Cel3dEntry '>'
                 $registered++
             }
-            Write-Host ("  {0,-26} Python Manager: {1} | VBA Auto-Load: {2}" -f $product.Name, $rPy, $rVbaA) -ForegroundColor Green
+            Write-Host ("  {0,-26} Python: {1} | VBA: {2} | Cell Libraries: {3}" -f $product.Name, $rPy, $rVbaA, $rCel2) -ForegroundColor Green
         } catch {
             $problems++
             Write-Host ("  {0,-26} could not update {1}: {2}" -f $product.Name, $file, $_.Exception.Message) -ForegroundColor Red
@@ -259,6 +273,8 @@ if ($Uninstall) {
         Write-Host "  VBA edition:     VBA LOAD `"$($macro.Replace('\', '/'))`""
         Write-Host '                   VBA RUN [Vdot_MUTCD_sign_library]modMain.Main'
     }
+    Write-Host "  2D Cell Library: $Cel2dEntry"
+    Write-Host "  3D Cell Library: $Cel3dEntry"
 }
 Write-Host ''
 if ($problems -gt 0) {
