@@ -2726,7 +2726,7 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
     if sym in ("no_left", "no_right", "no_u", "no_u_left", "no_parking", "no_parking_top", "no_trucks", "no_bike", "no_ped"):
         p.save()
         if sym == "no_parking_top":
-            cy_p = rect.top() + rect.height() * 0.34
+            cy_p = inner.top() + inner.height() * 0.34
             r_p = s * 0.30
             p.setPen(QPen(fg))
             f_p = QFont("Arial", max(8, int(r_p * 1.15)), QFont.Bold)
@@ -3292,7 +3292,7 @@ def _draw_symbol(p: QPainter, sign: SignDefinition, inner: QRectF):
         # Solid head, torso + forward arm, seat + angled lower leg + foot, open C-arc wheel
         p.save()
         has_leg = bool((sign.legend or "").strip())
-        cy_w = rect.top() + rect.height() * 0.69 if has_leg else cy
+        cy_w = inner.top() + inner.height() * 0.69 if has_leg else cy
         sw = s * 0.62 if has_leg else s
         w_fg = fg
         if has_leg:
