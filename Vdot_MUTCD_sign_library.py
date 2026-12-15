@@ -97,9 +97,9 @@ _BUNDLED_LIB_DIR = os.path.join(_SCRIPT_DIR_BOOT, "lib")
 if os.path.isdir(_BUNDLED_LIB_DIR) and _BUNDLED_LIB_DIR not in sys.path:
     sys.path.append(_BUNDLED_LIB_DIR)
 
-from PyQt5.QtCore import Qt, QTimer, QSize, QPointF, QRectF, pyqtSignal
+from PyQt5.QtCore import Qt, QTimer, QSize, QPointF, QRect, QRectF, QAbstractListModel, QModelIndex, pyqtSignal
 from PyQt5.QtGui import (
-    QFont, QFontDatabase, QFontMetricsF, QPixmap, QIcon, QColor, QPainter, QPen, QBrush,
+    QFont, QFontDatabase, QFontMetrics, QFontMetricsF, QPixmap, QIcon, QColor, QPainter, QPen, QBrush,
     QPolygonF, QPainterPath
 )
 from PyQt5.QtWidgets import (
@@ -107,7 +107,7 @@ from PyQt5.QtWidgets import (
     QLabel, QLineEdit, QComboBox, QPushButton, QScrollArea, QFrame, QCheckBox,
     QDoubleSpinBox, QTabWidget, QTableWidget, QTableWidgetItem, QHeaderView,
     QFileDialog, QMessageBox, QDialog, QSplitter, QSizePolicy, QToolButton,
-    QButtonGroup
+    QButtonGroup, QListView, QStyledItemDelegate, QStyle
 )
 
 def _resolve_script_dir() -> str:
@@ -7377,84 +7377,262 @@ class ReferenceChartDialog(QDialog):
             self.img_label.setFixedSize(scaled.size())
 
 
-class SignCardWidget(QFrame):
-    """Compact, modern thumbnail card for a single traffic sign."""
-    clicked = pyqtSignal(object)
-    double_clicked = pyqtSignal(object)
+class SignGridModel(QAbstractListModel):
+    """Lightweight virtualized list model backing the sign card grid."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._signs: List[SignDefinition] = []
+        self._code_to_row: Dict[str, int] = {}
+
+    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
+        if parent.isValid():
+            return 0
+        return len(self._signs)
+
+    def data(self, index: QModelIndex, role: int = Qt.DisplayRole):
+        if not index.isValid():
+            return None
+        row = index.row()
+        if row < 0 or row >= len(self._signs):
+            return None
+        sign = self._signs[row]
+        if role == Qt.UserRole:
+            return sign
+        if role == Qt.ToolTipRole:
+            return f"{sign.code} — {sign.name}\n{sign.standard} | {sign.size_label}\nDouble-click to place in DGN"
+        return None
+
+    def set_signs(self, signs: List[SignDefinition]):
+        self.beginResetModel()
+        self._signs = list(signs)
+        self._code_to_row = {s.code: i for i, s in enumerate(self._signs)}
+        self.endResetModel()
+
+    def sign_at(self, row: int) -> Optional[SignDefinition]:
+        if 0 <= row < len(self._signs):
+            return self._signs[row]
+        return None
+
+    def row_for_code(self, code: str) -> int:
+        return self._code_to_row.get(code, -1)
+
+    def notify_code_changed(self, code: str):
+        row = self._code_to_row.get(code, -1)
+        if row >= 0:
+            idx = self.index(row, 0)
+            self.dataChanged.emit(idx, idx)
+
+
+class SignCardDelegate(QStyledItemDelegate):
+    """Custom painted card delegate — only renders cards currently visible in the viewport."""
+
+    CARD_W = 128
+    CARD_H = 146
+
+    _PALETTES = {
+        "dark": {
+            "bg": QColor("#1B1F2E"),
+            "border": QColor("#2A3047"),
+            "hover_bg": QColor("#22273B"),
+            "hover_border": QColor("#6366F1"),
+            "sel_bg": QColor("#262A45"),
+            "sel_border": QColor("#7C7EFF"),
+            "code": QColor("#FFFFFF"),
+            "name": QColor("#94A3B8"),
+            "badge_vdot": (QColor("#4A2511"), QColor("#FDBA74")),
+            "badge_11th": (QColor("#123B2B"), QColor("#6EE7B7")),
+            "badge_mutcd": (QColor("#1E3A5F"), QColor("#7DD3FC")),
+        },
+        "light": {
+            "bg": QColor("#FFFFFF"),
+            "border": QColor("#E2E8F0"),
+            "hover_bg": QColor("#F8FAFC"),
+            "hover_border": QColor("#4F46E5"),
+            "sel_bg": QColor("#EEF2FF"),
+            "sel_border": QColor("#4F46E5"),
+            "code": QColor("#0F172A"),
+            "name": QColor("#475569"),
+            "badge_vdot": (QColor("#FFEDD5"), QColor("#C2410C")),
+            "badge_11th": (QColor("#D1FAE5"), QColor("#047857")),
+            "badge_mutcd": (QColor("#DBEAFE"), QColor("#1D4ED8")),
+        },
+    }
+
+    def __init__(self, favorites_ref: Set[str], parent=None):
+        super().__init__(parent)
+        self._favorites = favorites_ref
+        self._theme = "dark"
+        self._use_clearview = False
+        self._selected_code: Optional[str] = None
+
+        self._font_badge = QFont("Segoe UI", 7)
+        self._font_badge.setPixelSize(9)
+        self._font_badge.setBold(True)
+        self._font_star = QFont("Segoe UI", 10)
+        self._font_star.setPixelSize(13)
+        self._font_code = QFont("Segoe UI", 8)
+        self._font_code.setPixelSize(11)
+        self._font_code.setBold(True)
+        self._font_name = QFont("Segoe UI", 7)
+        self._font_name.setPixelSize(9)
+        self._fm_badge = QFontMetrics(self._font_badge)
+        self._fm_name = QFontMetrics(self._font_name)
+        self._col_fav_on = QColor("#FBBF24")
+        self._col_fav_off = QColor("#64748B")
+
+    def set_theme(self, theme: str):
+        self._theme = theme if theme in self._PALETTES else "dark"
+
+    def set_use_clearview(self, use_cv: bool):
+        self._use_clearview = bool(use_cv)
+
+    def set_selected_code(self, code: Optional[str]):
+        self._selected_code = code
+
+    @classmethod
+    def card_rect(cls, item_rect: QRect) -> QRect:
+        x = item_rect.x() + (item_rect.width() - cls.CARD_W) // 2
+        y = item_rect.y() + (item_rect.height() - cls.CARD_H) // 2
+        return QRect(x, y, cls.CARD_W, cls.CARD_H)
+
+    @classmethod
+    def star_hit_rect(cls, item_rect: QRect) -> QRect:
+        cr = cls.card_rect(item_rect)
+        return QRect(cr.right() - 28, cr.top(), 28, 26)
+
+    def sizeHint(self, option, index) -> QSize:
+        return QSize(self.CARD_W, self.CARD_H)
+
+    def paint(self, painter: QPainter, option, index):
+        sign: Optional[SignDefinition] = index.data(Qt.UserRole)
+        if sign is None:
+            return
+
+        pal = self._PALETTES[self._theme]
+        is_sel = (sign.code == self._selected_code)
+        is_hover = bool(option.state & QStyle.State_MouseOver)
+        is_fav = sign.code in self._favorites
+
+        cr = self.card_rect(option.rect)
+
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing, True)
+
+        # Card background & border
+        if is_sel:
+            bg, border, bw = pal["sel_bg"], pal["sel_border"], 2.0
+        elif is_hover:
+            bg, border, bw = pal["hover_bg"], pal["hover_border"], 1.0
+        else:
+            bg, border, bw = pal["bg"], pal["border"], 1.0
+
+        card_rf = QRectF(cr).adjusted(bw * 0.5, bw * 0.5, -bw * 0.5, -bw * 0.5)
+        painter.setBrush(QBrush(bg))
+        painter.setPen(QPen(border, bw))
+        painter.drawRoundedRect(card_rf, 10.0, 10.0)
+
+        # Top-left standard badge
+        if sign.standard == "VDOT VWAPM":
+            b_txt = "VDOT"
+            b_bg, b_fg = pal["badge_vdot"]
+        elif sign.edition == "11th Ed. New":
+            b_txt = "11TH ED"
+            b_bg, b_fg = pal["badge_11th"]
+        else:
+            b_txt = "MUTCD"
+            b_bg, b_fg = pal["badge_mutcd"]
+
+        bw_px = self._fm_badge.horizontalAdvance(b_txt) + 10
+        badge_rect = QRectF(cr.left() + 6, cr.top() + 5, bw_px, 15)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QBrush(b_bg))
+        painter.drawRoundedRect(badge_rect, 4.0, 4.0)
+        painter.setFont(self._font_badge)
+        painter.setPen(b_fg)
+        painter.drawText(badge_rect, Qt.AlignCenter, b_txt)
+
+        # Top-right favorite star
+        star_rect = QRectF(cr.right() - 24, cr.top() + 2, 20, 20)
+        painter.setFont(self._font_star)
+        painter.setPen(self._col_fav_on if is_fav else self._col_fav_off)
+        painter.drawText(star_rect, Qt.AlignCenter, "★" if is_fav else "☆")
+
+        # Sign graphic thumbnail (lazily rendered & cached in _PIXMAP_CACHE)
+        pm = render_sign_pixmap(sign, 76, 76, use_clearview=self._use_clearview)
+        px = cr.left() + (cr.width() - pm.width()) // 2
+        py = cr.top() + 24 + (78 - pm.height()) // 2
+        painter.drawPixmap(px, py, pm)
+
+        # Sign code
+        code_rect = QRectF(cr.left() + 6, cr.top() + 105, cr.width() - 12, 16)
+        painter.setFont(self._font_code)
+        painter.setPen(pal["code"])
+        painter.drawText(code_rect, Qt.AlignCenter, sign.code)
+
+        # Elided sign name
+        name_rect = QRectF(cr.left() + 6, cr.top() + 123, cr.width() - 12, 16)
+        painter.setFont(self._font_name)
+        painter.setPen(pal["name"])
+        elided = self._fm_name.elidedText(sign.name, Qt.ElideRight, cr.width() - 12)
+        painter.drawText(name_rect, Qt.AlignCenter, elided)
+
+        painter.restore()
+
+
+class SignGridView(QListView):
+    """Virtualized IconMode sign card grid with instant reflow and star hit-testing."""
+
+    sign_clicked = pyqtSignal(object)
+    sign_double_clicked = pyqtSignal(object)
     favorite_toggled = pyqtSignal(str)
 
-    def __init__(self, sign: SignDefinition, is_fav: bool = False, use_clearview: bool = False, parent=None):
+    def __init__(self, parent=None):
         super().__init__(parent)
-        self.sign = sign
-        self.setObjectName("SignCard")
+        self.setViewMode(QListView.IconMode)
+        self.setResizeMode(QListView.Adjust)
+        self.setMovement(QListView.Static)
+        self.setLayoutMode(QListView.Batched)
+        self.setBatchSize(40)
+        self.setUniformItemSizes(True)
+        self.setWrapping(True)
+        self.setSpacing(5)
+        self.setGridSize(QSize(138, 156))
+        self.setMouseTracking(True)
+        self.setSelectionMode(QListView.SingleSelection)
+        self.setVerticalScrollMode(QListView.ScrollPerPixel)
+        self.verticalScrollBar().setSingleStep(28)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setFrameShape(QFrame.NoFrame)
         self.setCursor(Qt.PointingHandCursor)
-        self.setFixedSize(128, 146)
-        self.setProperty("selected", False)
-        self.setToolTip(f"{sign.code} — {sign.name}\n{sign.standard} | {sign.size_label}\nDouble-click to place in DGN")
-
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(6, 5, 6, 6)
-        lay.setSpacing(3)
-
-        # Top row: Standard badge + favorite star
-        top = QHBoxLayout()
-        top.setContentsMargins(0, 0, 0, 0)
-        if sign.standard == "VDOT VWAPM":
-            badge = QLabel("VDOT")
-            badge.setObjectName("BadgeVDOT")
-        elif sign.edition == "11th Ed. New":
-            badge = QLabel("11TH ED")
-            badge.setObjectName("Badge11th")
-        else:
-            badge = QLabel("MUTCD")
-            badge.setObjectName("BadgeMUTCD")
-        top.addWidget(badge)
-        top.addStretch()
-
-        self.fav_btn = QToolButton()
-        self.fav_btn.setText("★" if is_fav else "☆")
-        self.fav_btn.setStyleSheet(
-            "QToolButton { border: none; background: transparent; font-size: 13px; color: %s; }"
-            % ("#FBBF24" if is_fav else "#64748B")
+        self.setStyleSheet(
+            "QListView { background: transparent; border: none; outline: none; }"
+            "QListView::item { background: transparent; border: none; }"
         )
-        self.fav_btn.clicked.connect(lambda: self.favorite_toggled.emit(self.sign.code))
-        top.addWidget(self.fav_btn)
-        lay.addLayout(top)
-
-        # Sign graphic thumbnail
-        thumb = QLabel()
-        thumb.setAlignment(Qt.AlignCenter)
-        thumb.setPixmap(render_sign_pixmap(sign, 76, 76, use_clearview=use_clearview))
-        thumb.setFixedHeight(78)
-        lay.addWidget(thumb)
-
-        # Code & short name
-        code_lbl = QLabel(sign.code)
-        code_lbl.setObjectName("SignCodeLabel")
-        code_lbl.setAlignment(Qt.AlignCenter)
-        lay.addWidget(code_lbl)
-
-        name_lbl = QLabel(sign.name)
-        name_lbl.setObjectName("SignNameLabel")
-        name_lbl.setAlignment(Qt.AlignCenter)
-        name_lbl.setWordWrap(False)
-        elided = name_lbl.fontMetrics().elidedText(sign.name, Qt.ElideRight, 114)
-        name_lbl.setText(elided)
-        lay.addWidget(name_lbl)
-
-    def set_selected(self, sel: bool):
-        self.setProperty("selected", sel)
-        self.style().unpolish(self)
-        self.style().polish(self)
 
     def mousePressEvent(self, ev):
         if ev.button() == Qt.LeftButton:
-            self.clicked.emit(self.sign)
+            idx = self.indexAt(ev.pos())
+            if idx.isValid():
+                sign = idx.data(Qt.UserRole)
+                if sign is not None:
+                    if SignCardDelegate.star_hit_rect(self.visualRect(idx)).contains(ev.pos()):
+                        self.favorite_toggled.emit(sign.code)
+                        ev.accept()
+                        return
+                    self.sign_clicked.emit(sign)
         super().mousePressEvent(ev)
 
     def mouseDoubleClickEvent(self, ev):
         if ev.button() == Qt.LeftButton:
-            self.double_clicked.emit(self.sign)
+            idx = self.indexAt(ev.pos())
+            if idx.isValid():
+                sign = idx.data(Qt.UserRole)
+                if sign is not None:
+                    if SignCardDelegate.star_hit_rect(self.visualRect(idx)).contains(ev.pos()):
+                        ev.accept()
+                        return
+                    self.sign_double_clicked.emit(sign)
         super().mouseDoubleClickEvent(ev)
 
 
@@ -7474,8 +7652,12 @@ class SignLibraryWindow(QMainWindow):
         self.favorites: Set[str] = self._load_favorites()
         self.theme: str = self._load_theme()
         self.current_category: str = "All"
-        self.cards: Dict[str, SignCardWidget] = {}
         self.session_placed: List[Dict] = []
+
+        self._search_timer = QTimer(self)
+        self._search_timer.setSingleShot(True)
+        self._search_timer.setInterval(75)
+        self._search_timer.timeout.connect(self._apply_filters)
 
         self._build_ui()
         self._apply_theme(self.theme)
@@ -7553,6 +7735,9 @@ class SignLibraryWindow(QMainWindow):
             self.theme_btn.setToolTip(
                 "Switch to Light Mode" if self.theme == "dark" else "Switch to Dark Mode"
             )
+        if hasattr(self, "grid_delegate"):
+            self.grid_delegate.set_theme(self.theme)
+            self.grid_view.viewport().update()
 
     def _toggle_theme(self):
         self._apply_theme("light" if self.theme == "dark" else "dark")
@@ -7579,7 +7764,10 @@ class SignLibraryWindow(QMainWindow):
         else:
             self.favorites.add(code)
         self._save_favorites()
-        self._apply_filters()
+        if hasattr(self, "fav_filter_btn") and self.fav_filter_btn.isChecked():
+            self._apply_filters()
+        elif hasattr(self, "grid_model"):
+            self.grid_model.notify_code_changed(code)
 
     # ------------------------------------------------------------------
     # UI Construction
@@ -7645,11 +7833,11 @@ class SignLibraryWindow(QMainWindow):
         self.cat_combo.currentTextChanged.connect(self._set_category)
         hlay.addWidget(self.cat_combo)
 
-        # Live Search Bar
+        # Live Search Bar (debounced for smooth typing)
         self.search_edit = QLineEdit()
         self.search_edit.setPlaceholderText("Search signs by code, name, legend, or VWAPM section (e.g. W20-1, R2-V1, flagger)...")
         self.search_edit.setClearButtonEnabled(True)
-        self.search_edit.textChanged.connect(self._apply_filters)
+        self.search_edit.textChanged.connect(lambda _txt: self._search_timer.start())
         hlay.addWidget(self.search_edit, 1)
 
         # Favorites Filter
@@ -7680,10 +7868,9 @@ class SignLibraryWindow(QMainWindow):
         self.splitter = QSplitter(Qt.Horizontal)
         self.splitter.setHandleWidth(6)
         self.splitter.setChildrenCollapsible(False)
-        self.splitter.splitterMoved.connect(self._on_layout_resized)
         root.addWidget(self.splitter, 1)
 
-        # Left pane: count bar + scrollable grid
+        # Left pane: count bar + virtualized scrollable grid
         left_pane = QWidget()
         left_pane.setMinimumWidth(280)
         left_lay = QVBoxLayout(left_pane)
@@ -7694,15 +7881,16 @@ class SignLibraryWindow(QMainWindow):
         self.count_lbl.setObjectName("MutedLabel")
         left_lay.addWidget(self.count_lbl)
 
-        self.grid_scroll = QScrollArea()
-        self.grid_scroll.setWidgetResizable(True)
-        self.grid_host = QWidget()
-        self.grid_layout = QGridLayout(self.grid_host)
-        self.grid_layout.setSpacing(10)
-        self.grid_layout.setContentsMargins(2, 2, 6, 12)
-        self.grid_layout.setAlignment(Qt.AlignTop | Qt.AlignLeft)
-        self.grid_scroll.setWidget(self.grid_host)
-        left_lay.addWidget(self.grid_scroll, 1)
+        self.grid_model = SignGridModel(self)
+        self.grid_delegate = SignCardDelegate(self.favorites, self)
+        self.grid_delegate.set_theme(self.theme)
+        self.grid_view = SignGridView(self)
+        self.grid_view.setModel(self.grid_model)
+        self.grid_view.setItemDelegate(self.grid_delegate)
+        self.grid_view.sign_clicked.connect(self._select_sign)
+        self.grid_view.sign_double_clicked.connect(self._on_card_double_click)
+        self.grid_view.favorite_toggled.connect(self._toggle_favorite)
+        left_lay.addWidget(self.grid_view, 1)
 
         self.splitter.addWidget(left_pane)
 
@@ -8005,7 +8193,6 @@ class SignLibraryWindow(QMainWindow):
         self.splitter.setStretchFactor(0, 3)
         self.splitter.setStretchFactor(1, 2)
         self.splitter.setSizes([720, 440])
-        self._current_grid_cols = 5
 
         # Status bar
         self.statusBar().showMessage(
@@ -8043,54 +8230,22 @@ class SignLibraryWindow(QMainWindow):
         self.count_lbl.setText(f"Showing {len(matched)} of {len(self.all_signs)} signs")
         self._rebuild_grid()
 
-    def _calc_grid_cols(self) -> int:
-        if not hasattr(self, "grid_scroll"):
-            return 5
-        vw = self.grid_scroll.viewport().width()
-        if vw < 150:
-            return 5
-        return max(2, (vw - 12) // 138)
-
-    def _on_layout_resized(self, *_args):
-        new_cols = self._calc_grid_cols()
-        if new_cols != getattr(self, "_current_grid_cols", 5):
-            self._rebuild_grid()
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        self._on_layout_resized()
-
     def _rebuild_grid(self):
-        while self.grid_layout.count():
-            item = self.grid_layout.takeAt(0)
-            w = item.widget()
-            if w is not None:
-                w.setParent(None)
-                w.deleteLater()
-        self.cards.clear()
-
-        cols = self._calc_grid_cols()
-        self._current_grid_cols = cols
         use_cv = self.chk_clearview.isChecked() if hasattr(self, "chk_clearview") else False
-        for idx, sign in enumerate(self.filtered_signs):
-            card = SignCardWidget(sign, is_fav=(sign.code in self.favorites), use_clearview=use_cv)
-            card.clicked.connect(self._select_sign)
-            card.double_clicked.connect(self._on_card_double_click)
-            card.favorite_toggled.connect(self._toggle_favorite)
-            if self.selected_sign and sign.code == self.selected_sign.code:
-                card.set_selected(True)
-            self.cards[sign.code] = card
-            self.grid_layout.addWidget(card, idx // cols, idx % cols)
+        self.grid_delegate.set_use_clearview(use_cv)
+        self.grid_delegate.set_selected_code(self.selected_sign.code if self.selected_sign else None)
+        self.grid_model.set_signs(self.filtered_signs)
 
     # ------------------------------------------------------------------
     # Selection & Properties Inspector
     # ------------------------------------------------------------------
     def _select_sign(self, sign: SignDefinition):
-        if self.selected_sign and self.selected_sign.code in self.cards:
-            self.cards[self.selected_sign.code].set_selected(False)
+        old_code = self.selected_sign.code if self.selected_sign else None
         self.selected_sign = sign
-        if sign.code in self.cards:
-            self.cards[sign.code].set_selected(True)
+        self.grid_delegate.set_selected_code(sign.code)
+        if old_code and old_code != sign.code:
+            self.grid_model.notify_code_changed(old_code)
+        self.grid_model.notify_code_changed(sign.code)
 
         self.prop_code.setText(sign.code)
         self.prop_desc.setText(sign.name)
@@ -8112,10 +8267,11 @@ class SignLibraryWindow(QMainWindow):
         self._select_sign(sign)
         self._start_placement_tool()
 
-    def _on_clearview_toggled(self, _checked: bool):
+    def _on_clearview_toggled(self, checked: bool):
         _PIXMAP_CACHE.clear()
+        self.grid_delegate.set_use_clearview(checked)
         self._update_large_preview()
-        self._rebuild_grid()
+        self.grid_view.viewport().update()
 
     def _get_effective_sign(self) -> Optional[SignDefinition]:
         if not self.selected_sign:
@@ -8457,7 +8613,6 @@ def main():
     owns_app = app is None
     if owns_app:
         app = QApplication(sys.argv)
-    app.setStyleSheet(MODERN_QSS)
 
     win = SignLibraryWindow()
     win.show()
