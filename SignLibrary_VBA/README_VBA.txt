@@ -33,6 +33,18 @@ How to load into MicroStation (4 quick steps):
        Private Sub UserForm_Resize()
            If Not mUI Is Nothing Then mUI.OnResize
        End Sub
+       Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
+           If Not mUI Is Nothing Then
+               mUI.Cleanup
+               Set mUI = Nothing
+           End If
+       End Sub
+       Private Sub UserForm_Terminate()
+           If Not mUI Is Nothing Then
+               mUI.Cleanup
+               Set mUI = Nothing
+           End If
+       End Sub
 
   5. Save the project (Ctrl+S). Run anytime in MicroStation with:
        vba run [Vdot_MUTCD_sign_library]modMain.ShowSignLibrary

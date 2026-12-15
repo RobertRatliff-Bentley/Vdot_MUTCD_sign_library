@@ -148,6 +148,82 @@ Private Const ACCENT_GOLD As Long = &H15CCFA   ' #FACC15
 Private Const ACCENT_GREEN As Long = &H4AA316  ' #16A34A
 Private Const ACCENT_RED As Long = &H2626DC    ' #DC2626
 
+Public Sub Cleanup()
+    On Error Resume Next
+    mInitializing = True
+    mInResize = True
+
+    Dim slot As Long
+    If mAllocatedSlots > 0 Then
+        For slot = 1 To mAllocatedSlots
+            If Not mCardSlots(slot) Is Nothing Then
+                If Not mCardSlots(slot).CardImg Is Nothing Then
+                    Set mCardSlots(slot).CardImg.Picture = Nothing
+                    Set mCardSlots(slot).CardImg = Nothing
+                End If
+                Set mCardSlots(slot).OwnerUI = Nothing
+                Set mCardSlots(slot) = Nothing
+            End If
+        Next slot
+        mAllocatedSlots = 0
+    End If
+
+    If Not imgPreview Is Nothing Then Set imgPreview.Picture = Nothing
+    Set imgPreview = Nothing
+
+    ' Disconnect all WithEvents COM sinks cleanly before form teardown
+    Set txtSearch = Nothing
+    Set btnClearSearch = Nothing
+    Set cboStandard = Nothing
+    Set cboCategory = Nothing
+    Set scrGrid = Nothing
+    Set btnTabProps = Nothing
+    Set btnTabManifest = Nothing
+    Set txtCustomLegend = Nothing
+    Set chkShowInManifest = Nothing
+    Set chkShowInLegend = Nothing
+    Set cboEntryMode = Nothing
+    Set txtCustomName = Nothing
+    Set cboMasterUnits = Nothing
+    Set cboSheetScale = Nothing
+    Set txtScale = Nothing
+    Set spnScale = Nothing
+    Set txtRotation = Nothing
+    Set spnRot = Nothing
+    Set btnScale1 = Nothing
+    Set btnScale25 = Nothing
+    Set btnScale50 = Nothing
+    Set btnScale100 = Nothing
+    Set chkClearview = Nothing
+    Set btnRot0 = Nothing
+    Set btnRot90 = Nothing
+    Set btnRot180 = Nothing
+    Set btnRot270 = Nothing
+    Set btnTedProposed = Nothing
+    Set btnTedExisting = Nothing
+    Set btnTedApply = Nothing
+    Set btnSizeConv = Nothing
+    Set btnSizeMin = Nothing
+    Set btnSizeOver = Nothing
+    Set btnPlaceSign = Nothing
+    Set btnRefreshManifest = Nothing
+    Set btnClearManifest = Nothing
+    Set btnPlaceTable = Nothing
+
+    ' Release non-event control & frame references
+    Set fraHeader = Nothing
+    Set fraFilter = Nothing
+    Set fraGrid = Nothing
+    Set fraRightOuter = Nothing
+    Set fraTabProps = Nothing
+    Set fraTabManifest = Nothing
+    Set lstManifest = Nothing
+    Set lblCount = Nothing
+    Set lblStatusBar = Nothing
+    Set mForm = Nothing
+    On Error GoTo 0
+End Sub
+
 Public Sub AttachToForm(ByVal frm As Object)
     mInitializing = True
     Set mForm = frm
@@ -739,11 +815,15 @@ Public Sub OnResize()
 
     fraTabProps.Height = tabBodyH
     If tabBodyH < 634 Then
-        fraTabProps.ScrollBars = fmScrollBarsVertical
+        If fraTabProps.ScrollBars <> fmScrollBarsVertical Then
+            fraTabProps.ScrollBars = fmScrollBarsVertical
+        End If
         fraTabProps.ScrollHeight = 634
     Else
-        fraTabProps.ScrollBars = fmScrollBarsNone
-        fraTabProps.ScrollTop = 0
+        If fraTabProps.ScrollBars <> fmScrollBarsNone Then
+            fraTabProps.ScrollTop = 0
+            fraTabProps.ScrollBars = fmScrollBarsNone
+        End If
         fraTabProps.ScrollHeight = tabBodyH
     End If
 
