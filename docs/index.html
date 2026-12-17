@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VDOT &amp; MUTCD 11th Ed. Traffic Sign Library — MicroStation 2026</title>
+  <meta name="description" content="640 official MUTCD 11th Edition (2024 SHS) and VDOT VWAPM (2026) traffic signs for Bentley MicroStation 2026 — Python, Native VBA, and 2D/3D Cell Libraries with Item Types." />
+  <style>
+    :root {
+      --bg: #0f121b;
+      --bg-elev: #171b28;
+      --bg-card: #1c2132;
+      --bg-card-hover: #232940;
+      --border: #2a314a;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --vdot-orange: #f58025;
+      --vdot-navy: #003366;
+      --badge-mutcd-bg: #1e3a5f;
+      --badge-mutcd-fg: #7dd3fc;
+      --badge-vdot-bg: #4a2511;
+      --badge-vdot-fg: #fdba74;
+      --badge-11th-bg: #123b2b;
+      --badge-11th-fg: #6ee7b7;
+      --code-bg: #111521;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --badge-mutcd-bg: #dbeafe;
+      --badge-mutcd-fg: #1d4ed8;
+      --badge-vdot-bg: #ffedd5;
+      --badge-vdot-fg: #c2410c;
+      --badge-11th-bg: #d1fae5;
+      --badge-11th-fg: #047857;
+      --code-bg: #f1f5f9;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: var(--accent-hover); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Nav */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--bg-elev);
+      border-bottom: 3px solid var(--vdot-orange);
+      backdrop-filter: blur(10px);
+    }
+    .nav-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand-logo {
+      background: #ffffff;
+      border-radius: 7px;
+      padding: 5px 9px;
+      display: flex;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+    .brand-logo img { height: 28px; width: auto; display: block; }
+    .brand-title { font-weight: 700; font-size: 16px; line-height: 1.2; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      text-decoration: none;
+    }
+    .btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+      text-decoration: none;
+      transform: translateY(-1px);
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: #ffffff;
+    }
+    .btn-orange {
+      background: var(--vdot-orange);
+      border-color: var(--vdot-orange);
+      color: #ffffff;
+    }
+    .btn-orange:hover {
+      background: #e06d14;
+      border-color: #e06d14;
+      color: #ffffff;
+    }
+    .btn-sm { padding: 6px 12px; font-size: 13px; }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 54px 0 42px;
+      background: radial-gradient(circle at 20% 0%, rgba(99, 102, 241, 0.18), transparent 52%),
+                  radial-gradient(circle at 85% 20%, rgba(245, 128, 37, 0.14), transparent 46%);
+      border-bottom: 1px solid var(--border);
+    }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--badge-vdot-bg);
+      color: var(--badge-vdot-fg);
+      margin-bottom: 16px;
+      letter-spacing: 0.3px;
+    }
+    .hero h1 {
+      margin: 0 0 14px;
+      font-size: clamp(28px, 4.4vw, 44px);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      max-width: 860px;
+    }
+    .hero p {
+      margin: 0 0 26px;
+      font-size: 17px;
+      color: var(--text-muted);
+      max-width: 760px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 34px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .stat-num {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--text);
+    }
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Sections */
+    section { padding: 52px 0; border-bottom: 1px solid var(--border); }
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .section-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--vdot-orange);
+      margin-bottom: 4px;
+    }
+    h2 {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 30px);
+      line-height: 1.2;
+    }
+    .section-desc {
+      margin: 6px 0 0;
+      color: var(--text-muted);
+      max-width: 680px;
+      font-size: 15px;
+    }
+
+    /* Feature cards */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .feature-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      margin-bottom: 10px;
+      background: var(--badge-mutcd-bg);
+      color: var(--badge-mutcd-fg);
+    }
+    .feature-tag.vdot { background: var(--badge-vdot-bg); color: var(--badge-vdot-fg); }
+    .feature-tag.new11 { background: var(--badge-11th-bg); color: var(--badge-11th-fg); }
+    .feature-card h3 { margin: 0 0 8px; font-size: 17px; }
+    .feature-card p { margin: 0; font-size: 14px; color: var(--text-muted); }
+
+    /* Interactive Catalog */
+    .catalog-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+    .catalog-toolbar input,
+    .catalog-toolbar select {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .catalog-toolbar input { flex: 1 1 260px; }
+    .catalog-toolbar select { flex: 0 1 210px; }
+    .catalog-toolbar input:focus,
+    .catalog-toolbar select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .catalog-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .sign-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+      gap: 12px;
+    }
+    .sign-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 8px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .sign-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .sign-card-top {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .badge {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      letter-spacing: 0.3px;
+    }
+    .badge-mutcd { background: var(--badge-mutcd-bg); color: var(--badge-mutcd-fg); }
+    .badge-vdot { background: var(--badge-vdot-bg); color: var(--badge-vdot-fg); }
+    .badge-11th { background: var(--badge-11th-bg); color: var(--badge-11th-fg); }
+    .sign-size-tag {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .sign-sprite {
+      width: 76px;
+      height: 76px;
+      background-image: url("sign_sprites.png");
+      background-repeat: no-repeat;
+      margin: 2px 0 6px;
+      flex-shrink: 0;
+    }
+    .sign-code {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+    }
+    .sign-name {
+      font-size: 11px;
+      color: var(--text-muted);
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    /* Downloads */
+    .dl-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .dl-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .dl-card h3 { margin: 0 0 6px; font-size: 16px; }
+    .dl-card p { margin: 0; font-size: 13px; color: var(--text-muted); }
+    .dl-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Install & Code blocks */
+    .install-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+    .step-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .step-box h3 { margin: 0 0 10px; font-size: 17px; }
+    .step-box ol {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    .step-box li { margin-bottom: 8px; }
+    .step-box strong { color: var(--text); }
+
+    .code-wrap {
+      position: relative;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 76px 12px 14px;
+      margin: 10px 0 14px;
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 12.5px;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--accent); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 18, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 480px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .modal-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .modal-preview {
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+      border-radius: 10px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .modal-preview .sign-sprite {
+      transform: scale(1.65);
+      margin: 24px 0;
+    }
+    .modal-dl {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 8px 12px;
+      font-size: 13.5px;
+      margin: 0;
+    }
+    .modal-dl dt { color: var(--text-muted); font-weight: 600; }
+    .modal-dl dd { margin: 0; color: var(--text); }
+
+    footer {
+      padding: 28px 0 40px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-logo"><img src="vdot-logo.png" alt="VDOT Logo" /></span>
+        <div>
+          <div class="brand-title">VDOT &amp; MUTCD Sign Library</div>
+          <div class="brand-sub">MicroStation 2026 • Python + Native VBA + 2D/3D Cells</div>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#catalog">640-Sign Catalog</a>
+        <a href="#downloads">Downloads</a>
+        <a href="#install">Quick Install</a>
+        <a href="https://github.com/RobertRatliff-Bentley/Vdot_MUTCD_sign_library" target="_blank" rel="noopener">GitHub</a>
+        <button class="btn btn-sm" id="themeToggle" type="button">☀ Light</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-pill">Release v1.6.0 • MUTCD 11th Ed. (2024 SHS) &amp; VDOT VWAPM v11.0 (Jan 2026)</div>
+        <h1>Modern Traffic Sign Library for Bentley MicroStation 2026</h1>
+        <p>
+          Browse, scale, and place <strong>640 official MUTCD &amp; VDOT traffic signs</strong> directly in
+          MicroStation 2026 and OpenRoads Designer 2025 — available as a fast PyQt5 Python app,
+          a zero-dependency Native VBA app, and ready-to-attach 2D &amp; 3D Cell Libraries with
+          all 22 <code>SignLibrary / TrafficSign</code> Item Type properties.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-orange" href="https://github.com/RobertRatliff-Bentley/Vdot_MUTCD_sign_library/releases/download/v1.6.0/Vdot_MUTCD_sign_library_Installer_v1.6.0.zip">
+            ⬇ Download Offline Installer (v1.6.0)
+          </a>
+          <a class="btn btn-primary" href="#catalog">Browse All 640 Signs</a>
+          <a class="btn" href="https://github.com/RobertRatliff-Bentley/Vdot_MUTCD_sign_library/releases/download/v1.6.0/VDOT_MUTCD_Sign_Library_Contact_Sheet.pdf" target="_blank" rel="noopener">
+            📄 36-Page PDF Contact Sheet
+          </a>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-num">640</div>
+            <div class="stat-label">Official MUTCD 11th Ed. &amp; VDOT VWAPM Signs</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">2D &amp; 3D</div>
+            <div class="stat-label">MicroStation Cell Libraries (1:1 Scale)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">22</div>
+            <div class="stat-label">SignLibrary / TrafficSign Item Type Properties</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">100% Offline</div>
+            <div class="stat-label">One-Click Installer (No Admin Rights Needed)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-eyebrow">Built for VDOT &amp; MicroStation Workflows</div>
+            <h2>Everything Included in One Package</h2>
+            <p class="section-desc">
+              Use whichever workflow fits your project — interactive Python, zero-dependency Native VBA,
+              or standard MicroStation 2D/3D Cell Libraries.
+            </p>
+          </div>
+        </div>
+
+        <div class="cards-grid">
+          <div class="feature-card">
+            <span class="feature-tag">Python Edition</span>
+            <h3>Fast Resizable PyQt5 App</h3>
+            <p>
+              Virtualized 640-sign card grid with instant search, Dark/Light themes, interactive
+              <code>DgnPrimitiveTool</code> placement with live cursor dynamics, Sign Manifest table placement,
+              CSV export, and built-in MUTCD Reference Charts.
+            </p>
+          </div>
+          <div class="feature-card">
+            <span class="feature-tag vdot">Native VBA Edition</span>
+            <h3>Zero Python Dependencies</h3>
+            <p>
+              100% native MicroStation <code>.mvba</code> project with a freely resizable window, dynamic card-grid
+              reflow, FHWA Standard Alphabets (Series B–F) &amp; ClearviewHwy 5-W (IA-5), 22 Item Type properties,
+              and inline Sign Manifest tables.
+            </p>
+          </div>
+          <div class="feature-card">
+            <span class="feature-tag new11">2D &amp; 3D Cell Libraries</span>
+            <h3>Item Types Pre-Attached</h3>
+            <p>
+              <code>VDOT_MUTCD_Sign_Library_2D.cel</code> and <code>_3D.cel</code> contain all 640 signs at true
+              1:1 scale centered at <code>(0,0,0)</code> with all 22 <code>SignLibrary / TrafficSign</code> Item Type
+              properties attached directly to every cell model.
+            </p>
+          </div>
+          <div class="feature-card">
+            <span class="feature-tag vdot">VDOT Standards</span>
+            <h3>Sheet Sizes &amp; TED Levels</h3>
+            <p>
+              One-click VDOT Sheet Sizes (<code>1:1</code>, <code>1"=25'</code>, <code>1"=50'</code>,
+              <code>1"=100'</code>), MUTCD Conv. Road / Minimum / Oversized presets, and instant placement on
+              <code>TRAF_GN_DES_SI</code> (Proposed) or <code>TRAF_EX_DES_SI</code> (Existing).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="catalog">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-eyebrow">Interactive Sign Browser</div>
+            <h2>Explore All 640 Official Signs</h2>
+            <p class="section-desc">
+              Search by MUTCD/VDOT code, name, or section reference. Click any sign card to inspect
+              Conventional Road, Minimum, and Oversized MUTCD dimensions.
+            </p>
+          </div>
+        </div>
+
+        <div class="catalog-toolbar">
+          <input id="searchInput" type="search" placeholder="Search code, name, or section (e.g. R1-1, W20-1, R2-V1, flagger, 2B.05)..." />
+          <select id="stdSelect" aria-label="Filter by Standard"></select>
+          <select id="catSelect" aria-label="Filter by Category"></select>
+        </div>
+
+        <div class="catalog-meta">
+          <span id="catalogCount">Loading 640 signs...</span>
+          <span id="pageInfo"></span>
+        </div>
+
+        <div class="sign-grid" id="signGrid"></div>
+
+        <div class="pagination" id="pagination">
+          <button class="btn btn-sm" id="prevPage" type="button">← Previous</button>
+          <span id="pageIndicator" style="font-size: 13px; color: var(--text-muted);"></span>
+          <button class="btn btn-sm" id="nextPage" type="button">Next →</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="downloads">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-eyebrow">Direct Release Downloads</div>
+            <h2>Release v1.6.0 Assets</h2>
+            <p class="section-desc">
+              Download the complete offline installer package or grab individual 2D/3D cell libraries
+              and contact sheets directly.
+            </p>
+          </div>
+          <a class="btn btn-sm" href="https://github.com/RobertRatliff-Bentley/Vdot_MUTCD_sign_library/releases/tag/v1.6.0" target="_blank" rel="noopener">
+            View Full Release Notes ↗
+          </a>
+        </div>
+
+        <div class="dl-list">
+          <div class="dl-card">
+            <div>
+              <h3>Offline One-Click Installer (ZIP)</h3>
+              <p>Includes Python script, compiled <code>.mvba</code>, VBA source, 2D &amp; 3D cell libraries, PDF contact sheet, reference charts, and offline PyQt5 wheels.</p>
+            </div>
+            <div class="dl-meta">
+              <span>61.5 MB • Windows</span>
+              <a class="btn btn-orange btn-sm" href="https://github.com/RobertRatliff-Bentley/Vdot_MUTCD_sign_library/releases/download/v1.6.0/Vdot_MUTCD_sign_library_Installer_v1.6.0.zip">Download ZIP</a>
+            </div>
+          </div>
+
+          <div class="dl-card">
+            <div>
+              <h3>2D MicroStation Cell Library</h3>
+              <p><code>VDOT_MUTCD_Sign_Library_2D.cel</code> — All 640 signs as 2D cells with 22 <code>SignLibrary / TrafficSign</code> Item Type properties attached.</p>
+            </div>
+            <div class="dl-meta">
+              <span>3.0 MB • .cel</span>
+              <a class="btn btn-sm" href="https://github.com/RobertRatliff-Bentley/Vdot_MUTCD_sign_library/releases/download/v1.6.0/VDOT_MUTCD_Sign_Library_2D.cel">Download 2D .cel</a>
+            </div>
+          </div>
+
+          <div class="dl-card">
+            <div>
+              <h3>3D MicroStation Cell Library</h3>
+              <p><code>VDOT_MUTCD_Sign_Library_3D.cel</code> — All 640 signs as 3D cells with 22 <code>SignLibrary / TrafficSign</code> Item Type properties attached.</p>
+            </div>
+            <div class="dl-meta">
+              <span>3.0 MB • .cel</span>
+              <a class="btn btn-sm" href="https://github.com/RobertRatliff-Bentley/Vdot_MUTCD_sign_library/releases/download/v1.6.0/VDOT_MUTCD_Sign_Library_3D.cel">Download 3D .cel</a>
+            </div>
+          </div>
+
+          <div class="dl-card">
+            <div>
+              <h3>36-Page Vector PDF Contact Sheet</h3>
+              <p><code>VDOT_MUTCD_Sign_Library_Contact_Sheet.pdf</code> — Printable visual index of all 640 MUTCD &amp; VDOT signs with codes and dimensions.</p>
+            </div>
+            <div class="dl-meta">
+              <span>1.0 MB • PDF</span>
+              <a class="btn btn-sm" href="https://github.com/RobertRatliff-Bentley/Vdot_MUTCD_sign_library/releases/download/v1.6.0/VDOT_MUTCD_Sign_Library_Contact_Sheet.pdf" target="_blank" rel="noopener">Open PDF</a>
+            </div>
+          </div>
+
+          <div class="dl-card">
+            <div>
+              <h3>MicroStation DGN Contact Sheet</h3>
+              <p><code>VDOT_MUTCD_Sign_Library_Contact_Sheet.dgn</code> — All 640 signs laid out in a single DGN model for direct CAD inspection.</p>
+            </div>
+            <div class="dl-meta">
+              <span>780 KB • .dgn</span>
+              <a class="btn btn-sm" href="https://github.com/RobertRatliff-Bentley/Vdot_MUTCD_sign_library/releases/download/v1.6.0/VDOT_MUTCD_Sign_Library_Contact_Sheet.dgn">Download .dgn</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-eyebrow">Getting Started</div>
+            <h2>Quick Offline Install &amp; MicroStation Key-ins</h2>
+          </div>
+        </div>
+
+        <div class="install-grid">
+          <div class="step-box">
+            <h3>1. One-Click Install (No Admin Required)</h3>
+            <ol>
+              <li>Download and extract <strong><code>Vdot_MUTCD_sign_library_Installer_v1.6.0.zip</code></strong>.</li>
+              <li>Close MicroStation 2026 / OpenRoads Designer 2025 so <code>Personal.ucf</code> updates cleanly.</li>
+              <li>Double-click <strong><code>Install.cmd</code></strong> to copy all files to <code>%LOCALAPPDATA%\Vdot_MUTCD_sign_library</code>, install offline PyQt5 wheels, and register the Python script, VBA project, and 2D/3D cell libraries automatically.</li>
+              <li>To remove later, double-click <strong><code>Uninstall.cmd</code></strong>.</li>
+            </ol>
+          </div>
+
+          <div class="step-box">
+            <h3>2. Launch Inside MicroStation 2026</h3>
+            <div style="font-size: 13px; color: var(--text-muted); font-weight: 600;">Python Edition (or Utilities → Python Manager):</div>
+            <div class="code-wrap"><code id="keyinPy">PYTHON LOAD "%LOCALAPPDATA%/Vdot_MUTCD_sign_library/Vdot_MUTCD_sign_library.py"</code><button class="copy-btn" data-copy="keyinPy" type="button">Copy</button></div>
+
+            <div style="font-size: 13px; color: var(--text-muted); font-weight: 600;">Native VBA Edition (Zero Python Required):</div>
+            <div class="code-wrap"><code id="keyinVba">VBA LOAD "%LOCALAPPDATA%/Vdot_MUTCD_sign_library/Vdot_MUTCD_sign_library.mvba"
+VBA RUN [Vdot_MUTCD_sign_library]modMain.Main</code><button class="copy-btn" data-copy="keyinVba" type="button">Copy</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>Created by <strong>Robert Ratliff</strong> • VDOT VWAPM (v11.0, Jan 2026) &amp; MUTCD 11th Edition (2024 SHS)</div>
+      <div>
+        <a href="https://github.com/RobertRatliff-Bentley/Vdot_MUTCD_sign_library" target="_blank" rel="noopener">GitHub Repository</a>
+        &nbsp;•&nbsp;
+        <a href="https://github.com/RobertRatliff-Bentley/Vdot_MUTCD_sign_library/releases" target="_blank" rel="noopener">Releases</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Sign Detail Modal -->
+  <div class="modal-backdrop" id="signModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-top">
+        <div>
+          <div id="modalBadge" style="margin-bottom: 6px;"></div>
+          <h3 id="modalTitle" style="margin: 0; font-size: 20px;"></h3>
+        </div>
+        <button class="btn btn-sm" id="modalClose" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-preview">
+        <div class="sign-sprite" id="modalSprite"></div>
+      </div>
+      <dl class="modal-dl" id="modalDetails"></dl>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById("themeToggle");
+      const savedTheme = localStorage.getItem("signlib-theme") || "dark";
+      function applyTheme(t) {
+        root.setAttribute("data-theme", t);
+        themeBtn.textContent = t === "dark" ? "☀ Light" : "🌙 Dark";
+        localStorage.setItem("signlib-theme", t);
+      }
+      applyTheme(savedTheme);
+      themeBtn.addEventListener("click", () => {
+        applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      });
+
+      // Copy buttons
+      document.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const el = document.getElementById(btn.dataset.copy);
+          if (!el) return;
+          navigator.clipboard.writeText(el.textContent).then(() => {
+            btn.textContent = "Copied!";
+            setTimeout(() => (btn.textContent = "Copy"), 1400);
+          });
+        });
+      });
+
+      // Interactive 640-Sign Catalog
+      const PAGE_SIZE = 48;
+      let allSigns = [];
+      let filtered = [];
+      let spriteCols = 20;
+      let spriteCell = 76;
+      let currentPage = 1;
+
+      const searchInput = document.getElementById("searchInput");
+      const stdSelect = document.getElementById("stdSelect");
+      const catSelect = document.getElementById("catSelect");
+      const signGrid = document.getElementById("signGrid");
+      const catalogCount = document.getElementById("catalogCount");
+      const pageInfo = document.getElementById("pageInfo");
+      const pageIndicator = document.getElementById("pageIndicator");
+      const prevBtn = document.getElementById("prevPage");
+      const nextBtn = document.getElementById("nextPage");
+
+      const modal = document.getElementById("signModal");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalBadge = document.getElementById("modalBadge");
+      const modalSprite = document.getElementById("modalSprite");
+      const modalDetails = document.getElementById("modalDetails");
+      const modalClose = document.getElementById("modalClose");
+
+      function badgeInfo(s) {
+        if (s.std === "VDOT VWAPM") return { text: "VDOT", cls: "badge-vdot" };
+        if (s.ed === "11th Ed. New") return { text: "11TH ED", cls: "badge-11th" };
+        return { text: "MUTCD", cls: "badge-mutcd" };
+      }
+
+      function spritePos(idx) {
+        const c = idx % spriteCols;
+        const r = Math.floor(idx / spriteCols);
+        return `-${c * spriteCell}px -${r * spriteCell}px`;
+      }
+
+      function openModal(s) {
+        const b = badgeInfo(s);
+        modalBadge.innerHTML = `<span class="badge ${b.cls}">${b.text}</span>`;
+        modalTitle.textContent = `${s.code} — ${s.name}`;
+        modalSprite.style.backgroundPosition = spritePos(s.i);
+        const rows = [
+          ["Standard", s.std + (s.ed ? ` (${s.ed})` : "")],
+          ["Category", s.cat],
+          ["Conv. Road", s.conv],
+          ["Minimum", s.min],
+          ["Oversized", s.over],
+          ["MUTCD Table", s.ref || "—"],
+          ["Section Ref", s.sec || "—"]
+        ];
+        modalDetails.innerHTML = rows
+          .map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(v)}</dd>`)
+          .join("");
+        modal.classList.add("open");
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      modalClose.addEventListener("click", () => modal.classList.remove("open"));
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.classList.remove("open");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") modal.classList.remove("open");
+      });
+
+      function renderPage() {
+        const total = filtered.length;
+        const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+        if (currentPage > totalPages) currentPage = totalPages;
+        const start = (currentPage - 1) * PAGE_SIZE;
+        const slice = filtered.slice(start, start + PAGE_SIZE);
+
+        catalogCount.textContent = `Showing ${total} of ${allSigns.length} signs`;
+        pageInfo.textContent = total ? `Items ${start + 1}–${start + slice.length}` : "";
+        pageIndicator.textContent = `Page ${currentPage} of ${totalPages}`;
+        prevBtn.disabled = currentPage <= 1;
+        nextBtn.disabled = currentPage >= totalPages;
+
+        const frag = document.createDocumentFragment();
+        for (const s of slice) {
+          const b = badgeInfo(s);
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "sign-card";
+          card.title = `${s.code} — ${s.name} (${s.std}, ${s.sz})`;
+          card.innerHTML = `
+            <div class="sign-card-top">
+              <span class="badge ${b.cls}">${b.text}</span>
+              <span class="sign-size-tag">${escapeHtml(s.conv)}</span>
+            </div>
+            <div class="sign-sprite" style="background-position:${spritePos(s.i)};"></div>
+            <div class="sign-code">${escapeHtml(s.code)}</div>
+            <div class="sign-name">${escapeHtml(s.name)}</div>
+          `;
+          card.addEventListener("click", () => openModal(s));
+          frag.appendChild(card);
+        }
+        signGrid.innerHTML = "";
+        signGrid.appendChild(frag);
+      }
+
+      function applyFilters() {
+        const q = searchInput.value.trim().toLowerCase();
+        const std = stdSelect.value;
+        const cat = catSelect.value;
+        filtered = allSigns.filter((s) => {
+          if (std === "MUTCD 11th Ed. (New)") {
+            if (s.ed !== "11th Ed. New") return false;
+          } else if (std !== "All Standards" && s.std !== std) {
+            return false;
+          }
+          if (cat !== "All" && s.cat !== cat) return false;
+          if (q) {
+            const hay = `${s.code} ${s.name} ${s.cat} ${s.std} ${s.sec}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+        currentPage = 1;
+        renderPage();
+      }
+
+      prevBtn.addEventListener("click", () => {
+        if (currentPage > 1) {
+          currentPage--;
+          renderPage();
+          document.getElementById("catalog").scrollIntoView({ behavior: "smooth" });
+        }
+      });
+      nextBtn.addEventListener("click", () => {
+        const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+        if (currentPage < totalPages) {
+          currentPage++;
+          renderPage();
+          document.getElementById("catalog").scrollIntoView({ behavior: "smooth" });
+        }
+      });
+
+      let debounceTimer = null;
+      searchInput.addEventListener("input", () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(applyFilters, 100);
+      });
+      stdSelect.addEventListener("change", applyFilters);
+      catSelect.addEventListener("change", applyFilters);
+
+      fetch("signs.json")
+        .then((r) => r.json())
+        .then((data) => {
+          allSigns = data.signs || [];
+          spriteCols = data.cols || 20;
+          spriteCell = data.cell || 76;
+
+          (data.standards || ["All Standards"]).forEach((st) => {
+            const opt = document.createElement("option");
+            opt.value = st;
+            opt.textContent = st;
+            stdSelect.appendChild(opt);
+          });
+          (data.categories || ["All"]).forEach((c) => {
+            const opt = document.createElement("option");
+            opt.value = c;
+            opt.textContent = c === "All" ? "All Categories" : c;
+            catSelect.appendChild(opt);
+          });
+
+          applyFilters();
+        })
+        .catch(() => {
+          catalogCount.textContent = "Unable to load sign catalog.";
+        });
+    })();
+  </script>
+</body>
+</html>
